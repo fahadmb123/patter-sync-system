@@ -1,13 +1,16 @@
 import { z } from 'zod';
-import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/auth.error-messages';
+import {
+  AUTH_ERROR_MESSAGES,
+  AUTH_VALIDATION_RULES,
+} from '../../../shared/constants/messages/error/auth.error-messages';
 
 export const signUpBodySchema = z
   .object({
     fullName: z
       .string()
       .trim()
-      .min(2, AUTH_ERROR_MESSAGES.FULL_NAME_REQUIRED)
-      .max(80, 'Full name cannot exceed 80 characters.'),
+      .min(AUTH_VALIDATION_RULES.MIN_FULL_NAME_LENGTH, AUTH_ERROR_MESSAGES.FULL_NAME_REQUIRED)
+      .max(AUTH_VALIDATION_RULES.MAX_FULL_NAME_LENGTH, AUTH_ERROR_MESSAGES.FULL_NAME_TOO_LONG),
     email: z
       .string()
       .trim()
@@ -15,8 +18,8 @@ export const signUpBodySchema = z
       .email(AUTH_ERROR_MESSAGES.INVALID_EMAIL),
     password: z
       .string()
-      .min(6, AUTH_ERROR_MESSAGES.WEAK_PASSWORD)
-      .max(128, 'Password cannot exceed 128 characters.'),
+      .min(AUTH_VALIDATION_RULES.MIN_PASSWORD_LENGTH, AUTH_ERROR_MESSAGES.WEAK_PASSWORD)
+      .max(AUTH_VALIDATION_RULES.MAX_PASSWORD_LENGTH, AUTH_ERROR_MESSAGES.PASSWORD_TOO_LONG),
     confirmPassword: z.string().optional(),
   })
   .refine(

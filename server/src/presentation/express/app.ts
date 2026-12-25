@@ -4,7 +4,10 @@ import { envConfig } from '../../config/env.config';
 import { authContainer } from '../../infrastructure/di/auth/auth.di';
 import { parentContainer } from '../../infrastructure/di/container';
 import { DI_TOKENS } from '../../shared/constants/di-tokens';
+import { AUTH_ERROR_CODES } from '../../shared/constants/error-codes/auth.error-codes';
 import { HTTP_STATUS } from '../../shared/constants/http-status';
+import { AUTH_ERROR_MESSAGES } from '../../shared/constants/messages/error/auth.error-messages';
+import { API_ROUTE_PREFIXES } from '../../shared/constants/routes/api.routes';
 import { ErrorMiddleware } from '../middleware/error/error.middleware';
 import { sendErrorResponse } from '../responses/api-response';
 import { createAuthRouter } from '../routes/auth/auth.routes';
@@ -25,15 +28,15 @@ export function createApp(): Express {
   );
   app.use(express.json({ limit: '1mb' }));
 
-  app.use('/health', createHealthRouter(parentContainer));
-  app.use('/api/auth', createAuthRouter(authContainer));
+  app.use(API_ROUTE_PREFIXES.HEALTH, createHealthRouter(parentContainer));
+  app.use(API_ROUTE_PREFIXES.AUTH, createAuthRouter(authContainer));
 
   app.use((req, res) => {
     sendErrorResponse(res, {
       statusCode: HTTP_STATUS.NOT_FOUND,
       success: false,
-      code: 'ROUTE_NOT_FOUND',
-      message: `Route ${req.method} ${req.originalUrl} was not found.`,
+      code: AUTH_ERROR_CODES.ROUTE_NOT_FOUND,
+      message: `${AUTH_ERROR_MESSAGES.ROUTE_NOT_FOUND} (${req.method} ${req.originalUrl})`,
     });
   });
 
