@@ -120,17 +120,52 @@
 
 .bg-grid-pattern {
   background-image:
-    linear-gradient(to right, rgba(29, 78, 216, 0.085) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(29, 78, 216, 0.085) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(to right, rgba(29, 78, 216, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(29, 78, 216, 0.06) 1px, transparent 1px);
+  background-size: 120px 120px;
+}
+
+.bg-squares-gradient {
+  background-color: rgba(234, 240, 248, 0.55);
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.10) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.10) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.28) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.28) 75%, transparent 75%, transparent),
+    radial-gradient(circle at 18% 32%, rgba(147, 197, 253, 0.45) 0%, transparent 48%),
+    radial-gradient(circle at 82% 28%, rgba(165, 180, 252, 0.44) 0%, transparent 48%),
+    radial-gradient(circle at 50% 88%, rgba(153, 246, 228, 0.38) 0%, transparent 54%),
+    linear-gradient(180deg, rgba(234, 240, 248, 0.35) 0%, rgba(219, 234, 254, 0.72) 55%, rgba(224, 231, 255, 0.88) 100%);
+  background-size: 240px 240px, 240px 240px, 480px 480px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: center top;
+}
+
+.card-square-windows {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(147, 197, 253, 0.45) 0%, transparent 55%),
+    radial-gradient(circle at 92% 90%, rgba(165, 180, 252, 0.38) 0%, transparent 55%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.78), rgba(239, 246, 255, 0.56));
+  backdrop-filter: blur(32px) saturate(190%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.96),
+    0 24px 60px rgba(30, 58, 138, 0.08);
+}
+
+.card-square-android {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(153, 246, 228, 0.44) 0%, transparent 55%),
+    radial-gradient(circle at 12% 92%, rgba(196, 181, 253, 0.40) 0%, transparent 55%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.78), rgba(240, 253, 250, 0.54));
+  backdrop-filter: blur(32px) saturate(190%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.96),
+    0 24px 60px rgba(15, 23, 42, 0.08);
 }
 
 .mask-grid-top {
   -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 15%, #000 45%, transparent 100%);
   mask-image: radial-gradient(ellipse 85% 75% at 50% 15%, #000 45%, transparent 100%);
-}
-
-.mask-grid-bottom {
-  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 85%, #000 45%, transparent 100%);
-  mask-image: radial-gradient(ellipse 90% 80% at 50% 85%, #000 45%, transparent 100%);
 }

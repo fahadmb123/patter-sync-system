@@ -82,38 +82,17 @@ export function LandingPage() {
               </p>
             </div>
 
-            {/* Top Grid Release Summary Strip */}
+            {/* Clean Quick Link to Bottom Release Squares */}
             <a
               href="#releases"
-              className="w-full max-w-3xl rounded-2xl glass-tier-2 border border-surface/85 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-outline/55 text-left hover:bg-surface/65 transition-colors duration-state-change"
+              className="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-full glass-tier-3 text-on-surface hover:bg-surface/80 transition-colors duration-state-change"
             >
-              <div className="px-gutter-lg py-3.5 flex items-center justify-between gap-gutter-sm">
-                <div className="flex flex-col">
-                  <span className="font-headline text-label-lg text-on-surface">
-                    Windows Desktop Release
-                  </span>
-                  <span className="font-mono text-mono-sm text-on-surface-variant">
-                    v1.0.0 &bull; .exe &bull; Win 10/11 (x64)
-                  </span>
-                </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-container text-on-emerald-container font-body text-label-sm">
-                  Latest
-                </span>
-              </div>
-
-              <div className="px-gutter-lg py-3.5 flex items-center justify-between gap-gutter-sm">
-                <div className="flex flex-col">
-                  <span className="font-headline text-label-lg text-on-surface">
-                    Android Mic Release
-                  </span>
-                  <span className="font-mono text-mono-sm text-on-surface-variant">
-                    v1.0.0 &bull; .apk &bull; Android 9.0+
-                  </span>
-                </div>
-                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
-                  arrow_downward
-                </span>
-              </div>
+              <span className="font-body text-label-sm">
+                Windows v1.0.0 &amp; Android v1.0.0 &bull; View Full Release Details
+              </span>
+              <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
+                arrow_downward
+              </span>
             </a>
 
             <DesktopPreviewCard />

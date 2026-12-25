@@ -4,83 +4,128 @@ interface ReleasesGridSectionProps {
   onDownload: (artifact: string) => void;
 }
 
-const RELEASE_PLATFORMS = [
-  {
-    id: 'desktop',
-    platform: 'Windows Desktop',
-    badge: 'Stable • v1.0.0',
-    icon: 'laptop_windows',
-    artifact: 'PatterSync-Setup-1.0.0.exe',
-    size: '42.8 MB',
-    requirements: 'Windows 10 / 11 (64-bit)',
-    released: 'Dec 25, 2026',
-    sha256: '8f3a9c12...e41b09d7',
-    highlights: [
-      'Frameless 3-tier liquid-glass companion UI',
-      'Live Malayalam Unicode + ML-TT Karthika output for Word 2007',
-      'Local-first transcript history & BYOK speech API support',
-    ],
-  },
-  {
-    id: 'android',
-    platform: 'Android Mic Client',
-    badge: 'Stable • v1.0.0',
-    icon: 'android',
-    artifact: 'PatterSync-1.0.0.apk',
-    size: '18.4 MB',
-    requirements: 'Android 9.0+ (arm64 / universal)',
-    released: 'Dec 25, 2026',
-    sha256: '4d92b71e...a108f3c2',
-    highlights: [
-      'One-tap pulsing mic capture with 12-bar live waveform level',
-      '6-digit PIN & QR pairing with instant Windows connection status',
-      'Slide-up history & Unicode / ML-TT Karthika sync toggle drawer',
-    ],
-  },
-];
+type ReleaseVersion = '1.0.0' | '0.9.0-beta';
 
-const VERSION_LOG = [
-  {
-    version: 'v1.0.0',
-    channel: 'Latest',
-    date: 'Dec 25, 2026',
-    windows: 'PatterSync-Setup-1.0.0.exe (42.8 MB)',
-    android: 'PatterSync-1.0.0.apk (18.4 MB)',
-    summary: 'Initial public release with desktop companion, Android mic client, and ML-TT Karthika bridge.',
+interface PlatformRelease {
+  platform: string;
+  subtitle: string;
+  version: string;
+  status: string;
+  releaseDate: string;
+  compatibility: string;
+  downloadLabel: string;
+  artifact: string;
+  fileSize: string;
+  highlights: string[];
+}
+
+const RELEASES_BY_VERSION: Record<
+  ReleaseVersion,
+  { desktop: PlatformRelease; android: PlatformRelease }
+> = {
+  '1.0.0': {
+    desktop: {
+      platform: 'Windows Desktop',
+      subtitle: 'Companion App & Font Converter',
+      version: 'v1.0.0',
+      status: 'Latest Stable',
+      releaseDate: 'Dec 25, 2026',
+      compatibility: 'Win 10 / 11 (x64)',
+      downloadLabel: 'Download for Windows (.exe)',
+      artifact: 'PatterSync-Setup-1.0.0.exe',
+      fileSize: '42.8 MB',
+      highlights: [
+        'Frameless liquid-glass desktop workspace with live transcript feed',
+        'Instant Unicode and legacy ML-TT Karthika copy for Word 2007',
+        'Local-first transcript history and BYOK speech API settings',
+      ],
+    },
+    android: {
+      platform: 'Android Mic App',
+      subtitle: 'Wireless Malayalam Voice Client',
+      version: 'v1.0.0',
+      status: 'Latest Stable',
+      releaseDate: 'Dec 25, 2026',
+      compatibility: 'Android 9.0+',
+      downloadLabel: 'Download for Android (.apk)',
+      artifact: 'PatterSync-1.0.0.apk',
+      fileSize: '18.4 MB',
+      highlights: [
+        'One-tap pulsing microphone button with live audio waveform',
+        'Quick 6-digit PIN and QR code pairing to your Windows desktop',
+        'Slide-up drawer for local history and Unicode / ML-TT sync mode',
+      ],
+    },
   },
-  {
-    version: 'v0.9.0-beta',
-    channel: 'Archive',
-    date: 'Dec 12, 2026',
-    windows: 'PatterSync-0.9.0-win-x64.zip (39.1 MB)',
-    android: 'PatterSync-0.9.0-beta.apk (16.9 MB)',
-    summary: 'Early prototype testing low-latency local relay and Karthika glyph mapping.',
+  '0.9.0-beta': {
+    desktop: {
+      platform: 'Windows Desktop',
+      subtitle: 'Companion App & Font Converter',
+      version: 'v0.9.0 Beta',
+      status: 'Preview Archive',
+      releaseDate: 'Dec 12, 2026',
+      compatibility: 'Win 10 / 11 (x64)',
+      downloadLabel: 'Download Beta (.zip)',
+      artifact: 'PatterSync-0.9.0-win-x64.zip',
+      fileSize: '39.1 MB',
+      highlights: [
+        'Early portable desktop build for testing Malayalam speech relay',
+        'First pass of the ML-TT Karthika legacy clipboard formatter',
+        'Basic local history storage without installer packaging',
+      ],
+    },
+    android: {
+      platform: 'Android Mic App',
+      subtitle: 'Wireless Malayalam Voice Client',
+      version: 'v0.9.0 Beta',
+      status: 'Preview Archive',
+      releaseDate: 'Dec 12, 2026',
+      compatibility: 'Android 9.0+',
+      downloadLabel: 'Download Beta (.apk)',
+      artifact: 'PatterSync-0.9.0-beta.apk',
+      fileSize: '16.9 MB',
+      highlights: [
+        'Initial Android voice streaming prototype for local relay tests',
+        'Manual 6-digit PIN connection screen for Windows companion',
+        'Minimal live Malayalam preview card below the record control',
+      ],
+    },
   },
-];
+};
 
 export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
-  const [expandedHash, setExpandedHash] = useState<string | null>(null);
+  const [selectedVersion, setSelectedVersion] = useState<ReleaseVersion>('1.0.0');
+  const current = RELEASES_BY_VERSION[selectedVersion];
+
+  const cards = [
+    {
+      key: 'desktop',
+      data: current.desktop,
+      icon: 'laptop_windows',
+      cardClass: 'card-square-windows',
+    },
+    {
+      key: 'android',
+      data: current.android,
+      icon: 'android',
+      cardClass: 'card-square-android',
+    },
+  ];
 
   return (
     <section
       id="releases"
       aria-labelledby="releases-heading"
-      className="relative w-full pt-24 pb-20 px-gutter-lg overflow-hidden"
+      className="relative w-full bg-squares-gradient py-28 px-gutter-lg border-t border-surface/75"
     >
-      {/* Bottom Horizontal + Vertical Architectural Grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-grid-pattern mask-grid-bottom"
-      />
-
       <div className="relative z-10 w-full max-w-6xl mx-auto flex flex-col gap-gutter-xl">
         <div className="flex flex-col items-center text-center gap-gutter-md max-w-3xl mx-auto">
-          <span className="inline-flex items-center gap-gutter-sm px-3.5 py-1.5 rounded-full glass-tier-3">
+          <span className="inline-flex items-center gap-gutter-sm px-4 py-1.5 rounded-full glass-tier-3">
             <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
               deployed_code
             </span>
             <span className="font-body text-label-sm text-on-surface">
-              04 &bull; Release Details &amp; Version Matrix
+              Desktop &amp; Android Releases
             </span>
           </span>
 
@@ -88,170 +133,154 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
             id="releases-heading"
             className="font-headline text-display-lg-mobile md:text-display-lg text-on-surface tracking-tight text-balance"
           >
-            Every{' '}
-            <span className="text-gradient-brand">Windows &amp; Android Release</span>{' '}
-            in One Grid.
+            Download Every{' '}
+            <span className="text-gradient-brand">PatterSync Release.</span>
           </h2>
 
           <p className="font-body text-body-lg text-on-surface-variant text-pretty">
-            Inspect current builds, system requirements, package formats, and full version history across both platforms.
+            Choose a release version below to inspect platform compatibility, release notes, and direct downloads for Windows and Android.
           </p>
+
+          {/* Clean Version Switcher Pill */}
+          <div
+            role="tablist"
+            aria-label="Release version selector"
+            className="inline-flex items-center p-1.5 rounded-full glass-tier-2 gap-1 mt-gutter-xs"
+          >
+            <button
+              role="tab"
+              type="button"
+              aria-selected={selectedVersion === '1.0.0'}
+              onClick={() => setSelectedVersion('1.0.0')}
+              className={`px-gutter-lg py-2 rounded-full font-body text-label-lg transition-colors duration-state-change ${
+                selectedVersion === '1.0.0'
+                  ? 'btn-sapphire bg-primary text-on-primary'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              v1.0.0 (Latest)
+            </button>
+            <button
+              role="tab"
+              type="button"
+              aria-selected={selectedVersion === '0.9.0-beta'}
+              onClick={() => setSelectedVersion('0.9.0-beta')}
+              className={`px-gutter-lg py-2 rounded-full font-body text-label-lg transition-colors duration-state-change ${
+                selectedVersion === '0.9.0-beta'
+                  ? 'btn-sapphire bg-primary text-on-primary'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              v0.9.0 Beta
+            </button>
+          </div>
         </div>
 
-        {/* Structured Horizontal + Vertical Grid Matrix */}
-        <div className="rounded-2xl glass-tier-2 overflow-hidden border border-surface/85">
-          {/* Top 2-Column Platform Cards separated by vertical & horizontal hairlines */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-outline/60 text-left">
-            {RELEASE_PLATFORMS.map((rel) => (
-              <article key={rel.id} className="p-gutter-xl flex flex-col justify-between gap-gutter-lg">
-                <div className="flex flex-col gap-gutter-md">
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <div className="inline-flex items-center gap-gutter-sm">
-                      <span className="inline-flex items-center justify-center w-10 h-10 rounded-full btn-sapphire bg-primary text-on-primary">
-                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                          {rel.icon}
-                        </span>
+        {/* Two Large Gradient Square Release Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl text-left">
+          {cards.map(({ key, data, icon, cardClass }) => (
+            <article
+              key={key}
+              className={`rounded-[32px] ${cardClass} p-card-pad min-h-[440px] flex flex-col justify-between gap-gutter-lg`}
+            >
+              <div className="flex flex-col gap-gutter-lg">
+                {/* Header */}
+                <div className="flex items-start justify-between gap-gutter-md">
+                  <div className="inline-flex items-center gap-gutter-md">
+                    <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl btn-sapphire bg-primary text-on-primary shrink-0">
+                      <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                        {icon}
                       </span>
-                      <div>
-                        <h3 className="font-headline text-headline-md text-on-surface">
-                          {rel.platform}
-                        </h3>
-                        <p className="font-body text-label-sm text-on-surface-variant">
-                          {rel.requirements}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-container text-on-emerald-container font-mono text-mono-sm">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald" aria-hidden="true" />
-                      {rel.badge}
                     </span>
-                  </div>
-
-                  {/* Mini Spec Grid (Horizontal + Vertical) */}
-                  <div className="grid grid-cols-3 divide-x divide-outline/50 rounded-xl glass-tier-3 border border-surface/80 overflow-hidden">
-                    <div className="p-3 flex flex-col gap-0.5">
-                      <span className="font-body text-label-sm text-on-surface-variant">
-                        Package
-                      </span>
-                      <span className="font-mono text-mono-sm text-on-surface truncate" title={rel.artifact}>
-                        {rel.artifact.split('-').pop()}
-                      </span>
-                    </div>
-                    <div className="p-3 flex flex-col gap-0.5">
-                      <span className="font-body text-label-sm text-on-surface-variant">
-                        Size
-                      </span>
-                      <span className="font-mono text-mono-sm text-on-surface tabular-nums">
-                        {rel.size}
-                      </span>
-                    </div>
-                    <div className="p-3 flex flex-col gap-0.5">
-                      <span className="font-body text-label-sm text-on-surface-variant">
-                        Released
-                      </span>
-                      <span className="font-mono text-mono-sm text-on-surface tabular-nums">
-                        {rel.released}
-                      </span>
+                    <div className="flex flex-col">
+                      <h3 className="font-headline text-headline-md text-on-surface">
+                        {data.platform}
+                      </h3>
+                      <p className="font-body text-body-md text-on-surface-variant">
+                        {data.subtitle}
+                      </p>
                     </div>
                   </div>
 
-                  <ul className="flex flex-col gap-2 font-body text-body-md text-on-surface">
-                    {rel.highlights.map((point) => (
-                      <li key={point} className="flex items-start gap-gutter-sm">
-                        <span
-                          className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        >
-                          check_circle
-                        </span>
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-tier-3 font-body text-label-sm text-on-surface shrink-0">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        selectedVersion === '1.0.0' ? 'bg-emerald emerald-glow' : 'bg-primary'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {data.version} &bull; {data.status}
+                  </span>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline/40">
-                  <button
-                    type="button"
-                    onClick={() => onDownload(rel.artifact)}
-                    className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change"
-                  >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      download
+                {/* Clean Key Details */}
+                <div className="rounded-2xl glass-tier-3 p-gutter-md grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-body text-label-sm text-on-surface-variant">
+                      Compatibility
                     </span>
-                    <span>Download {rel.artifact}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedHash((prev) => (prev === rel.id ? null : rel.id))
-                    }
-                    className="px-3 py-2 rounded-full glass-tier-3 font-mono text-mono-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
-                  >
-                    {expandedHash === rel.id ? `SHA-256: ${rel.sha256}` : 'SHA-256'}
-                  </button>
+                    <span className="font-body text-label-lg text-on-surface">
+                      {data.compatibility}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-body text-label-sm text-on-surface-variant">
+                      File Size
+                    </span>
+                    <span className="font-body text-label-lg text-on-surface tabular-nums">
+                      {data.fileSize}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-body text-label-sm text-on-surface-variant">
+                      Released
+                    </span>
+                    <span className="font-body text-label-lg text-on-surface">
+                      {data.releaseDate}
+                    </span>
+                  </div>
                 </div>
-              </article>
-            ))}
-          </div>
 
-          {/* Bottom Changelog Table Grid */}
-          <div className="border-t border-outline/60 bg-surface/[0.28] text-left">
-            <div className="px-gutter-xl py-3 border-b border-outline/50 flex items-center justify-between gap-gutter-md">
-              <span className="font-headline text-label-lg text-on-surface">
-                Release Changelog
-              </span>
-              <a
-                href="https://github.com/fahadmb123/patter-sync-system/releases"
-                target="_blank"
-                rel="noreferrer"
-                className="font-body text-label-sm text-primary hover:underline"
-              >
-                All GitHub Releases &rarr;
-              </a>
-            </div>
+                {/* Release Notes */}
+                <ul className="flex flex-col gap-3 font-body text-body-md text-on-surface">
+                  {data.highlights.map((note) => (
+                    <li key={note} className="flex items-start gap-gutter-sm">
+                      <span
+                        className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      >
+                        check_circle
+                      </span>
+                      <span>{note}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-            <div className="divide-y divide-outline/45">
-              {VERSION_LOG.map((row) => (
-                <div
-                  key={row.version}
-                  className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-outline/40"
+              {/* Action Row */}
+              <div className="pt-gutter-md border-t border-surface/80 flex flex-wrap items-center justify-between gap-gutter-md">
+                <button
+                  type="button"
+                  onClick={() => onDownload(data.artifact)}
+                  className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change"
                 >
-                  <div className="md:col-span-2 p-gutter-md flex items-center justify-between md:flex-col md:items-start md:justify-center gap-1">
-                    <span className="font-mono text-title-md text-on-surface">
-                      {row.version}
-                    </span>
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      {row.channel} &bull; {row.date}
-                    </span>
-                  </div>
-                  <div className="md:col-span-3 p-gutter-md flex flex-col justify-center gap-0.5">
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      Windows Build
-                    </span>
-                    <span className="font-mono text-mono-sm text-on-surface">
-                      {row.windows}
-                    </span>
-                  </div>
-                  <div className="md:col-span-3 p-gutter-md flex flex-col justify-center gap-0.5">
-                    <span className="font-body text-label-sm text-on-surface-variant">
-                      Android Build
-                    </span>
-                    <span className="font-mono text-mono-sm text-on-surface">
-                      {row.android}
-                    </span>
-                  </div>
-                  <div className="md:col-span-4 p-gutter-md flex items-center">
-                    <p className="font-body text-body-md text-on-surface-variant">
-                      {row.summary}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    download
+                  </span>
+                  <span>{data.downloadLabel}</span>
+                </button>
+
+                <a
+                  href="https://github.com/fahadmb123/patter-sync-system/releases"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-body text-label-lg text-primary hover:underline"
+                >
+                  GitHub Releases &rarr;
+                </a>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>
