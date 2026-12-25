@@ -37,30 +37,30 @@ export function MobileShowcaseSection() {
 
           <h2
             id="android-heading"
-            className="font-headline font-extrabold text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-[-0.025em] text-balance"
+            className="font-headline font-black text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-[-0.025em] text-balance"
           >
             Your Phone Becomes a Wireless Malayalam Mic.
           </h2>
 
-          <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant max-w-2xl text-pretty">
+          <p className="font-body font-semibold text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant max-w-2xl text-pretty">
             Skip bulky desktop headsets and messy phone-to-PC file transfers. Open PatterSync on Android, tap once to speak Malayalam, and watch every sentence stream directly to your Windows screen.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md pt-gutter-xs">
             <div className="rounded-xl glass-tier-2 p-gutter-md flex flex-col gap-1.5">
-              <span className="font-headline text-title-md text-on-surface">
+              <span className="font-headline font-extrabold text-title-md text-on-surface">
                 6-Digit PIN &amp; QR Link
               </span>
-              <span className="font-body text-body-md text-on-surface-variant">
+              <span className="font-body font-medium text-body-md text-on-surface-variant">
                 Pair phone and desktop in seconds with zero account friction.
               </span>
             </div>
 
             <div className="rounded-xl glass-tier-2 p-gutter-md flex flex-col gap-1.5">
-              <span className="font-headline text-title-md text-on-surface">
+              <span className="font-headline font-extrabold text-title-md text-on-surface">
                 Live Audio Waveform
               </span>
-              <span className="font-body text-body-md text-on-surface-variant">
+              <span className="font-body font-medium text-body-md text-on-surface-variant">
                 Instant mic level feedback and automatic relay on stop.
               </span>
             </div>

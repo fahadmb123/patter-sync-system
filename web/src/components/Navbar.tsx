@@ -157,7 +157,7 @@ export function Navbar() {
                   <path d="M2 12h3l2.5-6 4 12 3.5-8 2.5 2H22" />
                 </svg>
               </motion.span>
-              <span className="font-headline text-title-md text-on-surface tracking-tight">
+              <span className="font-headline font-extrabold text-title-md text-on-surface tracking-[-0.02em]">
                 PatterSync
               </span>
             </a>
@@ -172,7 +172,7 @@ export function Navbar() {
                   <a
                     key={link.href}
                     href={link.href}
-                    className="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change whitespace-nowrap"
+                    className="font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
                   >
                     {link.label}
                   </a>
@@ -182,7 +182,7 @@ export function Navbar() {
                   href="https://github.com/fahadmb123/patter-sync-system"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change whitespace-nowrap"
+                  className="inline-flex items-center gap-gutter-xs font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path

@@ -58,10 +58,10 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
     <div className="w-full rounded-2xl glass-tier-2 overflow-hidden text-left">
       <div className="px-5 sm:px-gutter-xl py-4 border-b border-outline/45 flex flex-wrap items-center justify-between gap-gutter-sm">
         <div>
-          <h3 className="font-headline text-title-md text-on-surface">
+          <h3 className="font-headline font-extrabold text-title-md text-on-surface tracking-[-0.015em]">
             Release Versions &amp; Changelog
           </h3>
-          <p className="font-body text-label-sm text-on-surface-variant">
+          <p className="font-body font-semibold text-label-sm text-on-surface-variant">
             Latest downloadable release alongside previous version details and release dates
           </p>
         </div>
@@ -70,7 +70,7 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
           href="https://github.com/fahadmb123/patter-sync-system/releases"
           target="_blank"
           rel="noreferrer"
-          className="font-body text-label-sm text-primary hover:underline"
+          className="font-body font-bold text-label-sm text-primary hover:underline"
         >
           View Releases on GitHub &rarr;
         </a>
@@ -81,22 +81,22 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-outline/45 bg-surface/35 text-left">
-              <th className="py-3.5 px-gutter-lg font-headline text-label-sm text-on-surface-variant uppercase tracking-wider">
+              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
                 Version
               </th>
-              <th className="py-3.5 px-gutter-lg font-headline text-label-sm text-on-surface-variant uppercase tracking-wider">
+              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
                 Release Name
               </th>
-              <th className="py-3.5 px-gutter-lg font-headline text-label-sm text-on-surface-variant uppercase tracking-wider">
+              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
                 Date
               </th>
-              <th className="py-3.5 px-gutter-lg font-headline text-label-sm text-on-surface-variant uppercase tracking-wider">
+              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
                 Windows Desktop
               </th>
-              <th className="py-3.5 px-gutter-lg font-headline text-label-sm text-on-surface-variant uppercase tracking-wider">
+              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
                 Android App
               </th>
-              <th className="py-3.5 px-gutter-lg font-headline text-label-sm text-on-surface-variant uppercase tracking-wider">
+              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
                 Highlights
               </th>
             </tr>
@@ -109,11 +109,11 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
               >
                 <td className="py-4 px-gutter-lg whitespace-nowrap align-top">
                   <div className="inline-flex items-center gap-2">
-                    <span className="font-mono text-title-md text-on-surface">
+                    <span className="font-mono font-bold text-title-md text-on-surface">
                       {row.version}
                     </span>
                     {row.isLatest && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body text-label-sm">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald" />
                         Latest
                       </span>
@@ -123,16 +123,16 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
 
                 <td className="py-4 px-gutter-lg whitespace-nowrap align-top">
                   <div className="flex flex-col">
-                    <span className="font-headline text-label-lg text-on-surface">
+                    <span className="font-headline font-extrabold text-label-lg text-on-surface">
                       {row.releaseName}
                     </span>
-                    <span className="font-body text-label-sm text-on-surface-variant">
+                    <span className="font-body font-semibold text-label-sm text-on-surface-variant">
                       {row.channel}
                     </span>
                   </div>
                 </td>
 
-                <td className="py-4 px-gutter-lg whitespace-nowrap align-top font-body text-body-md text-on-surface-variant tabular-nums">
+                <td className="py-4 px-gutter-lg whitespace-nowrap align-top font-body font-semibold text-body-md text-on-surface-variant tabular-nums">
                   {row.releaseDate}
                 </td>
 

@@ -53,7 +53,7 @@ export function DesktopPreviewCard() {
                 <path d="M2 12h3l2.5-6 4 12 3.5-8 2.5 2H22" />
               </svg>
             </span>
-            <span className="font-headline text-label-lg text-on-surface">
+            <span className="font-headline font-extrabold text-label-lg text-on-surface">
               PatterSync
             </span>
           </div>
@@ -111,12 +111,12 @@ export function DesktopPreviewCard() {
 
       <div className="flex-1 rounded-lg glass-tier-2 p-4 sm:p-6 lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-md">
-          <span className="font-headline text-title-md text-on-surface">
+          <span className="font-headline font-extrabold text-title-md text-on-surface">
             {sample.label}
           </span>
           <span className="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full glass-tier-3">
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true" />
-            <span className="font-body text-label-sm text-on-surface">Listening</span>
+            <span className="font-body font-bold text-label-sm text-on-surface">Listening</span>
           </span>
         </div>
 

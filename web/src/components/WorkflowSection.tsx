@@ -39,12 +39,12 @@ export function WorkflowSection() {
 
           <h2
             id="workflow-heading"
-            className="font-headline font-extrabold text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-[-0.025em] text-balance"
+            className="font-headline font-black text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-[-0.025em] text-balance"
           >
             Three Steps from Voice to Ready Document.
           </h2>
 
-          <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">
+          <p className="font-body font-semibold text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">
             A calm, zero-clutter pipeline engineered to move your words from Android to Windows without cloud bloat.
           </p>
         </div>
@@ -61,16 +61,16 @@ export function WorkflowSection() {
                     {step.icon}
                   </span>
                 </span>
-                <span className="font-mono text-headline-md text-primary/70 tabular-nums">
+                <span className="font-headline font-extrabold text-headline-md text-primary/80 tabular-nums">
                   {step.number}
                 </span>
               </div>
 
               <div className="flex flex-col gap-gutter-sm">
-                <h3 className="font-headline text-headline-md text-on-surface">
+                <h3 className="font-headline font-extrabold text-headline-md text-on-surface tracking-[-0.015em]">
                   {step.title}
                 </h3>
-                <p className="font-body text-body-md text-on-surface-variant">
+                <p className="font-body font-medium text-body-md text-on-surface-variant">
                   {step.description}
                 </p>
               </div>

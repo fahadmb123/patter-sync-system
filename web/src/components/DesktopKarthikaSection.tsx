@@ -149,16 +149,16 @@ export function DesktopKarthikaSection() {
 
           <h2
             id="desktop-heading"
-            className="font-headline font-extrabold text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-[-0.025em] text-balance"
+            className="font-headline font-black text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-[-0.025em] text-balance"
           >
             Built for Unicode &amp; Word 2007 Typists.
           </h2>
 
-          <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">
+          <p className="font-body font-semibold text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">
             Government offices, DTP studios, and legal typists across Kerala still rely on legacy ML-TT Karthika documents. PatterSync converts spoken Malayalam into both standard Unicode and legacy ML-TT Karthika simultaneously—ready to paste with a single click.
           </p>
 
-          <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-on-surface">
+          <ul className="flex flex-col gap-gutter-sm font-body font-semibold text-body-md text-on-surface">
             <li className="flex items-center gap-gutter-sm">
               <span className="material-symbols-outlined text-[18px] text-emerald" aria-hidden="true">
                 check_circle
