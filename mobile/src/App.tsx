@@ -2,8 +2,10 @@ import { MotionConfig } from 'framer-motion';
 import { useState } from 'react';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { BottomDock, type MobileTab } from './components/BottomDock';
-import { HistorySettingsDrawer } from './components/HistorySettingsDrawer';
+import { MobileHeader } from './components/MobileHeader';
+import { MobileSidebar } from './components/MobileSidebar';
 import {
+  deleteMobileHistoryItem,
   getAutoSend,
   getMobileHistory,
   getPairingState,
@@ -13,12 +15,13 @@ import {
   type PairingState,
 } from './lib/bridge';
 import type { MobileTranscript, SyncMode } from './lib/mockData';
+import { HistoryScreen } from './screens/HistoryScreen';
 import { PairingScreen } from './screens/PairingScreen';
 import { SpeakScreen } from './screens/SpeakScreen';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<MobileTab>('speak');
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pairing, setPairing] = useState<PairingState>(() => getPairingState());
   const [syncMode, setSyncMode] = useState<SyncMode>(() => getSyncMode());
   const [autoSend, setAutoSend] = useState<boolean>(() => getAutoSend());
@@ -40,19 +43,28 @@ export function App() {
     setHistory(getMobileHistory());
   }
 
+  function handleDeleteHistoryItem(id: string) {
+    setHistory(deleteMobileHistoryItem(id));
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
         <AmbientBackdrop />
 
-        <div className="relative min-h-[100dvh] w-full max-w-[430px] mx-auto flex flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6.25rem+env(safe-area-inset-bottom))]">
+        <div className="relative min-h-[100dvh] w-full max-w-[430px] mx-auto flex flex-col gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6.25rem+env(safe-area-inset-bottom))]">
+          <MobileHeader
+            pairing={pairing}
+            onOpenPair={() => setActiveTab('pair')}
+            onOpenSidebar={() => setSidebarOpen(true)}
+          />
+
           {activeTab === 'speak' && (
             <SpeakScreen
               pairing={pairing}
               syncMode={syncMode}
               autoSend={autoSend}
               onOpenPair={() => setActiveTab('pair')}
-              onOpenDrawer={() => setDrawerOpen(true)}
               onTranscriptSent={refreshHistory}
             />
           )}
@@ -64,24 +76,28 @@ export function App() {
               onDone={() => setActiveTab('speak')}
             />
           )}
+
+          {activeTab === 'history' && (
+            <HistoryScreen
+              history={history}
+              syncMode={syncMode}
+              pairing={pairing}
+              onDeleteItem={handleDeleteHistoryItem}
+              onOpenPair={() => setActiveTab('pair')}
+            />
+          )}
         </div>
 
-        <BottomDock
-          activeTab={activeTab}
-          drawerOpen={drawerOpen}
-          onSelectTab={(tab) => {
-            setDrawerOpen(false);
-            setActiveTab(tab);
-          }}
-          onOpenDrawer={() => setDrawerOpen(true)}
-        />
+        <BottomDock activeTab={activeTab} onSelectTab={setActiveTab} />
 
-        <HistorySettingsDrawer
-          open={drawerOpen}
+        <MobileSidebar
+          open={sidebarOpen}
+          activeTab={activeTab}
+          pairing={pairing}
           syncMode={syncMode}
           autoSend={autoSend}
-          history={history}
-          onClose={() => setDrawerOpen(false)}
+          onClose={() => setSidebarOpen(false)}
+          onNavigate={setActiveTab}
           onSyncModeChange={handleSyncModeChange}
           onAutoSendChange={handleAutoSendChange}
         />

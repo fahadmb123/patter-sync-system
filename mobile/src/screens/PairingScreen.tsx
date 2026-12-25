@@ -85,28 +85,14 @@ export function PairingScreen({
 
   return (
     <div className="relative z-10 flex-1 flex flex-col gap-4">
-      <header className="flex items-center justify-between gap-3 py-1">
-        <div className="flex flex-col">
-          <h1 className="font-headline font-black text-headline-lg text-on-surface tracking-[-0.025em]">
-            Pair Desktop
-          </h1>
-          <p className="font-body font-semibold text-label-sm text-on-surface-variant">
-            Link your Android mic to Windows
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass-tier-3 shrink-0">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              pairing.connected ? 'bg-emerald emerald-glow' : 'bg-outline'
-            }`}
-            aria-hidden="true"
-          />
-          <span className="font-body font-bold text-label-sm text-on-surface">
-            {pairing.connected ? 'Linked' : 'Offline'}
-          </span>
-        </div>
-      </header>
+      <div className="flex flex-col pt-1">
+        <h1 className="font-headline font-black text-headline-lg text-on-surface tracking-[-0.025em]">
+          Pair Desktop
+        </h1>
+        <p className="font-body font-semibold text-label-sm text-on-surface-variant">
+          Link your Android mic to Windows
+        </p>
+      </div>
 
       {/* QR Scanner Card */}
       <section className="w-full rounded-2xl glass-tier-2 p-5 flex flex-col items-center gap-4">

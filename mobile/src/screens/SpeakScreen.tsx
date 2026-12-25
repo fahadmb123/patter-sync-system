@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { MobileHeader } from '../components/MobileHeader';
 import {
   copyToClipboard,
   sendTranscriptToDesktop,
@@ -18,7 +17,6 @@ interface SpeakScreenProps {
   syncMode: SyncMode;
   autoSend: boolean;
   onOpenPair: () => void;
-  onOpenDrawer: () => void;
   onTranscriptSent: () => void;
 }
 
@@ -33,7 +31,6 @@ export function SpeakScreen({
   syncMode,
   autoSend,
   onOpenPair,
-  onOpenDrawer,
   onTranscriptSent,
 }: SpeakScreenProps) {
   const [recording, setRecording] = useState(false);
@@ -110,12 +107,6 @@ export function SpeakScreen({
 
   return (
     <div className="relative z-10 flex-1 flex flex-col justify-between gap-4">
-      <MobileHeader
-        pairing={pairing}
-        onOpenPair={onOpenPair}
-        onOpenDrawer={onOpenDrawer}
-      />
-
       {/* Center Tactile Mic Capture Stage */}
       <main className="flex-1 flex flex-col items-center justify-center gap-5 py-2">
         <div className="relative flex items-center justify-center w-52 h-52 sm:w-56 sm:h-56">

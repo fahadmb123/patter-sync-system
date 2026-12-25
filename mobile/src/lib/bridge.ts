@@ -160,6 +160,12 @@ export function saveMobileHistory(items: MobileTranscript[]): void {
   }
 }
 
+export function deleteMobileHistoryItem(id: string): MobileTranscript[] {
+  const next = getMobileHistory().filter((item) => item.id !== id);
+  saveMobileHistory(next);
+  return next;
+}
+
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (!text) return false;
   try {

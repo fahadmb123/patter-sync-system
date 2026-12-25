@@ -3,13 +3,13 @@ import { type PairingState } from '../lib/bridge';
 interface MobileHeaderProps {
   pairing: PairingState;
   onOpenPair: () => void;
-  onOpenDrawer: () => void;
+  onOpenSidebar: () => void;
 }
 
 export function MobileHeader({
   pairing,
   onOpenPair,
-  onOpenDrawer,
+  onOpenSidebar,
 }: MobileHeaderProps) {
   return (
     <header className="flex items-center justify-between gap-3 py-1">
@@ -52,12 +52,12 @@ export function MobileHeader({
 
         <button
           type="button"
-          onClick={onOpenDrawer}
-          aria-label="Open history and settings"
+          onClick={onOpenSidebar}
+          aria-label="Open menu sidebar"
           className="inline-flex items-center justify-center w-10 h-10 rounded-full glass-tier-3 text-on-surface hover:text-primary transition-colors duration-state-change shrink-0"
         >
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            tune
+            menu
           </span>
         </button>
       </div>
