@@ -44,7 +44,7 @@ export function SignInView({
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-3.5 sm:gap-4 2xl:gap-5" onSubmit={handleSubmit} noValidate>
       <AuthFormHeader title="Login" subtitle="Sign in to your account" />
 
       {notice && (
@@ -113,7 +113,7 @@ export function SignInView({
           type="submit"
           variant="glow"
           size="md"
-          className="px-10 py-2.5 uppercase whitespace-nowrap"
+          className="px-10 2xl:px-12 py-2.5 2xl:py-3.5 uppercase whitespace-nowrap"
         >
           Sign In
         </ActionButton>

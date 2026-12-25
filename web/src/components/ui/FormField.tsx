@@ -77,9 +77,11 @@ export function FormField({
           autoComplete={autoComplete}
           required={required}
           aria-invalid={error ? 'true' : undefined}
-          className={`w-full min-h-[46px] ${hasLeftIcon ? 'pl-11' : 'pl-5'} ${
-            hasRightControl ? 'pr-11' : 'pr-5'
-          } py-2.5 rounded-full auth-pill-input font-body font-medium text-body-md text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors duration-state-change ${
+          className={`w-full min-h-[44px] sm:min-h-[46px] 2xl:min-h-[54px] ${
+            hasLeftIcon ? 'pl-11' : 'pl-4 sm:pl-5 2xl:pl-6'
+          } ${
+            hasRightControl ? 'pr-11 2xl:pr-12' : 'pr-4 sm:pr-5 2xl:pr-6'
+          } py-2.5 2xl:py-3 rounded-full auth-pill-input font-body font-medium text-sm sm:text-body-md 2xl:text-base text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors duration-state-change ${
             error ? 'border-error/70 focus:border-error focus:ring-error/20' : ''
           }`.trim()}
         />
