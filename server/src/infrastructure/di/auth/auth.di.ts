@@ -1,20 +1,26 @@
 import type { DependencyContainer } from 'tsyringe';
 import type { IForgotPasswordRequestDTO } from '../../../application/dtos/auth/request/forgot-password.request.dto';
+import type { IGetCurrentUserRequestDTO } from '../../../application/dtos/auth/request/get-current-user.request.dto';
 import type { IResetPasswordRequestDTO } from '../../../application/dtos/auth/request/reset-password.request.dto';
 import type { ISignInRequestDTO } from '../../../application/dtos/auth/request/sign-in.request.dto';
 import type { ISignUpRequestDTO } from '../../../application/dtos/auth/request/sign-up.request.dto';
 import type { IVerifyEmailRequestDTO } from '../../../application/dtos/auth/request/verify-email.request.dto';
+import type { ICurrentUserResponseDTO } from '../../../application/dtos/auth/response/current-user.response.dto';
 import type { IForgotPasswordResponseDTO } from '../../../application/dtos/auth/response/forgot-password.response.dto';
 import type { IResetPasswordResponseDTO } from '../../../application/dtos/auth/response/reset-password.response.dto';
-import type { ISignInResponseDTO } from '../../../application/dtos/auth/response/sign-in.response.dto';
+import type { ISignInResult } from '../../../application/dtos/auth/response/sign-in.response.dto';
 import type { ISignUpResponseDTO } from '../../../application/dtos/auth/response/sign-up.response.dto';
 import type { IVerifyEmailResponseDTO } from '../../../application/dtos/auth/response/verify-email.response.dto';
 import { ForgotPasswordUseCase } from '../../../application/use-cases/auth/forgot-password.use-case';
+import { GetCurrentUserUseCase } from '../../../application/use-cases/auth/get-current-user.use-case';
 import { ResetPasswordUseCase } from '../../../application/use-cases/auth/reset-password.use-case';
 import { SignInUseCase } from '../../../application/use-cases/auth/sign-in.use-case';
 import { SignUpUseCase } from '../../../application/use-cases/auth/sign-up.use-case';
 import { VerifyEmailUseCase } from '../../../application/use-cases/auth/verify-email.use-case';
 import type { IAuthRepository } from '../../../domain/repositories/data-repository-interfaces/auth.repository.interface';
+import { GetCurrentUserController } from '../../../presentation/controllers/auth/get-current-user.controller';
+import { LogoutController } from '../../../presentation/controllers/auth/logout.controller';
+import { SignInController } from '../../../presentation/controllers/auth/sign-in.controller';
 import { SignUpController } from '../../../presentation/controllers/auth/sign-up.controller';
 import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
@@ -28,7 +34,9 @@ export function createAuthChildContainer(parent: DependencyContainer = parentCon
 
   authChild.registerSingleton<IUseCase<ISignUpRequestDTO, ISignUpResponseDTO>>(DI_TOKENS.SignUpUseCase, SignUpUseCase);
 
-  authChild.registerSingleton<IUseCase<ISignInRequestDTO, ISignInResponseDTO>>(DI_TOKENS.SignInUseCase, SignInUseCase);
+  authChild.registerSingleton<IUseCase<ISignInRequestDTO, ISignInResult>>(DI_TOKENS.SignInUseCase, SignInUseCase);
+
+  authChild.registerSingleton<IUseCase<IGetCurrentUserRequestDTO, ICurrentUserResponseDTO>>(DI_TOKENS.GetCurrentUserUseCase, GetCurrentUserUseCase);
 
   authChild.registerSingleton<IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>>(DI_TOKENS.ForgotPasswordUseCase, ForgotPasswordUseCase);
 
@@ -37,6 +45,12 @@ export function createAuthChildContainer(parent: DependencyContainer = parentCon
   authChild.registerSingleton<IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO>>(DI_TOKENS.ResetPasswordUseCase, ResetPasswordUseCase);
 
   authChild.registerSingleton<SignUpController>(DI_TOKENS.SignUpController, SignUpController);
+
+  authChild.registerSingleton<SignInController>(DI_TOKENS.SignInController, SignInController);
+
+  authChild.registerSingleton<LogoutController>(DI_TOKENS.LogoutController, LogoutController);
+
+  authChild.registerSingleton<GetCurrentUserController>(DI_TOKENS.GetCurrentUserController, GetCurrentUserController);
 
   return authChild;
 }

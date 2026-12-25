@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import { envConfig } from '../../config/env.config';
@@ -20,6 +21,7 @@ export function createApp(): Express {
 
   app.use(cors({ origin: allowedOrigins, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
 
   app.use(API_ROUTE_PREFIXES.HEALTH, createHealthRouter(parentContainer));
   app.use(API_ROUTE_PREFIXES.AUTH, createAuthRouter(authContainer));

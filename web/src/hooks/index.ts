@@ -3,9 +3,12 @@
 export { useAppRoute, type AppRoute } from './useAppRoute';
 export { useAuthForm } from './useAuthForm';
 export {
+  AUTH_SESSION_QUERY_KEY,
+  useAuthSessionQuery,
   useForgotPasswordMutation,
   useResetPasswordMutation,
   useSignInMutation,
+  useSignOutMutation,
   useSignUpMutation,
   useVerifyEmailOtpMutation,
 } from './useAuthMutations';

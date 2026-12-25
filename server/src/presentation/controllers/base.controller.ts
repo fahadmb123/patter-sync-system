@@ -1,6 +1,10 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import type { IAuthResponseCode } from '../../application/dtos/auth/response/auth-response-code.interface';
+import { ApplicationError } from '../../application/errors/application.error';
+import type { ITokenPayload } from '../../application/interfaces/services/token-service.interface';
+import { AUTH_ERROR_CODES } from '../../shared/constants/error-codes/auth.error-codes';
 import { HTTP_STATUS, type HttpStatusCode } from '../../shared/constants/http-status';
+import { AUTH_ERROR_MESSAGES } from '../../shared/constants/messages/error/auth.error-messages';
 import { AUTH_SUCCESS_MESSAGES } from '../../shared/constants/messages/success/auth.success-messages';
 import { sendApiResponse, sendErrorResponse, type IErrorResponsePayload } from '../responses/api-response';
 
@@ -20,6 +24,18 @@ export abstract class BaseController {
   protected getParams<TParams = Record<string, string>>(req: Request): TParams { return req.params as TParams; }
 
   protected getQuery<TQuery = Record<string, unknown>>(req: Request): TQuery { return req.query as TQuery; }
+
+  protected getAuthenticatedUser(res: Response): ITokenPayload {
+    const authUser = res.locals.authUser as ITokenPayload | undefined;
+
+    if (!authUser) ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.UNAUTHORIZED, AUTH_ERROR_CODES.UNAUTHORIZED);
+
+    return authUser;
+  }
+
+  protected setCookie(res: Response, name: string, value: string, options: CookieOptions): void { res.cookie(name, value, options); }
+
+  protected clearCookie(res: Response, name: string, options: CookieOptions): void { res.clearCookie(name, options); }
 
   protected sendResponse<TData>(res: Response, payload: IAuthResponseCode<TData>): void { sendApiResponse(res, payload); }
 

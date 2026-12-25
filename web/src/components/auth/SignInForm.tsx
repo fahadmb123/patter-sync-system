@@ -1,6 +1,8 @@
-// [auth] Login form fields and RHF + Zod + TanStack mutation logic rendered inside AuthLayout
+// [auth] Login form fields with RHF + Zod validation and cookie-based API sign-in
 
+import { useState } from 'react';
 import { useAuthForm, useSignInMutation } from '../../hooks';
+import { resolveApiFormError } from '../../lib/applyApiFormErrors';
 import { signInSchema, type SignInFormValues } from '../../schemas';
 import { FormField } from '../ui';
 import { AuthFormShell } from './AuthFormShell';
@@ -14,8 +16,10 @@ interface SignInFormProps {
   onSuccess: (email: string) => void;
 }
 
+const SIGN_IN_FIELDS: ReadonlySet<keyof SignInFormValues> = new Set(['email', 'password']);
+
 /**
- * Login form handling per-field Zod validation and credential submission inside AuthLayout.
+ * Login form submitting credentials to POST /api/auth/signin (sets HTTP-only auth cookie).
  */
 export function SignInForm({
   email,
@@ -25,9 +29,12 @@ export function SignInForm({
   onSwitchToSignUp,
   onSuccess,
 }: SignInFormProps) {
+  const [bannerError, setBannerError] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useAuthForm<SignInFormValues>(signInSchema, {
     email,
@@ -37,8 +44,19 @@ export function SignInForm({
   const signInMutation = useSignInMutation();
 
   function onSubmit(values: SignInFormValues) {
+    setBannerError(null);
     signInMutation.mutate(values, {
       onSuccess: (res) => onSuccess(res.email),
+      onError: (err) => {
+        setBannerError(
+          resolveApiFormError(
+            err,
+            SIGN_IN_FIELDS,
+            setError,
+            'Unable to sign in. Please try again.',
+          ),
+        );
+      },
     });
   }
 
@@ -46,11 +64,7 @@ export function SignInForm({
     <AuthFormShell
       onSubmit={handleSubmit(onSubmit)}
       notice={notice}
-      errorMessage={
-        signInMutation.isError
-          ? signInMutation.error.message || 'Unable to sign in. Please try again.'
-          : null
-      }
+      errorMessage={bannerError}
       submitLabel="Sign In"
       pendingLabel="Signing In..."
       isPending={signInMutation.isPending}

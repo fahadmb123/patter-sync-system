@@ -2,7 +2,11 @@ import type { IAuthResponseCode, IAuthUserDTO } from './auth-response-code.inter
 
 export interface ISignInResponseData {
   user: IAuthUserDTO;
-  accessToken: string;
 }
 
 export interface ISignInResponseDTO extends IAuthResponseCode<ISignInResponseData> {}
+
+export interface ISignInResult {
+  token: string;
+  response: ISignInResponseDTO;
+}

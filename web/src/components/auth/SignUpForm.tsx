@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useAuthForm, useSignUpMutation } from '../../hooks';
-import { ApiRequestError } from '../../lib/apiClient';
+import { resolveApiFormError } from '../../lib/applyApiFormErrors';
 import { signUpSchema, type SignUpFormValues } from '../../schemas';
 import { FormField } from '../ui';
 import { AuthFormShell } from './AuthFormShell';
@@ -20,10 +20,6 @@ const SIGN_UP_FIELDS: ReadonlySet<keyof SignUpFormValues> = new Set([
   'password',
   'confirmPassword',
 ]);
-
-function isSignUpField(key: string): key is keyof SignUpFormValues {
-  return SIGN_UP_FIELDS.has(key as keyof SignUpFormValues);
-}
 
 /**
  * Registration form validating fields client-side and submitting to POST /api/auth/signup.
@@ -50,37 +46,15 @@ export function SignUpForm({
 
   const signUpMutation = useSignUpMutation();
 
-  function applyServerError(error: unknown) {
-    if (!(error instanceof ApiRequestError)) {
-      setBannerError(error instanceof Error ? error.message : 'Unable to create account.');
-      return;
-    }
-
-    let mappedToField = false;
-
-    if (error.fieldErrors) {
-      for (const [field, messages] of Object.entries(error.fieldErrors)) {
-        if (isSignUpField(field) && messages.length > 0) {
-          setError(field, { type: 'server', message: messages[0] });
-          mappedToField = true;
-        }
-      }
-    }
-
-    const detailField = error.details?.field;
-    if (typeof detailField === 'string' && isSignUpField(detailField)) {
-      setError(detailField, { type: 'server', message: error.message });
-      mappedToField = true;
-    }
-
-    setBannerError(mappedToField ? null : error.message);
-  }
-
   function onSubmit(values: SignUpFormValues) {
     setBannerError(null);
     signUpMutation.mutate(values, {
       onSuccess: (res) => onSuccess(res.email),
-      onError: applyServerError,
+      onError: (err) => {
+        setBannerError(
+          resolveApiFormError(err, SIGN_UP_FIELDS, setError, 'Unable to create account.'),
+        );
+      },
     });
   }
 

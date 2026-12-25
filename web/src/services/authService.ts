@@ -1,6 +1,6 @@
-// [services] Authentication API transport calling PatterSync server endpoints
+// [services] Authentication API transport calling PatterSync server cookie-auth endpoints
 
-import { apiPost } from '../lib/apiClient';
+import { ApiRequestError, apiGet, apiPost } from '../lib/apiClient';
 import type {
   ForgotPasswordFormValues,
   ResetPasswordFormValues,
@@ -18,18 +18,27 @@ export interface AuthUserDTO {
   createdAt: string;
 }
 
-export interface SignUpResult {
+export interface AuthResult {
   user: AuthUserDTO;
   email: string;
   fullName: string;
   message: string;
 }
 
+function toAuthResult(user: AuthUserDTO, message: string): AuthResult {
+  return {
+    user,
+    email: user.email,
+    fullName: user.fullName,
+    message,
+  };
+}
+
 function simulateLatency(ms = 280): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-export async function signUpUser(payload: SignUpFormValues): Promise<SignUpResult> {
+export async function signUpUser(payload: SignUpFormValues): Promise<AuthResult> {
   const response = await apiPost<{ user: AuthUserDTO }>('/api/auth/signup', {
     fullName: payload.fullName.trim(),
     email: payload.email.trim(),
@@ -37,20 +46,32 @@ export async function signUpUser(payload: SignUpFormValues): Promise<SignUpResul
     confirmPassword: payload.confirmPassword,
   });
 
-  const { user } = response.data;
-  return {
-    user,
-    email: user.email,
-    fullName: user.fullName,
-    message: response.message,
-  };
+  return toAuthResult(response.data.user, response.message);
 }
 
-export async function signInUser(
-  payload: SignInFormValues,
-): Promise<{ email: string }> {
-  await simulateLatency();
-  return { email: payload.email.trim() };
+export async function signInUser(payload: SignInFormValues): Promise<AuthResult> {
+  const response = await apiPost<{ user: AuthUserDTO }>('/api/auth/signin', {
+    email: payload.email.trim(),
+    password: payload.password,
+  });
+
+  return toAuthResult(response.data.user, response.message);
+}
+
+export async function getCurrentUser(): Promise<AuthUserDTO | null> {
+  try {
+    const response = await apiGet<{ user: AuthUserDTO }>('/api/auth/me');
+    return response.data.user;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.statusCode === 401) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function signOutUser(): Promise<void> {
+  await apiPost<null>('/api/auth/logout');
 }
 
 export async function sendPasswordResetOtp(

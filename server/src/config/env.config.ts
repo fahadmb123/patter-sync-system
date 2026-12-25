@@ -10,6 +10,9 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']).default('info'),
   CORS_ORIGIN: z.string().trim().min(1).default('http://localhost:5175'),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(8).max(15).default(12),
+  JWT_SECRET: z.string().trim().min(16).default('pattersync-dev-only-jwt-secret-change-me'),
+  JWT_EXPIRES_IN: z.string().trim().min(1).default('7d'),
+  COOKIE_MAX_AGE_MS: z.coerce.number().int().positive().default(604800000),
   TURSO_DATABASE_URL: z.string().trim().optional().default(''),
   TURSO_AUTH_TOKEN: z.string().trim().optional().default(''),
   LOCAL_DATABASE_URL: z.string().trim().min(1).default('file:./dev.db'),
@@ -22,6 +25,10 @@ if (!parsed.success) {
 }
 
 export const envConfig = parsed.data;
+
+if (envConfig.NODE_ENV === 'production' && envConfig.JWT_SECRET.includes('dev-only')) {
+  throw new Error('A strong JWT_SECRET must be set in production.');
+}
 
 export interface LibSqlTargetConfig {
   url: string;

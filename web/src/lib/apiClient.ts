@@ -1,4 +1,4 @@
-// [lib] Shared fetch wrapper and typed API error handling for PatterSync server communication
+// [lib] Shared fetch wrapper (with HttpOnly cookie credentials) and typed API errors
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 
@@ -40,17 +40,19 @@ export class ApiRequestError extends Error {
   }
 }
 
-export async function apiPost<TData>(
+async function requestJson<TData>(
+  method: 'GET' | 'POST',
   path: string,
-  body: unknown,
+  body?: unknown,
 ): Promise<ApiResponseEnvelope<TData>> {
   let response: Response;
 
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      method,
+      credentials: 'include',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiRequestError(
@@ -84,4 +86,15 @@ export async function apiPost<TData>(
   }
 
   return payload;
+}
+
+export function apiGet<TData>(path: string): Promise<ApiResponseEnvelope<TData>> {
+  return requestJson<TData>('GET', path);
+}
+
+export function apiPost<TData>(
+  path: string,
+  body?: unknown,
+): Promise<ApiResponseEnvelope<TData>> {
+  return requestJson<TData>('POST', path, body);
 }

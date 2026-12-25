@@ -1,6 +1,6 @@
-// [hooks] TanStack Query mutation hooks coordinating auth requests cleanly
+// [hooks] TanStack Query auth session query and mutation hooks
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ForgotPasswordFormValues,
   ResetPasswordFormValues,
@@ -9,18 +9,48 @@ import type {
   VerifyEmailFormValues,
 } from '../schemas';
 import {
+  getCurrentUser,
   resetUserPassword,
   sendPasswordResetOtp,
   signInUser,
+  signOutUser,
   signUpUser,
   verifyPasswordResetOtp,
 } from '../services';
 
-/** TanStack mutation for signing in an existing user. */
+export const AUTH_SESSION_QUERY_KEY = ['auth', 'me'] as const;
+
+/** Hydrates active user session from HTTP-only auth cookie via GET /api/auth/me. */
+export function useAuthSessionQuery() {
+  return useQuery({
+    queryKey: AUTH_SESSION_QUERY_KEY,
+    queryFn: getCurrentUser,
+  });
+}
+
+/** TanStack mutation for signing in an existing user via HTTP-only cookie. */
 export function useSignInMutation() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationKey: ['auth', 'signin'],
     mutationFn: (payload: SignInFormValues) => signInUser(payload),
+    onSuccess: (res) => {
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, res.user);
+    },
+  });
+}
+
+/** TanStack mutation for signing out and clearing the server HTTP-only session cookie. */
+export function useSignOutMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: ['auth', 'logout'],
+    mutationFn: signOutUser,
+    onSuccess: () => {
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+    },
   });
 }
 

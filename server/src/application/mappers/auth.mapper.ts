@@ -5,6 +5,8 @@ import { HTTP_STATUS, type HttpStatusCode } from '../../shared/constants/http-st
 import { AUTH_SUCCESS_MESSAGES } from '../../shared/constants/messages/success/auth.success-messages';
 import type { ISignUpRequestDTO } from '../dtos/auth/request/sign-up.request.dto';
 import type { IAuthUserDTO } from '../dtos/auth/response/auth-response-code.interface';
+import type { ICurrentUserResponseDTO } from '../dtos/auth/response/current-user.response.dto';
+import type { ISignInResponseDTO } from '../dtos/auth/response/sign-in.response.dto';
 import type { ISignUpResponseDTO } from '../dtos/auth/response/sign-up.response.dto';
 
 export interface UserPersistenceRecord {
@@ -56,6 +58,30 @@ export class AuthMapper {
     message: string = AUTH_SUCCESS_MESSAGES.SIGN_UP_SUCCESS,
     statusCode: HttpStatusCode = HTTP_STATUS.CREATED,
   ): ISignUpResponseDTO {
+    return AuthMapper.toUserEnvelope(entity, message, statusCode);
+  }
+
+  public static toSignInResponseDTO(
+    entity: UserEntity,
+    message: string = AUTH_SUCCESS_MESSAGES.SIGN_IN_SUCCESS,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): ISignInResponseDTO {
+    return AuthMapper.toUserEnvelope(entity, message, statusCode);
+  }
+
+  public static toCurrentUserResponseDTO(
+    entity: UserEntity,
+    message: string = AUTH_SUCCESS_MESSAGES.SESSION_FETCHED,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): ICurrentUserResponseDTO {
+    return AuthMapper.toUserEnvelope(entity, message, statusCode);
+  }
+
+  private static toUserEnvelope(
+    entity: UserEntity,
+    message: string,
+    statusCode: HttpStatusCode,
+  ) {
     return { statusCode, success: true, message, data: { user: AuthMapper.toDTO(entity) } };
   }
 }
