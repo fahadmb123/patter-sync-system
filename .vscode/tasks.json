@@ -2,6 +2,30 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Server: Dev",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/server"
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "server-node",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Initialized Prisma LibSQL client",
+          "endsPattern": "PatterSync server listening"
+        }
+      },
+      "presentation": {
+        "group": "dev",
+        "panel": "dedicated"
+      }
+    },
+    {
       "label": "Desktop: Dev",
       "type": "shell",
       "command": "npm run dev -- --port 5173 --strictPort",
@@ -75,13 +99,22 @@
     },
     {
       "label": "Start All Dev Servers",
-      "dependsOn": ["Desktop: Dev", "Mobile: Dev", "Web: Dev"],
+      "dependsOn": ["Server: Dev", "Desktop: Dev", "Mobile: Dev", "Web: Dev"],
       "dependsOrder": "parallel",
       "group": {
         "kind": "test",
         "isDefault": true
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Server: Build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": {
+        "cwd": "${workspaceFolder}/server"
+      },
+      "problemMatcher": ["$tsc"]
     },
     {
       "label": "Desktop: Build",
@@ -112,7 +145,7 @@
     },
     {
       "label": "Build All Apps",
-      "dependsOn": ["Desktop: Build", "Mobile: Build", "Web: Build"],
+      "dependsOn": ["Server: Build", "Desktop: Build", "Mobile: Build", "Web: Build"],
       "dependsOrder": "parallel",
       "group": {
         "kind": "build",

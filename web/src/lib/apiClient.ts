@@ -69,8 +69,13 @@ export async function apiPost<TData>(
 
   if (!response.ok || !payload || payload.success !== true) {
     const errPayload = (payload ?? {}) as ApiErrorEnvelope;
+    const fallbackMessage =
+      !payload && response.status >= 500
+        ? 'Backend server is unavailable on port 5000. Start it with "npm run dev" in server/.'
+        : `Request failed with status ${response.status}.`;
+
     throw new ApiRequestError(
-      errPayload.message || `Request failed with status ${response.status}.`,
+      errPayload.message || fallbackMessage,
       errPayload.statusCode ?? response.status,
       errPayload.code ?? 'API_ERROR',
       errPayload.details,

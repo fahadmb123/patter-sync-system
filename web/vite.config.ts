@@ -1,20 +1,37 @@
-// [config] Vite dev proxy and build configuration splitting vendor React, Framer Motion, and Form/Query chunks
+// [config] Vite dev proxy (with clear offline 503 error) and vendor chunk configuration
 
-import { defineConfig } from 'vite';
+import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
+
+function createBackendProxy(): ProxyOptions {
+  return {
+    target: 'http://localhost:5000',
+    changeOrigin: true,
+    configure: (proxy) => {
+      proxy.on('error', (_err, _req, res) => {
+        if (res && 'writeHead' in res && !res.headersSent) {
+          res.writeHead(503, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              statusCode: 503,
+              success: false,
+              code: 'SERVER_UNAVAILABLE',
+              message:
+                'Backend server is not running on port 5000. Run "npm run dev" in server/ or use Run All in VS Code.',
+            }),
+          );
+        }
+      });
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-      },
-      '/health': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-      },
+      '/api': createBackendProxy(),
+      '/health': createBackendProxy(),
     },
   },
   build: {
