@@ -1,5 +1,6 @@
-// [services] Authentication async transport layer ready to wire to PatterSync backend endpoints
+// [services] Authentication API transport calling PatterSync server endpoints
 
+import { apiPost } from '../lib/apiClient';
 import type {
   ForgotPasswordFormValues,
   ResetPasswordFormValues,
@@ -8,8 +9,41 @@ import type {
   VerifyEmailFormValues,
 } from '../schemas';
 
+export interface AuthUserDTO {
+  id: string;
+  fullName: string;
+  email: string;
+  role: 'USER' | 'ADMIN';
+  isEmailVerified: boolean;
+  createdAt: string;
+}
+
+export interface SignUpResult {
+  user: AuthUserDTO;
+  email: string;
+  fullName: string;
+  message: string;
+}
+
 function simulateLatency(ms = 280): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+export async function signUpUser(payload: SignUpFormValues): Promise<SignUpResult> {
+  const response = await apiPost<{ user: AuthUserDTO }>('/api/auth/signup', {
+    fullName: payload.fullName.trim(),
+    email: payload.email.trim(),
+    password: payload.password,
+    confirmPassword: payload.confirmPassword,
+  });
+
+  const { user } = response.data;
+  return {
+    user,
+    email: user.email,
+    fullName: user.fullName,
+    message: response.message,
+  };
 }
 
 export async function signInUser(
@@ -17,16 +51,6 @@ export async function signInUser(
 ): Promise<{ email: string }> {
   await simulateLatency();
   return { email: payload.email.trim() };
-}
-
-export async function signUpUser(
-  payload: SignUpFormValues,
-): Promise<{ email: string; fullName: string }> {
-  await simulateLatency();
-  return {
-    email: payload.email.trim(),
-    fullName: payload.fullName.trim(),
-  };
 }
 
 export async function sendPasswordResetOtp(
