@@ -1,61 +1,19 @@
-interface ReleaseTableRow {
-  version: string;
-  releaseName: string;
-  channel: string;
-  isLatest: boolean;
-  releaseDate: string;
-  windowsArtifact?: string;
-  windowsLabel: string;
-  androidArtifact?: string;
-  androidLabel: string;
-  summary: string;
-}
-
-const RELEASE_ROWS: ReleaseTableRow[] = [
-  {
-    version: 'v1.0.0',
-    releaseName: 'Fluent Bloom',
-    channel: 'Latest Stable',
-    isLatest: true,
-    releaseDate: 'Dec 25, 2026',
-    windowsArtifact: 'PatterSync-Setup-1.0.0.exe',
-    windowsLabel: 'Win (.exe) • 42.8 MB',
-    androidArtifact: 'PatterSync-1.0.0.apk',
-    androidLabel: 'APK • 18.4 MB',
-    summary:
-      'Frameless desktop workspace, Word 2007 ML-TT Karthika converter, QR/PIN phone pairing, and local history.',
-  },
-  {
-    version: 'v0.9.5',
-    releaseName: 'Karthika Bridge',
-    channel: 'Release Candidate',
-    isLatest: false,
-    releaseDate: 'Dec 19, 2026',
-    windowsLabel: 'Win (.exe) • 41.6 MB',
-    androidLabel: 'APK • 17.8 MB',
-    summary:
-      'Malayalam diacritic spacing polish, 12-bar live audio level meter, and persistent local copy preferences.',
-  },
-  {
-    version: 'v0.9.0',
-    releaseName: 'First Relay',
-    channel: 'Beta Archive',
-    isLatest: false,
-    releaseDate: 'Dec 12, 2026',
-    windowsLabel: 'Win (.zip) • 39.1 MB',
-    androidLabel: 'APK • 16.9 MB',
-    summary:
-      'Initial portable Windows build and Android mic prototype with 6-digit PIN pairing.',
-  },
-];
+import { RELEASE_HISTORY_ROWS } from '../../data/releases';
+import { SITE_LINKS } from '../../data/site';
+import { ActionButton } from '../ui/ActionButton';
+import { GlassCard } from '../ui/GlassCard';
+import { MaterialIcon } from '../ui/Icons';
 
 interface ReleaseTableProps {
   onDownload: (artifact: string) => void;
 }
 
+/**
+ * Displays the three latest releases in a responsive table; downloads are enabled only for the latest version.
+ */
 export function ReleaseTable({ onDownload }: ReleaseTableProps) {
   return (
-    <div className="w-full rounded-2xl glass-tier-2 overflow-hidden text-left">
+    <GlassCard variant="tier-2" className="w-full rounded-2xl overflow-hidden text-left">
       <div className="px-5 sm:px-gutter-xl py-4 border-b border-outline/45 flex flex-wrap items-center justify-between gap-gutter-sm">
         <div>
           <h3 className="font-headline font-extrabold text-title-md text-on-surface tracking-[-0.015em]">
@@ -67,7 +25,7 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
         </div>
 
         <a
-          href="https://github.com/fahadmb123/patter-sync-system/releases"
+          href={SITE_LINKS.releases}
           target="_blank"
           rel="noreferrer"
           className="font-body font-bold text-label-sm text-primary hover:underline"
@@ -102,7 +60,7 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-outline/40">
-            {RELEASE_ROWS.map((row) => (
+            {RELEASE_HISTORY_ROWS.map((row) => (
               <tr
                 key={row.version}
                 className={row.isLatest ? 'bg-surface/60' : 'bg-surface/15'}
@@ -138,18 +96,16 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
 
                 <td className="py-4 px-gutter-lg whitespace-nowrap align-top">
                   {row.isLatest && row.windowsArtifact ? (
-                    <button
-                      type="button"
+                    <ActionButton
+                      variant="primary"
+                      size="sm"
+                      icon={<MaterialIcon name="download" className="text-[15px]" />}
                       onClick={() => onDownload(row.windowsArtifact!)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-sm transition-colors duration-state-change"
                     >
-                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                        download
-                      </span>
-                      <span>{row.windowsLabel}</span>
-                    </button>
+                      {row.windowsLabel}
+                    </ActionButton>
                   ) : (
-                    <span className="font-body text-label-sm text-on-surface-variant">
+                    <span className="font-body font-medium text-label-sm text-on-surface-variant">
                       {row.windowsLabel} &bull; Archived
                     </span>
                   )}
@@ -157,24 +113,22 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
 
                 <td className="py-4 px-gutter-lg whitespace-nowrap align-top">
                   {row.isLatest && row.androidArtifact ? (
-                    <button
-                      type="button"
+                    <ActionButton
+                      variant="glass"
+                      size="sm"
+                      icon={<MaterialIcon name="android" className="text-[15px]" />}
                       onClick={() => onDownload(row.androidArtifact!)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-tier-3 text-on-surface hover:text-primary font-body text-label-sm transition-colors duration-state-change"
                     >
-                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                        android
-                      </span>
-                      <span>{row.androidLabel}</span>
-                    </button>
+                      {row.androidLabel}
+                    </ActionButton>
                   ) : (
-                    <span className="font-body text-label-sm text-on-surface-variant">
+                    <span className="font-body font-medium text-label-sm text-on-surface-variant">
                       {row.androidLabel} &bull; Archived
                     </span>
                   )}
                 </td>
 
-                <td className="py-4 px-gutter-lg align-top font-body text-body-md text-on-surface-variant max-w-md">
+                <td className="py-4 px-gutter-lg align-top font-body font-medium text-body-md text-on-surface-variant max-w-md">
                   {row.summary}
                 </td>
               </tr>
@@ -183,9 +137,9 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
         </table>
       </div>
 
-      {/* Mobile / Small Tablet Card Rows */}
+      {/* Mobile / Tablet Stacked View */}
       <div className="lg:hidden divide-y divide-outline/40">
-        {RELEASE_ROWS.map((row) => (
+        {RELEASE_HISTORY_ROWS.map((row) => (
           <div
             key={row.version}
             className={`p-5 flex flex-col gap-3 ${
@@ -194,58 +148,54 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-title-md text-on-surface">
+                <span className="font-mono font-bold text-title-md text-on-surface">
                   {row.version}
                 </span>
-                <span className="font-headline text-label-lg text-on-surface">
+                <span className="font-headline font-extrabold text-label-lg text-on-surface">
                   &bull; {row.releaseName}
                 </span>
                 {row.isLatest && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body text-label-sm">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm">
                     Latest
                   </span>
                 )}
               </div>
-              <span className="font-body text-label-sm text-on-surface-variant tabular-nums">
+              <span className="font-body font-semibold text-label-sm text-on-surface-variant tabular-nums">
                 {row.releaseDate}
               </span>
             </div>
 
-            <p className="font-body text-body-md text-on-surface-variant">
+            <p className="font-body font-medium text-body-md text-on-surface-variant">
               {row.summary}
             </p>
 
             {row.isLatest && row.windowsArtifact && row.androidArtifact ? (
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
+                <ActionButton
+                  variant="primary"
+                  size="sm"
+                  icon={<MaterialIcon name="download" className="text-[15px]" />}
                   onClick={() => onDownload(row.windowsArtifact!)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-sm"
                 >
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    download
-                  </span>
-                  <span>{row.windowsLabel}</span>
-                </button>
-                <button
-                  type="button"
+                  {row.windowsLabel}
+                </ActionButton>
+                <ActionButton
+                  variant="glass"
+                  size="sm"
+                  icon={<MaterialIcon name="android" className="text-[15px]" />}
                   onClick={() => onDownload(row.androidArtifact!)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-tier-3 text-on-surface font-body text-label-sm"
                 >
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    android
-                  </span>
-                  <span>{row.androidLabel}</span>
-                </button>
+                  {row.androidLabel}
+                </ActionButton>
               </div>
             ) : (
-              <p className="font-body text-label-sm text-on-surface-variant">
+              <p className="font-body font-medium text-label-sm text-on-surface-variant">
                 {row.channel} &bull; {row.windowsLabel} &bull; {row.androidLabel}
               </p>
             )}
           </div>
         ))}
       </div>
-    </div>
+    </GlassCard>
   );
 }
