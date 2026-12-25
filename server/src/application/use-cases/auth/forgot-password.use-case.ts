@@ -1,3 +1,4 @@
+import { injectable } from 'tsyringe';
 import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
 import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/auth.error-messages';
 import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
@@ -5,6 +6,7 @@ import type { IForgotPasswordRequestDTO } from '../../dtos/auth/request/forgot-p
 import type { IForgotPasswordResponseDTO } from '../../dtos/auth/response/forgot-password.response.dto';
 import { ApplicationError } from '../../errors/application.error';
 
+@injectable()
 export class ForgotPasswordUseCase
   implements IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>
 {

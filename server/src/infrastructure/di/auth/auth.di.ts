@@ -1,14 +1,60 @@
+import type { DependencyContainer } from 'tsyringe';
+import type { IForgotPasswordRequestDTO } from '../../../application/dtos/auth/request/forgot-password.request.dto';
+import type { IResetPasswordRequestDTO } from '../../../application/dtos/auth/request/reset-password.request.dto';
+import type { ISignInRequestDTO } from '../../../application/dtos/auth/request/sign-in.request.dto';
+import type { ISignUpRequestDTO } from '../../../application/dtos/auth/request/sign-up.request.dto';
+import type { IVerifyEmailRequestDTO } from '../../../application/dtos/auth/request/verify-email.request.dto';
+import type { IForgotPasswordResponseDTO } from '../../../application/dtos/auth/response/forgot-password.response.dto';
+import type { IResetPasswordResponseDTO } from '../../../application/dtos/auth/response/reset-password.response.dto';
+import type { ISignInResponseDTO } from '../../../application/dtos/auth/response/sign-in.response.dto';
+import type { ISignUpResponseDTO } from '../../../application/dtos/auth/response/sign-up.response.dto';
+import type { IVerifyEmailResponseDTO } from '../../../application/dtos/auth/response/verify-email.response.dto';
+import { ForgotPasswordUseCase } from '../../../application/use-cases/auth/forgot-password.use-case';
+import { ResetPasswordUseCase } from '../../../application/use-cases/auth/reset-password.use-case';
+import { SignInUseCase } from '../../../application/use-cases/auth/sign-in.use-case';
 import { SignUpUseCase } from '../../../application/use-cases/auth/sign-up.use-case';
-import { prismaClient } from '../../database/prisma.client';
+import { VerifyEmailUseCase } from '../../../application/use-cases/auth/verify-email.use-case';
+import type { IAuthRepository } from '../../../domain/repositories/data-repository-interfaces/auth.repository.interface';
+import { SignUpController } from '../../../presentation/controllers/auth/sign-up.controller';
+import { DI_TOKENS } from '../../../shared/constants/di-tokens';
+import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
 import { AuthDbRepository } from '../../database/repositories/auth-db.repository';
-import { appLogger } from '../../logging/winston.logger';
-import { BcryptPasswordHasher } from '../../services/bcrypt-password-hasher.service';
+import { parentContainer } from '../container';
 
-const authDbRepository = new AuthDbRepository(prismaClient, appLogger);
-const passwordHasher = new BcryptPasswordHasher();
+export function createAuthChildContainer(
+  parent: DependencyContainer = parentContainer,
+): DependencyContainer {
+  const authChild = parent.createChildContainer();
 
-export const signUpUseCase = new SignUpUseCase(
-  authDbRepository,
-  passwordHasher,
-  appLogger,
-);
+  authChild.registerSingleton<IAuthRepository>(
+    DI_TOKENS.AuthRepository,
+    AuthDbRepository,
+  );
+
+  authChild.registerSingleton<IUseCase<ISignUpRequestDTO, ISignUpResponseDTO>>(
+    DI_TOKENS.SignUpUseCase,
+    SignUpUseCase,
+  );
+  authChild.registerSingleton<IUseCase<ISignInRequestDTO, ISignInResponseDTO>>(
+    DI_TOKENS.SignInUseCase,
+    SignInUseCase,
+  );
+  authChild.registerSingleton<
+    IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>
+  >(DI_TOKENS.ForgotPasswordUseCase, ForgotPasswordUseCase);
+  authChild.registerSingleton<
+    IUseCase<IVerifyEmailRequestDTO, IVerifyEmailResponseDTO>
+  >(DI_TOKENS.VerifyEmailUseCase, VerifyEmailUseCase);
+  authChild.registerSingleton<
+    IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO>
+  >(DI_TOKENS.ResetPasswordUseCase, ResetPasswordUseCase);
+
+  authChild.registerSingleton<SignUpController>(
+    DI_TOKENS.SignUpController,
+    SignUpController,
+  );
+
+  return authChild;
+}
+
+export const authContainer: DependencyContainer = createAuthChildContainer();

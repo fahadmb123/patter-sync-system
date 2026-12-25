@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@libsql/client';

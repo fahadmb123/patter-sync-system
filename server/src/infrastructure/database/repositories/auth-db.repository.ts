@@ -1,9 +1,11 @@
 import type { PrismaClient } from '@prisma/client';
+import { inject, injectable } from 'tsyringe';
 import { ApplicationError } from '../../../application/errors/application.error';
 import type { ILogger } from '../../../application/interfaces/services/logger.interface';
 import { AuthMapper } from '../../../application/mappers/auth.mapper';
 import { UserEntity } from '../../../domain/entities/user/user.entity';
 import type { IAuthRepository } from '../../../domain/repositories/data-repository-interfaces/auth.repository.interface';
+import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
 import {
   AUTH_ERROR_MESSAGES,
@@ -19,10 +21,11 @@ function isPrismaUniqueViolation(error: unknown): boolean {
   );
 }
 
+@injectable()
 export class AuthDbRepository implements IAuthRepository {
   constructor(
-    private readonly prisma: PrismaClient,
-    private readonly logger: ILogger,
+    @inject(DI_TOKENS.PrismaClient) private readonly prisma: PrismaClient,
+    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
   ) {}
 
   public async findByEmail(email: string): Promise<UserEntity | null> {

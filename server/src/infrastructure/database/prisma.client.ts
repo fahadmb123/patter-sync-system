@@ -1,16 +1,16 @@
 import { PrismaLibSql } from '@prisma/adapter-libsql';
 import { PrismaClient } from '@prisma/client';
+import type { ILogger } from '../../application/interfaces/services/logger.interface';
 import { resolveLibSqlConfig } from '../../config/env.config';
-import { appLogger } from '../logging/winston.logger';
 
-function createPrismaClient(): PrismaClient {
+export function createPrismaClient(logger: ILogger): PrismaClient {
   const target = resolveLibSqlConfig();
   const adapter = new PrismaLibSql({
     url: target.url,
     authToken: target.authToken,
   });
 
-  appLogger.info('Initialized Prisma LibSQL client', {
+  logger.info('Initialized Prisma LibSQL client', {
     mode: target.mode,
     target: target.mode === 'turso' ? 'turso-remote' : target.url,
   });
@@ -18,8 +18,6 @@ function createPrismaClient(): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
-export const prismaClient = createPrismaClient();
-
-export async function disconnectPrisma(): Promise<void> {
-  await prismaClient.$disconnect();
+export async function disconnectPrisma(client: PrismaClient): Promise<void> {
+  await client.$disconnect();
 }

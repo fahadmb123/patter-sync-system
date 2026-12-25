@@ -1,0 +1,15 @@
+export const DI_TOKENS = {
+  LogLevel: Symbol.for('LogLevel'),
+  BcryptSaltRounds: Symbol.for('BcryptSaltRounds'),
+  Logger: Symbol.for('ILogger'),
+  PrismaClient: Symbol.for('PrismaClient'),
+  PasswordHasher: Symbol.for('IPasswordHasher'),
+  ErrorMiddleware: Symbol.for('ErrorMiddleware'),
+  AuthRepository: Symbol.for('IAuthRepository'),
+  SignUpUseCase: Symbol.for('SignUpUseCase'),
+  SignInUseCase: Symbol.for('SignInUseCase'),
+  ForgotPasswordUseCase: Symbol.for('ForgotPasswordUseCase'),
+  VerifyEmailUseCase: Symbol.for('VerifyEmailUseCase'),
+  ResetPasswordUseCase: Symbol.for('ResetPasswordUseCase'),
+  SignUpController: Symbol.for('SignUpController'),
+} as const;

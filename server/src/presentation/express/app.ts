@@ -1,8 +1,11 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import { envConfig } from '../../config/env.config';
+import { authContainer } from '../../infrastructure/di/auth/auth.di';
+import { parentContainer } from '../../infrastructure/di/container';
+import { DI_TOKENS } from '../../shared/constants/di-tokens';
 import { HTTP_STATUS } from '../../shared/constants/http-status';
-import { errorMiddleware } from '../middleware/error/error.middleware';
+import { ErrorMiddleware } from '../middleware/error/error.middleware';
 import { sendErrorResponse } from '../responses/api-response';
 import { createAuthRouter } from '../routes/auth/auth.routes';
 import { createHealthRouter } from '../routes/health/health.routes';
@@ -10,6 +13,9 @@ import { createHealthRouter } from '../routes/health/health.routes';
 export function createApp(): Express {
   const app = express();
   const allowedOrigins = envConfig.CORS_ORIGIN.split(',').map((origin) => origin.trim());
+  const errorMiddleware = parentContainer.resolve<ErrorMiddleware>(
+    DI_TOKENS.ErrorMiddleware,
+  );
 
   app.use(
     cors({
@@ -20,7 +26,7 @@ export function createApp(): Express {
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/health', createHealthRouter());
-  app.use('/api/auth', createAuthRouter());
+  app.use('/api/auth', createAuthRouter(authContainer));
 
   app.use((req, res) => {
     sendErrorResponse(res, {
@@ -31,7 +37,7 @@ export function createApp(): Express {
     });
   });
 
-  app.use(errorMiddleware);
+  app.use(errorMiddleware.handle);
 
   return app;
 }

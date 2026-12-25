@@ -1,5 +1,7 @@
+import { inject, injectable } from 'tsyringe';
 import { UserEntity } from '../../../domain/entities/user/user.entity';
 import type { IAuthRepository } from '../../../domain/repositories/data-repository-interfaces/auth.repository.interface';
+import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
 import {
   AUTH_ERROR_MESSAGES,
@@ -15,11 +17,12 @@ import type { ILogger } from '../../interfaces/services/logger.interface';
 import type { IPasswordHasher } from '../../interfaces/services/password-hasher.interface';
 import { AuthMapper } from '../../mappers/auth.mapper';
 
+@injectable()
 export class SignUpUseCase implements IUseCase<ISignUpRequestDTO, ISignUpResponseDTO> {
   constructor(
-    private readonly authRepository: IAuthRepository,
-    private readonly passwordHasher: IPasswordHasher,
-    private readonly logger: ILogger,
+    @inject(DI_TOKENS.AuthRepository) private readonly authRepository: IAuthRepository,
+    @inject(DI_TOKENS.PasswordHasher) private readonly passwordHasher: IPasswordHasher,
+    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
   ) {}
 
   public async execute(request: ISignUpRequestDTO): Promise<ISignUpResponseDTO> {
