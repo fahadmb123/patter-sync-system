@@ -18,7 +18,7 @@ export const WindowTitleBar = memo(function WindowTitleBar({
   onOpenSettings,
 }: WindowTitleBarProps) {
   return (
-    <header className="app-drag-region fixed top-0 left-0 right-0 z-30 h-11 2xl:h-12 flex items-center justify-between px-4 2xl:px-6 pointer-events-auto">
+    <header className="app-drag-region fixed top-0 left-0 right-0 z-30 h-11 2xl:h-12 flex items-center justify-between px-3 sm:px-gutter-md 2xl:px-5 pointer-events-auto">
       <div className="app-no-drag inline-flex items-center gap-2.5 min-w-0">
         <span className="font-headline font-semibold text-label-sm 2xl:text-[13px] text-on-surface-variant tracking-tight hidden sm:inline">
           PatterSync Desktop
