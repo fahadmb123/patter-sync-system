@@ -116,8 +116,13 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
     <section
       id="releases"
       aria-labelledby="releases-heading"
-      className="relative w-full bg-squares-gradient py-28 px-gutter-lg border-t border-surface/75"
+      className="relative w-full pt-20 pb-24 px-gutter-lg overflow-hidden"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-grid-pattern mask-grid-bottom"
+      />
+
       <div className="relative z-10 w-full max-w-6xl mx-auto flex flex-col gap-gutter-xl">
         <div className="flex flex-col items-center text-center gap-gutter-md max-w-3xl mx-auto">
           <span className="inline-flex items-center gap-gutter-sm px-4 py-1.5 rounded-full glass-tier-3">
