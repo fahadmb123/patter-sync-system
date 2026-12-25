@@ -5,6 +5,7 @@ import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import { AUTH_ROUTES } from '../../../shared/constants/routes/auth.routes';
 import { GetCurrentUserController } from '../../controllers/auth/get-current-user.controller';
 import { LogoutController } from '../../controllers/auth/logout.controller';
+import { RefreshTokenController } from '../../controllers/auth/refresh-token.controller';
 import { SignInController } from '../../controllers/auth/sign-in.controller';
 import { SignUpController } from '../../controllers/auth/sign-up.controller';
 import { AuthMiddleware } from '../../middleware/auth/auth.middleware';
@@ -16,6 +17,7 @@ export function createAuthRouter(container: DependencyContainer = authContainer)
   const router = Router();
   const signUpController = container.resolve<SignUpController>(DI_TOKENS.SignUpController);
   const signInController = container.resolve<SignInController>(DI_TOKENS.SignInController);
+  const refreshTokenController = container.resolve<RefreshTokenController>(DI_TOKENS.RefreshTokenController);
   const logoutController = container.resolve<LogoutController>(DI_TOKENS.LogoutController);
   const getCurrentUserController = container.resolve<GetCurrentUserController>(DI_TOKENS.GetCurrentUserController);
   const authMiddleware = container.resolve<AuthMiddleware>(DI_TOKENS.AuthMiddleware);
@@ -23,6 +25,8 @@ export function createAuthRouter(container: DependencyContainer = authContainer)
   router.post(AUTH_ROUTES.SIGN_UP, validateBody(signUpBodySchema), signUpController.handle);
 
   router.post(AUTH_ROUTES.SIGN_IN, validateBody(signInBodySchema), signInController.handle);
+
+  router.post(AUTH_ROUTES.REFRESH, refreshTokenController.handle);
 
   router.post(AUTH_ROUTES.LOGOUT, logoutController.handle);
 

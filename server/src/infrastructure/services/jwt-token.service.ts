@@ -1,7 +1,13 @@
+import { createHash, randomUUID } from 'node:crypto';
 import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
 import { inject, injectable } from 'tsyringe';
 import { ApplicationError } from '../../application/errors/application.error';
-import type { ITokenPayload, ITokenService } from '../../application/interfaces/services/token-service.interface';
+import type {
+  ISignedRefreshToken,
+  ITokenPayload,
+  ITokenService,
+  TokenType,
+} from '../../application/interfaces/services/token-service.interface';
 import { envConfig } from '../../config/env.config';
 import { UserRole } from '../../domain/enums/user-role.enum';
 import { DI_TOKENS } from '../../shared/constants/di-tokens';
@@ -11,21 +17,43 @@ import { AUTH_ERROR_MESSAGES } from '../../shared/constants/messages/error/auth.
 @injectable()
 export class JwtTokenService implements ITokenService {
   constructor(
-    @inject(DI_TOKENS.JwtSecret) private readonly secret: string = envConfig.JWT_SECRET,
-    @inject(DI_TOKENS.JwtExpiresIn) private readonly expiresIn: string = envConfig.JWT_EXPIRES_IN,
+    @inject(DI_TOKENS.JwtSecret) private readonly accessSecret: string = envConfig.JWT_SECRET,
+    @inject(DI_TOKENS.JwtRefreshSecret) private readonly refreshSecret: string = envConfig.JWT_REFRESH_SECRET,
+    @inject(DI_TOKENS.JwtAccessExpiresIn) private readonly accessExpiresIn: string = envConfig.JWT_ACCESS_EXPIRES_IN,
+    @inject(DI_TOKENS.JwtRefreshExpiresIn) private readonly refreshExpiresIn: string = envConfig.JWT_REFRESH_EXPIRES_IN,
   ) {}
 
-  public sign(payload: ITokenPayload): string {
-    const options: SignOptions = { expiresIn: this.expiresIn as SignOptions['expiresIn'] };
+  public signAccessToken(payload: ITokenPayload): string {
+    const options: SignOptions = { expiresIn: this.accessExpiresIn as SignOptions['expiresIn'] };
 
-    return jwt.sign(payload, this.secret, options);
+    return jwt.sign({ sub: payload.sub, email: payload.email, role: payload.role, tokenType: 'access' }, this.accessSecret, options);
   }
 
-  public verify(token: string): ITokenPayload {
-    try {
-      const decoded = jwt.verify(token, this.secret) as JwtPayload | string;
+  public signRefreshToken(payload: ITokenPayload): ISignedRefreshToken {
+    const jti = randomUUID();
 
-      if (typeof decoded === 'string' || !decoded.sub || typeof decoded.email !== 'string') {
+    const options: SignOptions = { expiresIn: this.refreshExpiresIn as SignOptions['expiresIn'], jwtid: jti };
+
+    const token = jwt.sign({ sub: payload.sub, email: payload.email, role: payload.role, tokenType: 'refresh' }, this.refreshSecret, options);
+
+    const decoded = jwt.decode(token) as JwtPayload | null;
+
+    const expiresAt = typeof decoded?.exp === 'number' ? new Date(decoded.exp * 1000) : new Date(Date.now() + envConfig.REFRESH_COOKIE_MAX_AGE_MS);
+
+    return { token, expiresAt };
+  }
+
+  public verifyAccessToken(token: string): ITokenPayload { return this.verifyWithSecret(token, this.accessSecret, 'access'); }
+
+  public verifyRefreshToken(token: string): ITokenPayload { return this.verifyWithSecret(token, this.refreshSecret, 'refresh'); }
+
+  public hashToken(token: string): string { return createHash('sha256').update(token).digest('hex'); }
+
+  private verifyWithSecret(token: string, secret: string, expectedType: TokenType): ITokenPayload {
+    try {
+      const decoded = jwt.verify(token, secret) as JwtPayload | string;
+
+      if (typeof decoded === 'string' || !decoded.sub || typeof decoded.email !== 'string' || decoded.tokenType !== expectedType) {
         ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_TOKEN, AUTH_ERROR_CODES.INVALID_TOKEN);
       }
 
@@ -33,6 +61,8 @@ export class JwtTokenService implements ITokenService {
         sub: decoded.sub,
         email: decoded.email,
         role: decoded.role === UserRole.ADMIN ? UserRole.ADMIN : UserRole.USER,
+        tokenType: expectedType,
+        ...(typeof decoded.jti === 'string' ? { jti: decoded.jti } : {}),
       };
     } catch (error) {
       if (error instanceof ApplicationError) throw error;

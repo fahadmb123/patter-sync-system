@@ -11,8 +11,11 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().trim().min(1).default('http://localhost:5175'),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(8).max(15).default(12),
   JWT_SECRET: z.string().trim().min(16).default('pattersync-dev-only-jwt-secret-change-me'),
-  JWT_EXPIRES_IN: z.string().trim().min(1).default('7d'),
-  COOKIE_MAX_AGE_MS: z.coerce.number().int().positive().default(604800000),
+  JWT_REFRESH_SECRET: z.string().trim().min(16).default('pattersync-dev-only-refresh-secret-change-me'),
+  JWT_ACCESS_EXPIRES_IN: z.string().trim().min(1).default('15m'),
+  JWT_REFRESH_EXPIRES_IN: z.string().trim().min(1).default('7d'),
+  ACCESS_COOKIE_MAX_AGE_MS: z.coerce.number().int().positive().default(900000),
+  REFRESH_COOKIE_MAX_AGE_MS: z.coerce.number().int().positive().default(604800000),
   TURSO_DATABASE_URL: z.string().trim().optional().default(''),
   TURSO_AUTH_TOKEN: z.string().trim().optional().default(''),
   LOCAL_DATABASE_URL: z.string().trim().min(1).default('file:./dev.db'),
@@ -26,8 +29,11 @@ if (!parsed.success) {
 
 export const envConfig = parsed.data;
 
-if (envConfig.NODE_ENV === 'production' && envConfig.JWT_SECRET.includes('dev-only')) {
-  throw new Error('A strong JWT_SECRET must be set in production.');
+if (
+  envConfig.NODE_ENV === 'production' &&
+  (envConfig.JWT_SECRET.includes('dev-only') || envConfig.JWT_REFRESH_SECRET.includes('dev-only'))
+) {
+  throw new Error('Strong JWT_SECRET and JWT_REFRESH_SECRET must be set in production.');
 }
 
 export interface LibSqlTargetConfig {

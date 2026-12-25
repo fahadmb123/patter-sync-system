@@ -1,6 +1,7 @@
 export const AUTH_ROUTES = {
   SIGN_UP: '/signup',
   SIGN_IN: '/signin',
+  REFRESH: '/refresh',
   LOGOUT: '/logout',
   ME: '/me',
   FORGOT_PASSWORD: '/forgot-password',

@@ -6,6 +6,8 @@ import { AUTH_SUCCESS_MESSAGES } from '../../shared/constants/messages/success/a
 import type { ISignUpRequestDTO } from '../dtos/auth/request/sign-up.request.dto';
 import type { IAuthUserDTO } from '../dtos/auth/response/auth-response-code.interface';
 import type { ICurrentUserResponseDTO } from '../dtos/auth/response/current-user.response.dto';
+import type { ILogoutResponseDTO } from '../dtos/auth/response/logout.response.dto';
+import type { IRefreshTokenResponseDTO } from '../dtos/auth/response/refresh-token.response.dto';
 import type { ISignInResponseDTO } from '../dtos/auth/response/sign-in.response.dto';
 import type { ISignUpResponseDTO } from '../dtos/auth/response/sign-up.response.dto';
 
@@ -75,6 +77,21 @@ export class AuthMapper {
     statusCode: HttpStatusCode = HTTP_STATUS.OK,
   ): ICurrentUserResponseDTO {
     return AuthMapper.toUserEnvelope(entity, message, statusCode);
+  }
+
+  public static toRefreshTokenResponseDTO(
+    entity: UserEntity,
+    message: string = AUTH_SUCCESS_MESSAGES.TOKEN_REFRESHED,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): IRefreshTokenResponseDTO {
+    return AuthMapper.toUserEnvelope(entity, message, statusCode);
+  }
+
+  public static toLogoutResponseDTO(
+    message: string = AUTH_SUCCESS_MESSAGES.LOGOUT_SUCCESS,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): ILogoutResponseDTO {
+    return { statusCode, success: true, message, data: null };
   }
 
   private static toUserEnvelope(

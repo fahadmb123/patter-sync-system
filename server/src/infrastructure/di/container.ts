@@ -21,7 +21,11 @@ export function configureParentContainer(target: DependencyContainer = container
 
   if (!target.isRegistered(DI_TOKENS.JwtSecret)) target.registerInstance<string>(DI_TOKENS.JwtSecret, envConfig.JWT_SECRET);
 
-  if (!target.isRegistered(DI_TOKENS.JwtExpiresIn)) target.registerInstance<string>(DI_TOKENS.JwtExpiresIn, envConfig.JWT_EXPIRES_IN);
+  if (!target.isRegistered(DI_TOKENS.JwtRefreshSecret)) target.registerInstance<string>(DI_TOKENS.JwtRefreshSecret, envConfig.JWT_REFRESH_SECRET);
+
+  if (!target.isRegistered(DI_TOKENS.JwtAccessExpiresIn)) target.registerInstance<string>(DI_TOKENS.JwtAccessExpiresIn, envConfig.JWT_ACCESS_EXPIRES_IN);
+
+  if (!target.isRegistered(DI_TOKENS.JwtRefreshExpiresIn)) target.registerInstance<string>(DI_TOKENS.JwtRefreshExpiresIn, envConfig.JWT_REFRESH_EXPIRES_IN);
 
   if (!target.isRegistered(DI_TOKENS.Logger)) target.registerSingleton<ILogger>(DI_TOKENS.Logger, PinoLogger);
 

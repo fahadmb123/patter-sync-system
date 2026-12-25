@@ -1,26 +1,28 @@
 import type { Request, Response } from 'express';
 import { inject, injectable } from 'tsyringe';
-import type { ILogger } from '../../../application/interfaces/services/logger.interface';
-import {
-  AUTH_COOKIE_NAME,
-  buildClearAuthCookieOptions,
-} from '../../../shared/constants/cookies/auth-cookie.constants';
+import type { ILogoutRequestDTO } from '../../../application/dtos/auth/request/logout.request.dto';
+import type { ILogoutResponseDTO } from '../../../application/dtos/auth/response/logout.response.dto';
+import { AUTH_REFRESH_COOKIE_NAME } from '../../../shared/constants/cookies/auth-cookie.constants';
 import { DI_TOKENS } from '../../../shared/constants/di-tokens';
-import { AUTH_LOG_MESSAGES } from '../../../shared/constants/messages/error/auth.error-messages';
-import { AUTH_SUCCESS_MESSAGES } from '../../../shared/constants/messages/success/auth.success-messages';
+import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
 import { BaseController } from '../base.controller';
 
 @injectable()
 export class LogoutController extends BaseController {
-  constructor(@inject(DI_TOKENS.Logger) private readonly logger: ILogger) {
+  constructor(
+    @inject(DI_TOKENS.LogoutUseCase)
+    private readonly logoutUseCase: IUseCase<ILogoutRequestDTO, ILogoutResponseDTO>,
+  ) {
     super();
   }
 
-  protected executeImpl(_req: Request, res: Response): void {
-    this.clearCookie(res, AUTH_COOKIE_NAME, buildClearAuthCookieOptions());
+  protected async executeImpl(req: Request, res: Response): Promise<void> {
+    const refreshToken = this.getCookie(req, AUTH_REFRESH_COOKIE_NAME);
 
-    this.logger.info(AUTH_LOG_MESSAGES.LOGOUT_COMPLETED);
+    const response = await this.logoutUseCase.execute({ refreshToken });
 
-    this.ok(res, null, AUTH_SUCCESS_MESSAGES.LOGOUT_SUCCESS);
+    this.clearAuthCookies(res);
+
+    this.sendResponse(res, response);
   }
 }

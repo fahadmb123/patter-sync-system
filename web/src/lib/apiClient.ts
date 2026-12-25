@@ -1,6 +1,37 @@
-// [lib] Shared fetch wrapper (with HttpOnly cookie credentials) and typed API errors
+// [lib] Shared fetch wrapper (HttpOnly cookies + single-flight refresh retry) and typed API errors
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+const AUTH_REFRESH_PATH = '/api/auth/refresh';
+const REFRESH_BYPASS_PATHS = new Set<string>([
+  '/api/auth/signin',
+  '/api/auth/signup',
+  AUTH_REFRESH_PATH,
+  '/api/auth/logout',
+]);
+
+let activeRefreshPromise: Promise<boolean> | null = null;
+
+async function tryRefreshSession(): Promise<boolean> {
+  if (activeRefreshPromise) {
+    return activeRefreshPromise;
+  }
+
+  activeRefreshPromise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}${AUTH_REFRESH_PATH}`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      return response.ok;
+    } catch {
+      return false;
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+
+  return activeRefreshPromise;
+}
 
 export type ApiResponseEnvelope<TData> = {
   statusCode: number;
@@ -44,6 +75,7 @@ async function requestJson<TData>(
   method: 'GET' | 'POST',
   path: string,
   body?: unknown,
+  hasRetried = false,
 ): Promise<ApiResponseEnvelope<TData>> {
   let response: Response;
 
@@ -60,6 +92,13 @@ async function requestJson<TData>(
       0,
       'NETWORK_ERROR',
     );
+  }
+
+  if (response.status === 401 && !hasRetried && !REFRESH_BYPASS_PATHS.has(path)) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      return requestJson<TData>(method, path, body, true);
+    }
   }
 
   let payload: ApiResponseEnvelope<TData> | ApiErrorEnvelope | null = null;

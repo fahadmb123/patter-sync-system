@@ -2,13 +2,13 @@ import type { NextFunction, Request, Response } from 'express';
 import { inject, injectable } from 'tsyringe';
 import { ApplicationError } from '../../../application/errors/application.error';
 import type { ITokenService } from '../../../application/interfaces/services/token-service.interface';
-import { AUTH_COOKIE_NAME } from '../../../shared/constants/cookies/auth-cookie.constants';
+import { AUTH_ACCESS_COOKIE_NAME } from '../../../shared/constants/cookies/auth-cookie.constants';
 import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
 import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/auth.error-messages';
 
 function extractAccessToken(req: Request): string | undefined {
-  const cookieToken = req.cookies?.[AUTH_COOKIE_NAME];
+  const cookieToken = req.cookies?.[AUTH_ACCESS_COOKIE_NAME];
 
   if (typeof cookieToken === 'string' && cookieToken.trim().length > 0) return cookieToken.trim();
 
@@ -29,7 +29,7 @@ export class AuthMiddleware {
 
       if (!token) ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.UNAUTHORIZED, AUTH_ERROR_CODES.UNAUTHORIZED);
 
-      res.locals.authUser = this.tokenService.verify(token);
+      res.locals.authUser = this.tokenService.verifyAccessToken(token);
 
       next();
     } catch (error) {

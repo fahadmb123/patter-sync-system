@@ -3,6 +3,8 @@ export const AUTH_ERROR_MESSAGES = {
   INVALID_CREDENTIALS: 'Invalid email or password.',
   UNAUTHORIZED: 'Authentication required. Please sign in.',
   INVALID_OR_EXPIRED_TOKEN: 'Your session has expired. Please sign in again.',
+  REFRESH_TOKEN_REQUIRED: 'Refresh token is missing or invalid. Please sign in again.',
+  REFRESH_TOKEN_REUSED: 'Session security alert: refresh token reuse detected. Please sign in again.',
   USER_NOT_FOUND: 'No account found with the provided email address.',
   PASSWORD_MISMATCH: 'Passwords do not match.',
   FULL_NAME_REQUIRED: 'Full name must be at least 2 characters.',
@@ -39,5 +41,7 @@ export const AUTH_LOG_MESSAGES = {
   SIGN_IN_REQUESTED: 'Auth sign-in requested',
   SIGN_IN_FAILED: 'Auth sign-in rejected: invalid credentials',
   SIGN_IN_COMPLETED: 'Auth sign-in completed',
+  REFRESH_COMPLETED: 'Auth token refresh completed',
+  REFRESH_REUSE_DETECTED: 'Auth refresh token reuse detected; revoking all user sessions',
   LOGOUT_COMPLETED: 'Auth logout completed',
 } as const;

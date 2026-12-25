@@ -2,6 +2,14 @@ import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import type { IAuthResponseCode } from '../../application/dtos/auth/response/auth-response-code.interface';
 import { ApplicationError } from '../../application/errors/application.error';
 import type { ITokenPayload } from '../../application/interfaces/services/token-service.interface';
+import {
+  AUTH_ACCESS_COOKIE_NAME,
+  AUTH_REFRESH_COOKIE_NAME,
+  buildAccessCookieOptions,
+  buildClearAccessCookieOptions,
+  buildClearRefreshCookieOptions,
+  buildRefreshCookieOptions,
+} from '../../shared/constants/cookies/auth-cookie.constants';
 import { AUTH_ERROR_CODES } from '../../shared/constants/error-codes/auth.error-codes';
 import { HTTP_STATUS, type HttpStatusCode } from '../../shared/constants/http-status';
 import { AUTH_ERROR_MESSAGES } from '../../shared/constants/messages/error/auth.error-messages';
@@ -25,6 +33,12 @@ export abstract class BaseController {
 
   protected getQuery<TQuery = Record<string, unknown>>(req: Request): TQuery { return req.query as TQuery; }
 
+  protected getCookie(req: Request, name: string): string | undefined {
+    const value = req.cookies?.[name];
+
+    return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+  }
+
   protected getAuthenticatedUser(res: Response): ITokenPayload {
     const authUser = res.locals.authUser as ITokenPayload | undefined;
 
@@ -36,6 +50,18 @@ export abstract class BaseController {
   protected setCookie(res: Response, name: string, value: string, options: CookieOptions): void { res.cookie(name, value, options); }
 
   protected clearCookie(res: Response, name: string, options: CookieOptions): void { res.clearCookie(name, options); }
+
+  protected setAuthCookies(res: Response, accessToken: string, refreshToken: string): void {
+    this.setCookie(res, AUTH_ACCESS_COOKIE_NAME, accessToken, buildAccessCookieOptions());
+
+    this.setCookie(res, AUTH_REFRESH_COOKIE_NAME, refreshToken, buildRefreshCookieOptions());
+  }
+
+  protected clearAuthCookies(res: Response): void {
+    this.clearCookie(res, AUTH_ACCESS_COOKIE_NAME, buildClearAccessCookieOptions());
+
+    this.clearCookie(res, AUTH_REFRESH_COOKIE_NAME, buildClearRefreshCookieOptions());
+  }
 
   protected sendResponse<TData>(res: Response, payload: IAuthResponseCode<TData>): void { sendApiResponse(res, payload); }
 

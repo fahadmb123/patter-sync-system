@@ -7,6 +7,7 @@ export interface ISignInResponseData {
 export interface ISignInResponseDTO extends IAuthResponseCode<ISignInResponseData> {}
 
 export interface ISignInResult {
-  token: string;
+  accessToken: string;
+  refreshToken: string;
   response: ISignInResponseDTO;
 }
