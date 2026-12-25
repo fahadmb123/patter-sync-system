@@ -117,3 +117,20 @@
     inset 0 1px 1px rgba(255, 255, 255, 0.32),
     0 28px 70px rgba(29, 78, 216, 0.28);
 }
+
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(29, 78, 216, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(29, 78, 216, 0.085) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.mask-grid-top {
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 15%, #000 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 15%, #000 45%, transparent 100%);
+}
+
+.mask-grid-bottom {
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 85%, #000 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 85%, #000 45%, transparent 100%);
+}

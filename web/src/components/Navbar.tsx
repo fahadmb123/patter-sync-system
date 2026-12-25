@@ -42,6 +42,12 @@ export function Navbar() {
             How It Works
           </a>
           <a
+            href="#releases"
+            className="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
+          >
+            Releases
+          </a>
+          <a
             href="https://github.com/fahadmb123/patter-sync-system"
             target="_blank"
             rel="noreferrer"
