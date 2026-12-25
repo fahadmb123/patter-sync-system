@@ -33,7 +33,7 @@ const VARIANT_CLASSES: Record<ActionVariant, string> = {
 const SIZE_CLASSES: Record<ActionSize, string> = {
   sm: 'px-3.5 py-1.5 text-label-sm gap-1.5',
   md: 'px-gutter-lg py-2.5 text-label-lg gap-gutter-xs',
-  lg: 'px-gutter-xl py-3.5 sm:py-4 text-label-lg gap-gutter-sm',
+  lg: 'px-gutter-xl lg:px-10 2xl:px-12 py-3.5 sm:py-4 text-label-lg gap-gutter-sm',
 };
 
 /**

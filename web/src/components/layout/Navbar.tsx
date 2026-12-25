@@ -158,7 +158,7 @@ export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
                       borderRadius: scrolled ? 20 : 8,
                     }}
                     transition={NAVBAR_SPRING}
-                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 font-body font-bold text-label-sm lg:text-label-lg glass-tier-3 text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 lg:px-5 2xl:px-6 py-2 font-body font-bold text-label-sm lg:text-label-lg glass-tier-3 text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
                   >
                     <AuthTriggerLabel signedInEmail={signedInEmail} truncateEmail />
                   </motion.a>
@@ -175,7 +175,7 @@ export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
                   }}
                   whileHover={{ backgroundColor: '#1E40AF' }}
                   transition={NAVBAR_SPRING}
-                  className="inline-flex items-center gap-gutter-xs px-4 py-2 font-body font-bold text-label-sm sm:text-label-lg bg-primary text-on-primary"
+                  className="inline-flex items-center gap-gutter-xs px-4 lg:px-6 2xl:px-7 py-2 font-body font-bold text-label-sm sm:text-label-lg bg-primary text-on-primary"
                 >
                   <span>Download</span>
                 </motion.a>

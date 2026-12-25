@@ -1,12 +1,11 @@
-// [auth] Sign Up form with React Hook Form + Zod field-wise validation and TanStack mutation
+// [auth] Sign Up form fields and RHF + Zod + TanStack mutation logic rendered inside AuthLayout
 
 import { useAuthForm, useSignUpMutation } from '../../hooks';
 import { signUpSchema, type SignUpFormValues } from '../../schemas';
-import { ActionButton, FormField } from '../ui';
-import { AuthFormHeader } from './AuthFormHeader';
-import { FormAlert } from './FormAlert';
+import { FormField } from '../ui';
+import { AuthFormShell } from './AuthFormShell';
 
-interface SignUpViewProps {
+interface SignUpFormProps {
   email: string;
   onEmailChange: (next: string) => void;
   onSwitchToSignIn: () => void;
@@ -14,14 +13,14 @@ interface SignUpViewProps {
 }
 
 /**
- * Glassmorphism Sign Up view validating fullName, email, password, and confirmPassword per field.
+ * Registration form validating fullName, email, password, and confirmPassword per field.
  */
-export function SignUpView({
+export function SignUpForm({
   email,
   onEmailChange,
   onSwitchToSignIn,
   onSuccess,
-}: SignUpViewProps) {
+}: SignUpFormProps) {
   const {
     register,
     handleSubmit,
@@ -42,20 +41,23 @@ export function SignUpView({
   }
 
   return (
-    <form
-      className="flex flex-col gap-3 sm:gap-3.5 2xl:gap-4"
+    <AuthFormShell
       onSubmit={handleSubmit(onSubmit)}
-      noValidate
+      gapClassName="gap-3 sm:gap-3.5 2xl:gap-4"
+      errorMessage={
+        signUpMutation.isError
+          ? signUpMutation.error.message || 'Unable to create account.'
+          : null
+      }
+      submitLabel="Sign Up"
+      pendingLabel="Creating..."
+      isPending={signUpMutation.isPending}
+      footerAction={{
+        prompt: 'Already have an account?',
+        actionLabel: 'Login',
+        onClick: onSwitchToSignIn,
+      }}
     >
-      <AuthFormHeader title="Sign Up" subtitle="Create your PatterSync account" />
-
-      {signUpMutation.isError && (
-        <FormAlert
-          variant="error"
-          message={signUpMutation.error.message || 'Unable to create account.'}
-        />
-      )}
-
       <FormField
         label="Full Name"
         hideLabel
@@ -100,29 +102,6 @@ export function SignUpView({
         error={errors.confirmPassword?.message}
         {...register('confirmPassword')}
       />
-
-      <div className="flex justify-center pt-1">
-        <ActionButton
-          type="submit"
-          variant="glow"
-          size="md"
-          disabled={signUpMutation.isPending}
-          className="px-10 2xl:px-12 py-2.5 2xl:py-3.5 uppercase whitespace-nowrap"
-        >
-          {signUpMutation.isPending ? 'Creating...' : 'Sign Up'}
-        </ActionButton>
-      </div>
-
-      <p className="font-body font-medium text-label-sm text-on-surface-variant text-center pt-1">
-        Already have an account?{' '}
-        <button
-          type="button"
-          onClick={onSwitchToSignIn}
-          className="font-bold text-on-surface hover:text-primary transition-colors duration-state-change"
-        >
-          Login
-        </button>
-      </p>
-    </form>
+    </AuthFormShell>
   );
 }

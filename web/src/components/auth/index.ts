@@ -1,8 +1,8 @@
 // [auth] Barrel exports for web/src/components/auth
 
-export { AUTH_VIEW_COPY, type AuthView } from './authTypes';
-export { ForgotPasswordView } from './ForgotPasswordView';
-export { ResetPasswordView } from './ResetPasswordView';
-export { SignInView } from './SignInView';
-export { SignUpView } from './SignUpView';
-export { VerifyEmailView } from './VerifyEmailView';
+export { AUTH_VIEW_META, type AuthView, type AuthViewMeta } from './authTypes';
+export { ForgotPasswordForm } from './ForgotPasswordForm';
+export { ResetPasswordForm } from './ResetPasswordForm';
+export { SignInForm } from './SignInForm';
+export { SignUpForm } from './SignUpForm';
+export { VerifyEmailForm } from './VerifyEmailForm';
