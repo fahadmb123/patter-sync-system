@@ -95,15 +95,15 @@ export function PairingScreen({
       </div>
 
       {/* QR Scanner Card */}
-      <section className="w-full rounded-2xl glass-tier-2 p-5 flex flex-col items-center gap-4">
-        <div className="relative w-40 h-40 rounded-2xl glass-tier-3 flex flex-col items-center justify-center gap-2 overflow-hidden">
+      <section className="w-full rounded-2xl glass-tier-2 p-4 sm:p-5 flex flex-col items-center gap-4">
+        <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-2xl glass-tier-3 flex flex-col items-center justify-center gap-2 overflow-hidden">
           <span className="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-primary rounded-tl-sm" />
           <span className="absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-primary rounded-tr-sm" />
           <span className="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-primary rounded-bl-sm" />
           <span className="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-primary rounded-br-sm" />
 
           <span
-            className={`material-symbols-outlined text-[42px] text-primary ${
+            className={`material-symbols-outlined text-[38px] sm:text-[42px] text-primary ${
               scanning ? 'animate-pulse' : ''
             }`}
             aria-hidden="true"
@@ -118,7 +118,7 @@ export function PairingScreen({
         <button
           type="button"
           onClick={handleMockScan}
-          className="min-h-[44px] px-6 py-2.5 rounded-full glass-tier-3 font-body font-bold text-label-lg text-on-surface transition-colors duration-state-change"
+          className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-full glass-tier-3 font-body font-bold text-label-lg text-on-surface transition-colors duration-state-change"
         >
           {scanning ? 'Linking Desktop...' : 'Scan Desktop QR'}
         </button>
@@ -127,7 +127,7 @@ export function PairingScreen({
       {/* 6-Digit PIN Card */}
       <form
         onSubmit={handleConnect}
-        className="w-full rounded-2xl glass-tier-2 p-5 flex flex-col gap-4"
+        className="w-full rounded-2xl glass-tier-2 p-4 sm:p-5 flex flex-col gap-4"
       >
         <div className="flex items-center justify-between gap-2">
           <div>
@@ -143,7 +143,7 @@ export function PairingScreen({
         <div
           role="group"
           aria-label="6-digit pairing PIN"
-          className="grid grid-cols-6 gap-2"
+          className="grid grid-cols-6 gap-1.5 sm:gap-2"
         >
           {digits.map((digit, index) => (
             <input
@@ -159,12 +159,12 @@ export function PairingScreen({
               onKeyDown={(e) => handleKeyDown(index, e)}
               onPaste={handlePaste}
               aria-label={`PIN digit ${index + 1}`}
-              className="w-full h-12 rounded-xl glass-tier-3 font-mono font-bold text-headline-md text-center text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none transition-colors duration-state-change"
+              className="w-full h-11 sm:h-12 px-0 rounded-xl glass-tier-3 font-mono font-bold text-base sm:text-headline-md text-center text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none transition-colors duration-state-change"
             />
           ))}
         </div>
 
-        <div className="flex items-center gap-2.5 pt-1">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
           <button
             type="submit"
             disabled={!isCodeComplete}
@@ -177,7 +177,7 @@ export function PairingScreen({
             <button
               type="button"
               onClick={handleDisconnect}
-              className="min-h-[46px] px-4 py-3 rounded-full glass-tier-3 font-body font-bold text-label-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change"
+              className="min-h-[44px] sm:min-h-[46px] px-4 py-2.5 sm:py-3 rounded-full glass-tier-3 font-body font-bold text-label-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change"
             >
               Unlink
             </button>

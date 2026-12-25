@@ -129,12 +129,12 @@ export function HistoryScreen({
                 </code>
               )}
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-surface/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-surface/70">
                 <span className="font-body font-semibold text-label-sm text-on-surface-variant tabular-nums">
                   {entry.timestamp}
                 </span>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 ml-auto">
                   <button
                     type="button"
                     onClick={() => onDeleteItem(entry.id)}

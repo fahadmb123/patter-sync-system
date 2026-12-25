@@ -108,8 +108,8 @@ export function SpeakScreen({
   return (
     <div className="relative z-10 flex-1 flex flex-col justify-between gap-4">
       {/* Center Tactile Mic Capture Stage */}
-      <main className="flex-1 flex flex-col items-center justify-center gap-5 py-2">
-        <div className="relative flex items-center justify-center w-52 h-52 sm:w-56 sm:h-56">
+      <main className="flex-1 flex flex-col items-center justify-center gap-4 sm:gap-5 py-2">
+        <div className="relative flex items-center justify-center w-44 h-44 sm:w-56 sm:h-56">
           <motion.div
             aria-hidden="true"
             animate={
@@ -136,7 +136,7 @@ export function SpeakScreen({
                 ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }
                 : { duration: 0.25 }
             }
-            className="absolute inset-5 rounded-full border border-surface/85 bg-surface/30"
+            className="absolute inset-4 sm:inset-5 rounded-full border border-surface/85 bg-surface/30"
           />
 
           <motion.button
@@ -147,11 +147,11 @@ export function SpeakScreen({
             aria-label={recording ? 'Stop recording' : 'Tap to Speak'}
             className={
               recording
-                ? 'relative z-10 w-28 h-28 sm:w-32 sm:h-32 rounded-full btn-recording bg-error text-on-error inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-error/30'
-                : 'relative z-10 w-28 h-28 sm:w-32 sm:h-32 rounded-full btn-sapphire bg-primary text-on-primary inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30'
+                ? 'relative z-10 w-24 h-24 sm:w-32 sm:h-32 rounded-full btn-recording bg-error text-on-error inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-error/30'
+                : 'relative z-10 w-24 h-24 sm:w-32 sm:h-32 rounded-full btn-sapphire bg-primary text-on-primary inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30'
             }
           >
-            <span className="material-symbols-outlined text-[44px] sm:text-[48px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[40px] sm:text-[48px]" aria-hidden="true">
               {recording ? 'stop' : 'mic'}
             </span>
           </motion.button>

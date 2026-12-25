@@ -52,7 +52,7 @@ export function App() {
       <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
         <AmbientBackdrop />
 
-        <div className="relative min-h-[100dvh] w-full max-w-[430px] mx-auto flex flex-col gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6.25rem+env(safe-area-inset-bottom))]">
+        <div className="relative min-h-[100dvh] w-full max-w-[430px] mx-auto flex flex-col gap-3 px-3 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
           <MobileHeader
             pairing={pairing}
             onOpenPair={() => setActiveTab('pair')}
