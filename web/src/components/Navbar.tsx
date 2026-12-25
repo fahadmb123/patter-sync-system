@@ -10,9 +10,9 @@ const NAV_LINKS = [
 
 const NAVBAR_SPRING = {
   type: 'spring' as const,
-  stiffness: 210,
-  damping: 28,
-  mass: 0.8,
+  stiffness: 240,
+  damping: 32,
+  mass: 0.7,
 };
 
 function getClientWidth(): number {
@@ -20,37 +20,53 @@ function getClientWidth(): number {
   return document.documentElement.clientWidth || window.innerWidth;
 }
 
-function getScrolledWidth(viewportWidth: number): number {
-  const outerMargin =
+function getNavbarGeometry(viewportWidth: number, scrolled: boolean) {
+  const edgePad =
     viewportWidth >= 1536
-      ? 128
+      ? 64
       : viewportWidth >= 1024
-        ? 80
+        ? 40
         : viewportWidth >= 640
-          ? 48
-          : 32;
-  const cap = viewportWidth >= 1536 ? 1512 : 1360;
-  return Math.max(280, Math.min(cap, viewportWidth - outerMargin));
-}
+          ? 24
+          : 16;
 
-function getFlushPadX(viewportWidth: number): number {
-  if (viewportWidth >= 1536) return 64;
-  if (viewportWidth >= 1024) return 40;
-  if (viewportWidth >= 640) return 24;
-  return 16;
+  const contentCap = viewportWidth >= 1536 ? 1512 : 1360;
+  const contentWidth = Math.min(contentCap, viewportWidth - edgePad * 2);
+  const flushPadX = Math.max(16, (viewportWidth - contentWidth) / 2);
+
+  if (!scrolled) {
+    return {
+      barWidth: viewportWidth,
+      padX: flushPadX,
+      mobileMenuWidth: Math.max(280, viewportWidth - 32),
+    };
+  }
+
+  const pillInset = viewportWidth >= 640 ? 24 : 12;
+  const pillPadX = viewportWidth >= 640 ? 24 : 16;
+  const barWidth = Math.max(
+    280,
+    Math.min(contentWidth + pillPadX * 2, viewportWidth - pillInset * 2),
+  );
+
+  return {
+    barWidth,
+    padX: pillPadX,
+    mobileMenuWidth: barWidth,
+  };
 }
 
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(() =>
-    typeof window !== 'undefined' ? window.scrollY > 24 : false,
+    typeof window !== 'undefined' ? window.scrollY > 28 : false,
   );
   const [viewportWidth, setViewportWidth] = useState<number>(getClientWidth);
 
   useEffect(() => {
     function handleScroll() {
       const y = window.scrollY;
-      setScrolled((prev) => (prev ? y > 12 : y > 32));
+      setScrolled((prev) => (prev ? y > 10 : y > 32));
     }
     function handleResize() {
       setViewportWidth(getClientWidth());
@@ -67,16 +83,17 @@ export function Navbar() {
     };
   }, []);
 
-  const barWidth = scrolled ? getScrolledWidth(viewportWidth) : viewportWidth;
-  const padX = scrolled
-    ? viewportWidth >= 640
-      ? 26
-      : 16
-    : getFlushPadX(viewportWidth);
+  const { barWidth, padX, mobileMenuWidth } = getNavbarGeometry(
+    viewportWidth,
+    scrolled,
+  );
 
   return (
     <MotionConfig reducedMotion="user">
-      <header className="sticky top-0 z-30 w-full flex flex-col items-center pointer-events-none">
+      {/* Spacer preserves exact document height so fixed header never shifts layout on scroll */}
+      <div className="h-[62px] sm:h-[66px] w-full shrink-0" aria-hidden="true" />
+
+      <header className="fixed top-0 left-0 right-0 z-30 w-full flex flex-col items-center pointer-events-none">
         <motion.div
           initial={false}
           animate={{
@@ -84,22 +101,21 @@ export function Navbar() {
             width: barWidth,
             borderRadius: scrolled ? 30 : 0,
             backgroundColor: scrolled
-              ? 'rgba(255, 255, 255, 0.68)'
-              : 'rgba(255, 255, 255, 0.42)',
+              ? 'rgba(255, 255, 255, 0.72)'
+              : 'rgba(255, 255, 255, 0.48)',
             borderColor: scrolled
-              ? 'rgba(255, 255, 255, 0.88)'
-              : 'rgba(203, 213, 225, 0.32)',
+              ? 'rgba(255, 255, 255, 0.90)'
+              : 'rgba(203, 213, 225, 0.35)',
             boxShadow: scrolled
               ? 'inset 0 1px 2px rgba(255, 255, 255, 0.96), 0 20px 50px rgba(15, 23, 42, 0.08)'
-              : '0 1px 0 rgba(203, 213, 225, 0.24)',
+              : 'inset 0 0 0 rgba(255, 255, 255, 0), 0 1px 0 rgba(203, 213, 225, 0.25)',
           }}
           transition={NAVBAR_SPRING}
           style={{
             backdropFilter: 'blur(28px) saturate(190%)',
             WebkitBackdropFilter: 'blur(28px) saturate(190%)',
             borderStyle: 'solid',
-            borderWidth: scrolled ? 1 : 0,
-            borderBottomWidth: 1,
+            borderWidth: 1,
             willChange: 'transform, width, border-radius',
           }}
           className="pointer-events-auto"
@@ -107,23 +123,23 @@ export function Navbar() {
           <motion.div
             initial={false}
             animate={{
-              paddingTop: scrolled ? 9 : 14,
-              paddingBottom: scrolled ? 9 : 14,
+              paddingTop: scrolled ? 9 : 13,
+              paddingBottom: scrolled ? 9 : 13,
               paddingLeft: padX,
               paddingRight: padX,
             }}
             transition={NAVBAR_SPRING}
-            className="w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto flex items-center justify-between gap-gutter-md"
+            className="w-full flex items-center justify-between gap-gutter-md"
           >
             {/* Left: Brand Wordmark */}
             <a href="#top" className="inline-flex items-center gap-gutter-sm text-on-surface shrink-0">
               <motion.span
                 initial={false}
                 animate={{
-                  borderRadius: scrolled ? 20 : 8,
+                  borderRadius: scrolled ? 16 : 8,
                   boxShadow: scrolled
                     ? 'inset 0 1px 1px rgba(255,255,255,0.45), 0 8px 20px rgba(37,99,235,0.30)'
-                    : '0 0 0 rgba(0,0,0,0)',
+                    : 'inset 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(37,99,235,0)',
                 }}
                 transition={NAVBAR_SPRING}
                 className="inline-flex items-center justify-center w-8 h-8 bg-primary text-on-primary"
@@ -183,13 +199,14 @@ export function Navbar() {
                 href="#download"
                 initial={false}
                 animate={{
-                  borderRadius: scrolled ? 22 : 8,
+                  borderRadius: scrolled ? 20 : 8,
                   boxShadow: scrolled
                     ? 'inset 0 1px 1px rgba(255,255,255,0.45), 0 10px 26px rgba(37,99,235,0.32)'
-                    : '0 0 0 rgba(0,0,0,0)',
+                    : 'inset 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(37,99,235,0)',
                 }}
+                whileHover={{ backgroundColor: '#1E40AF' }}
                 transition={NAVBAR_SPRING}
-                className="inline-flex items-center gap-gutter-xs px-4 py-2 font-body text-label-sm sm:text-label-lg bg-primary hover:bg-primary-hover text-on-primary transition-colors duration-state-change"
+                className="inline-flex items-center gap-gutter-xs px-4 py-2 font-body text-label-sm sm:text-label-lg bg-primary text-on-primary"
               >
                 <span>Download</span>
               </motion.a>
@@ -201,7 +218,7 @@ export function Navbar() {
                 aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 initial={false}
                 animate={{
-                  borderRadius: scrolled ? 20 : 8,
+                  borderRadius: scrolled ? 18 : 8,
                 }}
                 transition={NAVBAR_SPRING}
                 className={`md:hidden inline-flex items-center justify-center w-9 h-9 text-on-surface ${
@@ -224,7 +241,7 @@ export function Navbar() {
               animate={{ opacity: 1, y: scrolled ? 22 : 8, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={NAVBAR_SPRING}
-              style={{ width: getScrolledWidth(viewportWidth) }}
+              style={{ width: mobileMenuWidth }}
               className="pointer-events-auto md:hidden glass-tier-2 rounded-2xl p-3 flex flex-col gap-1"
             >
               {NAV_LINKS.map((link) => (
