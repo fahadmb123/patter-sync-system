@@ -21,6 +21,7 @@ interface AuthPageProps {
   onNavigate: (route: AppRoute) => void;
   onClearNotice: () => void;
   onPasswordUpdated: () => void;
+  onRegistered: (email: string) => void;
   onAuthenticated: (email: string) => void;
   onSignOut: () => void;
 }
@@ -38,6 +39,7 @@ export function AuthPage({
   onNavigate,
   onClearNotice,
   onPasswordUpdated,
+  onRegistered,
   onAuthenticated,
   onSignOut,
 }: AuthPageProps) {
@@ -67,7 +69,7 @@ export function AuthPage({
             email={email}
             onEmailChange={onEmailChange}
             onSwitchToSignIn={() => openRoute('/login', true)}
-            onSuccess={onAuthenticated}
+            onSuccess={onRegistered}
           />
         );
       case 'forgot-password':

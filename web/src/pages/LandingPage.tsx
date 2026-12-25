@@ -14,13 +14,22 @@ import { useDownloadNotice } from '../hooks';
 interface LandingPageProps {
   signedInEmail?: string | null;
   onNavigateLogin?: () => void;
+  onSignOut?: () => void;
 }
 
-export function LandingPage({ signedInEmail, onNavigateLogin }: LandingPageProps) {
+export function LandingPage({
+  signedInEmail,
+  onNavigateLogin,
+  onSignOut,
+}: LandingPageProps) {
   const { downloadNote, triggerDownload } = useDownloadNotice();
 
   return (
-    <PageLayout signedInEmail={signedInEmail} onOpenAuth={onNavigateLogin}>
+    <PageLayout
+      signedInEmail={signedInEmail}
+      onOpenAuth={onNavigateLogin}
+      onSignOut={onSignOut}
+    >
       {/* Hero & Live Desktop Preview */}
       <HeroSection downloadNote={downloadNote} onDownload={triggerDownload} />
 

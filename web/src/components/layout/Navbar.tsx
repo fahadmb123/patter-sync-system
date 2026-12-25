@@ -18,24 +18,6 @@ interface NavLinksProps {
   onItemClick?: () => void;
 }
 
-interface AuthTriggerLabelProps {
-  signedInEmail?: string | null;
-  truncateEmail?: boolean;
-}
-
-/** Shared Sign In / active session label rendered in desktop navbar and mobile drawer. */
-function AuthTriggerLabel({ signedInEmail, truncateEmail = false }: AuthTriggerLabelProps) {
-  if (!signedInEmail) return <span>Sign In</span>;
-
-  const displayLabel = truncateEmail ? signedInEmail.split('@')[0] : signedInEmail;
-  return (
-    <>
-      <span className="w-2 h-2 rounded-full bg-emerald emerald-glow shrink-0" aria-hidden="true" />
-      <span className={truncateEmail ? 'max-w-[110px] truncate' : 'truncate'}>{displayLabel}</span>
-    </>
-  );
-}
-
 /** Shared navigation link list rendered in both desktop header and mobile drawer. */
 function NavLinkList({ variant, onItemClick }: NavLinksProps) {
   const linkClass =
@@ -64,17 +46,34 @@ function NavLinkList({ variant, onItemClick }: NavLinksProps) {
   );
 }
 
+interface AuthActionContentProps {
+  isSignedIn: boolean;
+}
+
+function AuthActionContent({ isSignedIn }: AuthActionContentProps) {
+  if (!isSignedIn) return <span>Sign In</span>;
+
+  return (
+    <>
+      <MaterialIcon name="logout" className="text-[16px]" />
+      <span>Sign Out</span>
+    </>
+  );
+}
+
 interface NavbarProps {
   signedInEmail?: string | null;
   onOpenAuth?: () => void;
+  onSignOut?: () => void;
 }
 
 /**
  * Scroll-reactive top navigation bar that morphs from a flush header into a floating pill.
  */
-export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
+export function Navbar({ signedInEmail, onOpenAuth, onSignOut }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { scrolled, barWidth, padX, mobileMenuWidth } = useNavbarScroll();
+  const isSignedIn = Boolean(signedInEmail);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -146,22 +145,33 @@ export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
               </nav>
 
               <div className="flex items-center gap-2">
-                {onOpenAuth && (
-                  <motion.a
-                    href="/login"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onOpenAuth();
-                    }}
+                {isSignedIn ? (
+                  <motion.button
+                    type="button"
+                    onClick={onSignOut}
                     initial={false}
-                    animate={{
-                      borderRadius: scrolled ? 20 : 8,
-                    }}
+                    animate={{ borderRadius: scrolled ? 20 : 8 }}
                     transition={NAVBAR_SPRING}
                     className="hidden sm:inline-flex items-center gap-1.5 px-3.5 lg:px-5 2xl:px-6 py-2 font-body font-bold text-label-sm lg:text-label-lg glass-tier-3 text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
                   >
-                    <AuthTriggerLabel signedInEmail={signedInEmail} truncateEmail />
-                  </motion.a>
+                    <AuthActionContent isSignedIn />
+                  </motion.button>
+                ) : (
+                  onOpenAuth && (
+                    <motion.a
+                      href="/login"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenAuth();
+                      }}
+                      initial={false}
+                      animate={{ borderRadius: scrolled ? 20 : 8 }}
+                      transition={NAVBAR_SPRING}
+                      className="hidden sm:inline-flex items-center gap-1.5 px-3.5 lg:px-5 2xl:px-6 py-2 font-body font-bold text-label-sm lg:text-label-lg glass-tier-3 text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
+                    >
+                      <AuthActionContent isSignedIn={false} />
+                    </motion.a>
+                  )
                 )}
 
                 <motion.a
@@ -211,18 +221,31 @@ export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
               className="pointer-events-auto md:hidden glass-tier-2 rounded-2xl p-3 flex flex-col gap-1"
             >
               <NavLinkList variant="mobile" onItemClick={() => setMenuOpen(false)} />
-              {onOpenAuth && (
-                <a
-                  href="/login"
-                  onClick={(e) => {
-                    e.preventDefault();
+              {isSignedIn ? (
+                <button
+                  type="button"
+                  onClick={() => {
                     setMenuOpen(false);
-                    onOpenAuth();
+                    onSignOut?.();
                   }}
                   className="sm:hidden mt-1 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-tier-3 font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change"
                 >
-                  <AuthTriggerLabel signedInEmail={signedInEmail} />
-                </a>
+                  <AuthActionContent isSignedIn />
+                </button>
+              ) : (
+                onOpenAuth && (
+                  <a
+                    href="/login"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setMenuOpen(false);
+                      onOpenAuth();
+                    }}
+                    className="sm:hidden mt-1 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-tier-3 font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change"
+                  >
+                    <AuthActionContent isSignedIn={false} />
+                  </a>
+                )
               )}
             </motion.nav>
           )}

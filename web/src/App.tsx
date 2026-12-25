@@ -28,6 +28,15 @@ export function App() {
     [navigate],
   );
 
+  const handleRegistered = useCallback(
+    (registeredEmail: string) => {
+      setRecoveryEmail(registeredEmail);
+      setAuthNotice('Account created successfully. Please sign in.');
+      navigate('/login');
+    },
+    [navigate],
+  );
+
   const handlePasswordUpdated = useCallback(() => {
     setAuthNotice('Email verified and password updated. You can now sign in.');
     navigate('/login');
@@ -49,6 +58,7 @@ export function App() {
             onNavigate={navigate}
             onClearNotice={handleClearNotice}
             onPasswordUpdated={handlePasswordUpdated}
+            onRegistered={handleRegistered}
             onAuthenticated={handleAuthenticated}
             onSignOut={handleSignOut}
           />
@@ -57,6 +67,7 @@ export function App() {
         <LandingPage
           signedInEmail={signedInEmail}
           onNavigateLogin={handleOpenLogin}
+          onSignOut={handleSignOut}
         />
       )}
     </QueryClientProvider>
