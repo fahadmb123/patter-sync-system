@@ -1,146 +1,253 @@
-import { useState } from 'react';
+// [pages] Structured desktop Settings & Android Pairing dashboard
+
+import { useCallback, useState } from 'react';
+import {
+  ActionButton,
+  GlassCard,
+  IconButton,
+  MaterialIcon,
+  SegmentedControl,
+  StatusBadge,
+  ToggleSwitch,
+  type SegmentOption,
+} from '../components/ui';
+import { useTransientState } from '../hooks';
 import {
   getApiKey,
+  getAutoCopy,
   getLegacyCopyMode,
+  regeneratePairingPin,
   saveApiKey,
+  setAutoCopy as persistAutoCopy,
   setLegacyCopyMode,
 } from '../lib/bridge';
 
 interface SettingsPageProps {
+  pairingPin: string;
+  onPinRegenerated: (nextPin: string) => void;
   onLogOut: () => void;
 }
 
-export function SettingsPage({ onLogOut }: SettingsPageProps) {
+type CopyModeOption = 'karthika' | 'unicode';
+
+const DEFAULT_OUTPUT_OPTIONS: readonly SegmentOption<CopyModeOption>[] = [
+  { id: 'karthika', label: 'ML-TT Karthika (Word 2007)' },
+  { id: 'unicode', label: 'Malayalam Unicode' },
+];
+
+/**
+ * Rearranged desktop settings & phone pairing page using balanced Fluent Bloom glass panels.
+ */
+export function SettingsPage({
+  pairingPin,
+  onPinRegenerated,
+  onLogOut,
+}: SettingsPageProps) {
   const [apiKey, setApiKey] = useState(() => getApiKey());
-  const [savedKey, setSavedKey] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const [legacyMode, setLegacyMode] = useState(() => getLegacyCopyMode());
-  const [checkedUpdates, setCheckedUpdates] = useState(false);
+  const [autoCopy, setAutoCopyState] = useState(() => getAutoCopy());
 
-  function handleSaveKey() {
+  const { value: savedKey, trigger: triggerSavedKey } = useTransientState<boolean>(1500);
+  const { value: checkedUpdates, trigger: triggerUpdates } = useTransientState<boolean>(1800);
+
+  const formattedPin = `${pairingPin.slice(0, 3)} ${pairingPin.slice(3)}`;
+
+  const handleSaveKey = useCallback(() => {
     saveApiKey(apiKey);
-    setSavedKey(true);
-    setTimeout(() => setSavedKey(false), 1500);
-  }
+    triggerSavedKey(true);
+  }, [apiKey, triggerSavedKey]);
 
-  function handleToggleLegacy() {
-    const next = !legacyMode;
-    setLegacyMode(next);
-    setLegacyCopyMode(next);
-  }
+  const handleOutputModeChange = useCallback((next: CopyModeOption) => {
+    const isKarthika = next === 'karthika';
+    setLegacyMode(isKarthika);
+    setLegacyCopyMode(isKarthika);
+  }, []);
 
-  function handleCheckUpdates() {
-    setCheckedUpdates(true);
-    setTimeout(() => setCheckedUpdates(false), 1800);
-  }
+  const handleAutoCopyToggle = useCallback((enabled: boolean) => {
+    setAutoCopyState(enabled);
+    persistAutoCopy(enabled);
+  }, []);
+
+  const handleRegeneratePin = useCallback(() => {
+    const nextPin = regeneratePairingPin();
+    onPinRegenerated(nextPin);
+  }, [onPinRegenerated]);
 
   return (
-    <main className="relative z-10 flex-1 flex flex-col items-center justify-center py-gutter-md px-gutter-lg">
-      <div className="w-full max-w-[680px] flex flex-col gap-gutter-md">
-        <article className="w-full rounded-xl glass-tier-2 p-gutter-xl flex items-center justify-between gap-gutter-lg">
-          <div className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-title-md text-on-surface">
-              Device &amp; Account
-            </h2>
-            <p className="font-body text-body-md text-on-surface">
-              fahad@pattersync.app
-            </p>
-            <div className="inline-flex items-center gap-gutter-sm pt-gutter-xs">
-              <span
-                className="w-2.5 h-2.5 rounded-full bg-emerald emerald-glow"
-                aria-hidden="true"
+    <main className="relative z-10 flex-1 min-w-0 flex flex-col py-gutter-sm px-2 sm:px-gutter-lg">
+      <div className="w-full max-w-4xl mx-auto flex flex-col gap-gutter-lg">
+        <header className="flex flex-col gap-1">
+          <h1 className="font-headline font-bold text-headline-lg text-on-surface tracking-tight">
+            Settings &amp; Pairing
+          </h1>
+          <p className="font-body text-body-md text-on-surface-variant">
+            Manage Android device pairing, transcription keys, and clipboard formatting
+          </p>
+        </header>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+          {/* Android Pairing & Device Link Card */}
+          <GlassCard
+            as="article"
+            variant="tier-2"
+            className="lg:col-span-2 rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg"
+          >
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-headline text-title-md text-on-surface">
+                  Android Device Pairing
+                </h2>
+                <StatusBadge label="Phone Linked" tone="emerald" />
+              </div>
+              <p className="font-body text-body-md text-on-surface-variant">
+                Enter this 6-digit PIN or scan the QR inside the PatterSync Android app to stream audio.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <span className="font-body text-label-sm text-on-surface">
+                  Account: <strong>fahad@pattersync.app</strong>
+                </span>
+                <ActionButton variant="glass" size="xs" onClick={onLogOut}>
+                  Log Out
+                </ActionButton>
+              </div>
+            </div>
+
+            <GlassCard
+              variant="tier-3"
+              className="w-full md:w-auto rounded-lg p-gutter-md flex items-center justify-between gap-4 shrink-0"
+            >
+              <div className="w-12 h-12 rounded-md bg-primary-container text-primary inline-flex items-center justify-center shrink-0">
+                <MaterialIcon name="qr_code_2" className="text-[30px]" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-body text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                  Pairing PIN
+                </span>
+                <span className="font-mono font-bold text-headline-md text-on-surface tracking-widest tabular-nums">
+                  {formattedPin}
+                </span>
+              </div>
+              <IconButton
+                icon="refresh"
+                size="sm"
+                ariaLabel="Regenerate pairing PIN"
+                title="Generate new 6-digit PIN"
+                onClick={handleRegeneratePin}
               />
-              <span className="font-body text-label-sm text-on-emerald-container">
-                Android Phone &bull; Linked
+            </GlassCard>
+          </GlassCard>
+
+          {/* Speech-to-Text API Key Card */}
+          <GlassCard
+            as="article"
+            variant="tier-2"
+            className="rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-md"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-headline text-title-md text-on-surface">
+                Speech Engine Key (BYOK)
+              </h2>
+              <span className="inline-flex items-center gap-1 text-on-surface-variant">
+                <MaterialIcon name="lock" className="text-[14px]" />
+                <span className="font-body text-label-sm">Stored locally</span>
               </span>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={onLogOut}
-            className="px-gutter-lg py-2.5 rounded-full glass-tier-3 text-on-surface transition-colors duration-state-change whitespace-nowrap"
-          >
-            <span className="font-body text-label-lg">Log Out</span>
-          </button>
-        </article>
 
-        <article className="w-full rounded-xl glass-tier-2 p-gutter-xl flex flex-col gap-gutter-md">
-          <div className="flex items-center justify-between gap-gutter-md">
-            <h2 className="font-headline text-title-md text-on-surface">
-              API Key (BYOK)
-            </h2>
-            <span className="inline-flex items-center gap-1 text-on-surface-variant">
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                lock
-              </span>
-              <span className="font-body text-label-sm">Stored locally</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-gutter-sm">
-            <label className="flex-1">
-              <span className="sr-only">Speech-to-Text API Key</span>
-              <input
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                className="w-full px-gutter-lg py-2.5 rounded-full glass-tier-3 font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors duration-state-change"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={handleSaveKey}
-              className="px-gutter-lg py-2.5 rounded-full btn-sapphire bg-primary text-on-primary transition-colors duration-state-change whitespace-nowrap"
-            >
-              <span className="font-body text-label-lg">
-                {savedKey ? 'Saved' : 'Save'}
-              </span>
-            </button>
-          </div>
-        </article>
-
-        <article className="w-full rounded-xl glass-tier-2 p-gutter-xl flex items-center justify-between gap-gutter-lg">
-          <div className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-title-md text-on-surface">
-              Legacy Copy Mode
-            </h2>
             <p className="font-body text-body-md text-on-surface-variant">
-              Default: ML-TT Karthika
+              Your key stays encrypted locally on Windows and never touches shared servers.
             </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={legacyMode}
-            aria-label="Default: ML-TT Karthika"
-            onClick={handleToggleLegacy}
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
-              legacyMode ? 'bg-primary' : 'bg-outline'
-            }`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-surface shadow-sm transition-transform duration-state-change ${
-                legacyMode ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </article>
 
-        <article className="w-full rounded-xl glass-tier-2 p-gutter-xl flex items-center justify-between gap-gutter-lg">
-          <div className="flex items-center gap-gutter-md">
-            <h2 className="font-headline text-title-md text-on-surface">Updates</h2>
-            <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
-              v1.0.0
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleCheckUpdates}
-            className="px-gutter-lg py-2.5 rounded-full glass-tier-3 text-on-surface transition-colors duration-state-change whitespace-nowrap"
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 flex items-center">
+                <label className="sr-only" htmlFor="byok-api-key">
+                  Speech-to-Text API Key
+                </label>
+                <input
+                  id="byok-api-key"
+                  type={showKey ? 'text' : 'password'}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  className="w-full pl-4 pr-10 py-2.5 rounded-full glass-tier-3 font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors duration-state-change"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowKey((prev) => !prev)}
+                  aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                  className="absolute right-2 inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-primary"
+                >
+                  <MaterialIcon
+                    name={showKey ? 'visibility_off' : 'visibility'}
+                    className="text-[16px]"
+                  />
+                </button>
+              </div>
+              <ActionButton variant="primary" size="md" onClick={handleSaveKey}>
+                {savedKey ? 'Saved!' : 'Save'}
+              </ActionButton>
+            </div>
+          </GlassCard>
+
+          {/* Clipboard & Encoding Preferences */}
+          <GlassCard
+            as="article"
+            variant="tier-2"
+            className="rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-md"
           >
-            <span className="font-body text-label-lg">
+            <div className="flex flex-col gap-1">
+              <h2 className="font-headline text-title-md text-on-surface">
+                Output &amp; Clipboard
+              </h2>
+              <p className="font-body text-body-md text-on-surface-variant">
+                Choose the default format copied by Quick Copy
+              </p>
+            </div>
+
+            <SegmentedControl
+              fullWidth
+              options={DEFAULT_OUTPUT_OPTIONS}
+              value={legacyMode ? 'karthika' : 'unicode'}
+              onChange={handleOutputModeChange}
+              ariaLabel="Default copy format"
+            />
+
+            <div className="pt-2 border-t border-surface/75">
+              <ToggleSwitch
+                checked={autoCopy}
+                onChange={handleAutoCopyToggle}
+                label="Auto-copy transcripts"
+                description="Automatically copy finalized text to Windows clipboard"
+              />
+            </div>
+          </GlassCard>
+
+          {/* Local Storage Privacy & Application Version */}
+          <GlassCard
+            as="article"
+            variant="tier-2"
+            className="lg:col-span-2 rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md"
+          >
+            <div className="flex items-center gap-3 flex-wrap">
+              <h2 className="font-headline text-title-md text-on-surface">
+                PatterSync Desktop
+              </h2>
+              <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
+                v1.0.0
+              </span>
+              <span className="font-body text-label-sm text-on-surface-variant">
+                Zero cloud storage &bull; Local Windows SQLite/JSON ready
+              </span>
+            </div>
+
+            <ActionButton
+              variant="glass"
+              size="md"
+              onClick={() => triggerUpdates(true)}
+            >
               {checkedUpdates ? 'Up to date' : 'Check for Updates'}
-            </span>
-          </button>
-        </article>
+            </ActionButton>
+          </GlassCard>
+        </div>
       </div>
     </main>
   );

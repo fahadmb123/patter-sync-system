@@ -1,137 +1,327 @@
-import { useState } from 'react';
-import { copyToClipboard } from '../lib/bridge';
-import { LIVE_MOCK_TRANSCRIPT } from '../lib/mockData';
+// [pages] Professional split/focus live Malayalam transcription & ML-TT Karthika workbench
 
-export function LiveWorkspace() {
-  const [unicodeText, setUnicodeText] = useState(LIVE_MOCK_TRANSCRIPT.unicode);
-  const [karthikaText, setKarthikaText] = useState(LIVE_MOCK_TRANSCRIPT.karthika);
-  const [showLegacyPreview, setShowLegacyPreview] = useState(false);
-  const [copiedUnicode, setCopiedUnicode] = useState(false);
-  const [copiedKarthika, setCopiedKarthika] = useState(false);
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActionButton,
+  GlassCard,
+  IconButton,
+  MaterialIcon,
+  SegmentedControl,
+  StatusBadge,
+  ToggleSwitch,
+  type SegmentOption,
+} from '../components/ui';
+import { useCopyFeedback, useTransientState } from '../hooks';
+import {
+  getAutoCopy,
+  getLegacyCopyMode,
+  setAutoCopy as persistAutoCopy,
+} from '../lib/bridge';
+import { MOCK_LIVE_PHRASES, type TranscriptEntry } from '../lib/mockData';
 
-  const wordCount = unicodeText.trim()
-    ? unicodeText.trim().split(/\s+/).length
-    : 0;
+type WorkspaceViewMode = 'split' | 'unicode' | 'karthika';
 
-  async function handleCopyUnicode() {
-    if (!unicodeText) return;
-    await copyToClipboard(unicodeText);
-    setCopiedUnicode(true);
-    setTimeout(() => setCopiedUnicode(false), 1600);
-  }
+interface LiveWorkspaceProps {
+  activeEntry: TranscriptEntry;
+  onSelectEntry: (entry: TranscriptEntry) => void;
+  onSaveToHistory: (entry: TranscriptEntry) => void;
+}
 
-  async function handleCopyKarthika() {
-    if (!karthikaText) return;
-    await copyToClipboard(karthikaText);
-    setCopiedKarthika(true);
-    setTimeout(() => setCopiedKarthika(false), 1600);
-  }
+const VIEW_MODE_OPTIONS: readonly SegmentOption<WorkspaceViewMode>[] = [
+  { id: 'split', label: 'Split View' },
+  { id: 'unicode', label: 'Unicode' },
+  { id: 'karthika', label: 'ML-TT' },
+];
 
-  function handleClearOrRestore() {
-    if (unicodeText.trim().length > 0) {
-      setUnicodeText('');
-      setKarthikaText('');
+/**
+ * Rearranged live desktop relay workbench supporting dual-pane Unicode + ML-TT Karthika workflows.
+ */
+export function LiveWorkspace({
+  activeEntry,
+  onSelectEntry,
+  onSaveToHistory,
+}: LiveWorkspaceProps) {
+  const [viewMode, setViewMode] = useState<WorkspaceViewMode>('split');
+  const [listening, setListening] = useState(true);
+  const [autoCopy, setAutoCopyState] = useState(() => getAutoCopy());
+  const [sampleIndex, setSampleIndex] = useState(0);
+  const [cleared, setCleared] = useState(false);
+
+  const { copiedKey, copy } = useCopyFeedback<'unicode' | 'karthika'>(1600);
+  const { value: savedBadge, trigger: triggerSaved } = useTransientState<boolean>(1500);
+
+  const displayUnicode = cleared ? '' : activeEntry.unicode;
+  const displayKarthika = cleared ? '' : activeEntry.karthika;
+  const words = displayUnicode.trim() ? displayUnicode.trim().split(/\s+/).length : 0;
+  const chars = displayUnicode.length;
+
+  useEffect(() => {
+    if (!listening) return;
+    const timer = window.setInterval(() => {
+      setSampleIndex((prev) => {
+        const nextIdx = (prev + 1) % MOCK_LIVE_PHRASES.length;
+        const nextEntry = MOCK_LIVE_PHRASES[nextIdx];
+        onSelectEntry(nextEntry);
+        setCleared(false);
+        return nextIdx;
+      });
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [listening, onSelectEntry]);
+
+  const handleToggleAutoCopy = useCallback((enabled: boolean) => {
+    setAutoCopyState(enabled);
+    persistAutoCopy(enabled);
+  }, []);
+
+  const handleCopyUnicode = useCallback(() => {
+    void copy(displayUnicode, 'unicode');
+  }, [copy, displayUnicode]);
+
+  const handleCopyKarthika = useCallback(() => {
+    void copy(displayKarthika, 'karthika');
+  }, [copy, displayKarthika]);
+
+  const handlePrimaryCopy = useCallback(() => {
+    const preferLegacy = getLegacyCopyMode();
+    if (preferLegacy && viewMode !== 'unicode') {
+      handleCopyKarthika();
     } else {
-      setUnicodeText(LIVE_MOCK_TRANSCRIPT.unicode);
-      setKarthikaText(LIVE_MOCK_TRANSCRIPT.karthika);
+      handleCopyUnicode();
     }
-  }
+  }, [handleCopyKarthika, handleCopyUnicode, viewMode]);
+
+  const handleCycleSample = useCallback(() => {
+    const nextIdx = (sampleIndex + 1) % MOCK_LIVE_PHRASES.length;
+    setSampleIndex(nextIdx);
+    onSelectEntry(MOCK_LIVE_PHRASES[nextIdx]);
+    setCleared(false);
+  }, [onSelectEntry, sampleIndex]);
+
+  const handleSave = useCallback(() => {
+    if (!displayUnicode.trim()) return;
+    onSaveToHistory({
+      id: `live-${Date.now()}`,
+      unicode: displayUnicode,
+      karthika: displayKarthika,
+      timestamp: 'Just now',
+    });
+    triggerSaved(true);
+  }, [displayKarthika, displayUnicode, onSaveToHistory, triggerSaved]);
+
+  const showUnicode = viewMode === 'split' || viewMode === 'unicode';
+  const showKarthika = viewMode === 'split' || viewMode === 'karthika';
 
   return (
-    <main className="relative z-10 flex-1 flex flex-col items-center justify-center gap-gutter-lg pt-gutter-sm pb-gutter-lg px-gutter-lg">
-      <article className="w-full max-w-4xl min-h-[380px] xl:min-h-[460px] rounded-xl glass-tier-2 p-card-pad flex flex-col justify-between gap-gutter-xl">
-        <div className="flex items-center justify-between gap-gutter-md">
-          <h1 className="font-headline text-headline-md text-on-surface">Live</h1>
-          <div className="inline-flex items-center gap-gutter-sm px-3.5 py-1.5 rounded-full glass-tier-3">
-            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" aria-hidden="true" />
-            <span className="font-body text-label-sm text-on-surface">Listening</span>
-          </div>
+    <main className="relative z-10 flex-1 min-w-0 flex flex-col justify-between gap-gutter-md py-gutter-sm px-2 sm:px-gutter-lg">
+      {/* Workspace Header Toolbar */}
+      <header className="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className="flex flex-col min-w-0">
+          <h1 className="font-headline font-bold text-headline-lg text-on-surface tracking-tight">
+            Live Relay
+          </h1>
+          <p className="font-body text-body-md text-on-surface-variant">
+            Real-time Android speech buffer converted for Unicode and Word 2007
+          </p>
         </div>
 
-        <div className="flex-1 flex flex-col items-start justify-center py-gutter-lg">
-          <p className="font-malayalam text-malayalam-hero leading-[1.75] py-1 text-on-surface text-pretty max-w-3xl min-h-[60px]">
-            {unicodeText}
-          </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SegmentedControl
+            options={VIEW_MODE_OPTIONS}
+            value={viewMode}
+            onChange={setViewMode}
+            ariaLabel="Workspace layout mode"
+          />
 
-          {showLegacyPreview && (
-            <div className="mt-gutter-md max-w-full glass-tier-3 px-gutter-md py-gutter-sm rounded-DEFAULT flex flex-col gap-1">
-              <span className="font-body text-label-sm text-on-surface-variant">
-                ML-TT Karthika encoded buffer ready for Word 2007
-              </span>
-              {karthikaText && (
-                <code className="font-mono text-mono-sm text-on-surface break-words">
-                  {karthikaText}
-                </code>
+          <button
+            type="button"
+            onClick={() => setListening((prev) => !prev)}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full"
+          >
+            <StatusBadge
+              label={listening ? 'Listening' : 'Paused'}
+              tone={listening ? 'emerald' : 'muted'}
+              pulse={listening}
+            />
+          </button>
+        </div>
+      </header>
+
+      {/* Main Transcription Stage */}
+      <div
+        className={`flex-1 min-h-0 grid gap-gutter-md ${
+          viewMode === 'split' ? 'grid-cols-1 xl:grid-cols-12' : 'grid-cols-1'
+        }`}
+      >
+        {showUnicode && (
+          <GlassCard
+            as="section"
+            variant="tier-2"
+            aria-label="Malayalam Unicode output"
+            className={`${
+              viewMode === 'split' ? 'xl:col-span-7' : ''
+            } rounded-xl p-gutter-lg sm:p-card-pad flex flex-col justify-between gap-gutter-lg min-h-[260px] xl:min-h-[380px]`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface/75 pb-3.5">
+              <div className="inline-flex items-center gap-2">
+                <span className="font-headline text-title-md text-on-surface">
+                  Malayalam Unicode
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full glass-tier-3 font-mono text-[11px] font-medium text-on-surface-variant">
+                  UTF-8
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <IconButton
+                  icon="skip_next"
+                  size="xs"
+                  ariaLabel="Simulate next phrase"
+                  title="Next sample phrase"
+                  onClick={handleCycleSample}
+                />
+                <IconButton
+                  icon={cleared ? 'refresh' : 'backspace'}
+                  size="xs"
+                  ariaLabel={cleared ? 'Restore phrase' : 'Clear buffer'}
+                  title={cleared ? 'Restore' : 'Clear'}
+                  onClick={() => setCleared((prev) => !prev)}
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 flex items-center py-gutter-md">
+              {displayUnicode ? (
+                <p className="font-malayalam text-malayalam-hero leading-[1.8] py-1 text-on-surface text-pretty">
+                  {displayUnicode}
+                </p>
+              ) : (
+                <p className="font-body text-body-lg text-on-surface-variant/75">
+                  Waiting for spoken Malayalam from your paired Android phone...
+                </p>
               )}
             </div>
-          )}
-        </div>
-      </article>
 
-      <div className="rounded-full glass-tier-3 p-2 flex flex-wrap items-center justify-center gap-gutter-sm">
-        <button
-          type="button"
-          onClick={handleCopyUnicode}
-          className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full glass-tier-3 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            content_copy
-          </span>
-          <span className="font-body text-label-lg">
-            {copiedUnicode ? 'Copied Unicode' : 'Copy Unicode'}
-          </span>
-        </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-surface/75">
+              <span className="font-body text-label-sm text-on-surface-variant tabular-nums">
+                {words} {words === 1 ? 'word' : 'words'} &bull; {chars} chars
+              </span>
 
-        <button
-          type="button"
-          onClick={handleCopyKarthika}
-          className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full btn-sapphire bg-primary text-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            content_copy
-          </span>
-          <span className="font-body text-label-lg">
-            {copiedKarthika ? 'Copied ML-TT' : 'Copy ML-TT Karthika'}
-          </span>
-        </button>
+              <div className="flex items-center gap-2">
+                <ActionButton
+                  variant="glass"
+                  size="sm"
+                  disabled={!displayUnicode}
+                  icon={<MaterialIcon name="bookmark_add" className="text-[16px]" />}
+                  onClick={handleSave}
+                >
+                  {savedBadge ? 'Saved!' : 'Save'}
+                </ActionButton>
+                <ActionButton
+                  variant="glass"
+                  size="sm"
+                  disabled={!displayUnicode}
+                  icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
+                  onClick={handleCopyUnicode}
+                >
+                  {copiedKey === 'unicode' ? 'Copied Unicode' : 'Copy Unicode'}
+                </ActionButton>
+              </div>
+            </div>
+          </GlassCard>
+        )}
 
-        <button
-          type="button"
-          onClick={handleClearOrRestore}
-          aria-label="Clear transcript"
-          title="Clear"
-          className="inline-flex items-center justify-center w-12 h-12 rounded-full glass-tier-3 text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            close
-          </span>
-        </button>
+        {showKarthika && (
+          <GlassCard
+            as="section"
+            variant="tier-2"
+            aria-label="ML-TT Karthika legacy buffer"
+            className={`${
+              viewMode === 'split' ? 'xl:col-span-5' : ''
+            } rounded-xl p-gutter-lg sm:p-card-pad flex flex-col justify-between gap-gutter-lg min-h-[240px] xl:min-h-[380px]`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface/75 pb-3.5">
+              <div className="inline-flex items-center gap-2">
+                <span className="font-headline text-title-md text-on-surface">
+                  ML-TT Karthika
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body font-semibold text-[11px]">
+                  Word 2007 Ready
+                </span>
+              </div>
+            </div>
 
-        <button
-          type="button"
-          onClick={() => setShowLegacyPreview((prev) => !prev)}
-          aria-label="Preview ML-TT"
-          aria-pressed={showLegacyPreview}
-          title="Preview"
-          className={`inline-flex items-center justify-center w-12 h-12 rounded-full transition-colors duration-state-change ${
-            showLegacyPreview
-              ? 'bg-surface/90 text-primary border border-surface shadow-sm'
-              : 'glass-tier-3 text-on-surface-variant hover:text-on-surface'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            visibility
-          </span>
-        </button>
+            <div className="flex-1 flex flex-col justify-center">
+              <GlassCard
+                variant="tier-3"
+                className="rounded-md p-gutter-md flex flex-col gap-2 min-h-[120px] justify-center"
+              >
+                <span className="font-body text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                  Legacy Glyph Output
+                </span>
+                {displayKarthika ? (
+                  <code className="font-mono text-sm sm:text-base leading-relaxed text-on-surface break-words select-all">
+                    {displayKarthika}
+                  </code>
+                ) : (
+                  <span className="font-mono text-mono-sm text-on-surface-variant/75">
+                    — Empty buffer —
+                  </span>
+                )}
+              </GlassCard>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-surface/75">
+              <span className="font-body text-label-sm text-on-surface-variant">
+                One-click paste for Word 2007
+              </span>
+              <ActionButton
+                variant="primary"
+                size="sm"
+                disabled={!displayKarthika}
+                icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
+                onClick={handleCopyKarthika}
+              >
+                {copiedKey === 'karthika' ? 'Copied ML-TT!' : 'Copy ML-TT Karthika'}
+              </ActionButton>
+            </div>
+          </GlassCard>
+        )}
       </div>
 
-      <p className="font-body text-label-sm text-on-surface-variant pb-gutter-xs">
-        Phone Mic &nbsp;&bull;&nbsp;{' '}
-        <span className="tabular-nums">
-          {wordCount} {wordCount === 1 ? 'word' : 'words'}
-        </span>{' '}
-        &nbsp;&bull;&nbsp; Local
-      </p>
+      {/* Bottom Action & Telemetry Bar */}
+      <GlassCard
+        variant="tier-3"
+        className="shrink-0 rounded-xl px-gutter-md py-2.5 flex flex-wrap items-center justify-between gap-gutter-md"
+      >
+        <div className="flex flex-wrap items-center gap-gutter-md">
+          <span className="inline-flex items-center gap-1.5 font-body text-label-sm text-on-surface-variant">
+            <MaterialIcon name="smartphone" className="text-[16px] text-primary" />
+            <span>Android Mic Relay</span>
+          </span>
+          <span className="hidden sm:inline text-outline" aria-hidden="true">
+            |
+          </span>
+          <ToggleSwitch
+            compact
+            checked={autoCopy}
+            onChange={handleToggleAutoCopy}
+            label="Auto-copy on finalize"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 ml-auto">
+          <ActionButton
+            variant="primary"
+            size="sm"
+            disabled={!displayUnicode}
+            icon={<MaterialIcon name="bolt" className="text-[16px]" />}
+            onClick={handlePrimaryCopy}
+          >
+            {copiedKey ? 'Copied!' : 'Quick Copy Active'}
+          </ActionButton>
+        </div>
+      </GlassCard>
     </main>
   );
 }

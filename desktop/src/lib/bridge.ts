@@ -1,13 +1,22 @@
+// [lib] Desktop IPC, clipboard, pairing PIN, and local storage abstraction
+
 import { INITIAL_HISTORY, type TranscriptEntry } from './mockData';
 
 const STORAGE_KEYS = {
   history: 'pattersync.history',
   apiKey: 'pattersync.apiKey',
   legacyMode: 'pattersync.legacyCopyMode',
+  autoCopy: 'pattersync.autoCopy',
+  pairingPin: 'pattersync.pairingPin',
 } as const;
+
+const DEFAULT_API_KEY = 'ps-stt-key-982348293482';
+const DEFAULT_PAIRING_PIN = '482915';
+const MAX_HISTORY_ITEMS = 50;
 
 interface ElectronBridge {
   minimize?: () => void;
+  maximize?: () => void;
   close?: () => void;
   copyText?: (text: string) => Promise<boolean> | void;
 }
@@ -15,6 +24,22 @@ interface ElectronBridge {
 declare global {
   interface Window {
     electronAPI?: ElectronBridge;
+  }
+}
+
+function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota or restricted context errors
   }
 }
 
@@ -58,6 +83,14 @@ export function windowMinimize(): void {
   window.dispatchEvent(new CustomEvent('pattersync:window-minimize'));
 }
 
+export function windowMaximize(): void {
+  if (window.electronAPI?.maximize) {
+    window.electronAPI.maximize();
+    return;
+  }
+  window.dispatchEvent(new CustomEvent('pattersync:window-maximize'));
+}
+
 export function windowClose(): void {
   if (window.electronAPI?.close) {
     window.electronAPI.close();
@@ -67,9 +100,9 @@ export function windowClose(): void {
 }
 
 export function getHistory(): TranscriptEntry[] {
+  const raw = readStorage(STORAGE_KEYS.history);
+  if (!raw) return INITIAL_HISTORY;
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.history);
-    if (!raw) return INITIAL_HISTORY;
     const parsed = JSON.parse(raw) as TranscriptEntry[];
     return Array.isArray(parsed) ? parsed : INITIAL_HISTORY;
   } catch {
@@ -78,11 +111,17 @@ export function getHistory(): TranscriptEntry[] {
 }
 
 export function saveHistory(entries: TranscriptEntry[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(entries));
-  } catch {
-    // Ignore storage quota errors in browser preview
-  }
+  writeStorage(STORAGE_KEYS.history, JSON.stringify(entries));
+}
+
+export function appendHistoryItem(entry: TranscriptEntry): TranscriptEntry[] {
+  const current = getHistory();
+  const next = [entry, ...current.filter((item) => item.unicode !== entry.unicode)].slice(
+    0,
+    MAX_HISTORY_ITEMS,
+  );
+  saveHistory(next);
+  return next;
 }
 
 export function deleteHistoryItem(id: string): TranscriptEntry[] {
@@ -91,35 +130,43 @@ export function deleteHistoryItem(id: string): TranscriptEntry[] {
   return next;
 }
 
+export function clearHistoryItems(): TranscriptEntry[] {
+  saveHistory([]);
+  return [];
+}
+
 export function getApiKey(): string {
-  try {
-    return localStorage.getItem(STORAGE_KEYS.apiKey) ?? 'ps-stt-key-982348293482';
-  } catch {
-    return 'ps-stt-key-982348293482';
-  }
+  return readStorage(STORAGE_KEYS.apiKey) ?? DEFAULT_API_KEY;
 }
 
 export function saveApiKey(key: string): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.apiKey, key);
-  } catch {
-    // Ignore storage errors
-  }
+  writeStorage(STORAGE_KEYS.apiKey, key);
 }
 
 export function getLegacyCopyMode(): boolean {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.legacyMode);
-    return raw === null ? true : raw === 'true';
-  } catch {
-    return true;
-  }
+  const raw = readStorage(STORAGE_KEYS.legacyMode);
+  return raw === null ? true : raw === 'true';
 }
 
 export function setLegacyCopyMode(enabled: boolean): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.legacyMode, String(enabled));
-  } catch {
-    // Ignore storage errors
-  }
+  writeStorage(STORAGE_KEYS.legacyMode, String(enabled));
+}
+
+export function getAutoCopy(): boolean {
+  const raw = readStorage(STORAGE_KEYS.autoCopy);
+  return raw === null ? true : raw === 'true';
+}
+
+export function setAutoCopy(enabled: boolean): void {
+  writeStorage(STORAGE_KEYS.autoCopy, String(enabled));
+}
+
+export function getPairingPin(): string {
+  return readStorage(STORAGE_KEYS.pairingPin) ?? DEFAULT_PAIRING_PIN;
+}
+
+export function regeneratePairingPin(): string {
+  const pin = String(Math.floor(100000 + Math.random() * 900000));
+  writeStorage(STORAGE_KEYS.pairingPin, pin);
+  return pin;
 }

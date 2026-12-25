@@ -1,0 +1,137 @@
+// [layout] Responsive desktop navigation sidebar with pairing telemetry and compact rail mode
+
+import { memo, useCallback } from 'react';
+import { useTransientState } from '../../hooks';
+import { BrandLogo, GlassCard, IconButton, MaterialIcon } from '../ui';
+
+export type AppRoute = 'live' | 'history' | 'settings';
+
+interface SidebarProps {
+  activeRoute: AppRoute;
+  pairingPin: string;
+  historyCount: number;
+  onNavigate: (route: AppRoute) => void;
+  onSyncPhone?: () => void;
+}
+
+const NAV_ITEMS: readonly { route: AppRoute; label: string; icon: string }[] = [
+  { route: 'live', label: 'Live Relay', icon: 'mic' },
+  { route: 'history', label: 'History', icon: 'schedule' },
+  { route: 'settings', label: 'Settings', icon: 'tune' },
+];
+
+/**
+ * Sticky frosted-glass sidebar that adapts into a compact icon rail on narrow/snapped windows.
+ */
+export const Sidebar = memo(function Sidebar({
+  activeRoute,
+  pairingPin,
+  historyCount,
+  onNavigate,
+  onSyncPhone,
+}: SidebarProps) {
+  const { value: syncing, trigger: triggerSync } = useTransientState<boolean>(900);
+
+  const handleSync = useCallback(() => {
+    triggerSync(true);
+    onSyncPhone?.();
+  }, [onSyncPhone, triggerSync]);
+
+  const formattedPin = `${pairingPin.slice(0, 3)} ${pairingPin.slice(3)}`;
+
+  return (
+    <GlassCard
+      as="aside"
+      variant="tier-1"
+      aria-label="Sidebar navigation"
+      className="sticky top-11 self-start z-20 w-[72px] lg:w-[244px] shrink-0 rounded-xl p-2.5 lg:p-gutter-md flex flex-col justify-between min-h-[calc(100vh-60px)] transition-[width] duration-state-change"
+    >
+      <div className="flex flex-col gap-gutter-lg">
+        <button
+          type="button"
+          onClick={() => onNavigate('live')}
+          className="inline-flex items-center justify-center lg:justify-start px-1 py-1 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg text-left"
+        >
+          <BrandLogo subtitle="Windows Companion" className="hidden lg:inline-flex" />
+          <BrandLogo collapsed className="lg:hidden" />
+        </button>
+
+        <nav aria-label="Workspace" className="flex flex-col gap-1.5">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeRoute === item.route;
+            return (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => onNavigate(item.route)}
+                aria-current={isActive ? 'page' : undefined}
+                title={item.label}
+                className={`flex items-center justify-center lg:justify-between gap-gutter-sm px-2.5 lg:px-gutter-md py-2.5 rounded-md transition-colors duration-state-change text-left ${
+                  isActive
+                    ? 'bg-surface/[0.75] text-primary border border-surface/90 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_14px_rgba(30,58,138,0.07)]'
+                    : 'text-on-surface-variant hover:bg-surface/45 hover:text-on-surface'
+                }`}
+              >
+                <span className="inline-flex items-center gap-3 min-w-0">
+                  <MaterialIcon name={item.icon} className="text-[20px] shrink-0" />
+                  <span className="hidden lg:inline font-body text-label-lg truncate">
+                    {item.label}
+                  </span>
+                </span>
+                {item.route === 'history' && historyCount > 0 && (
+                  <span className="hidden lg:inline-flex items-center justify-center min-w-[22px] px-1.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-[11px] font-semibold tabular-nums">
+                    {historyCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <GlassCard
+          variant="tier-3"
+          className="rounded-md p-2 lg:p-3 flex flex-col lg:flex-row items-center justify-between gap-2"
+        >
+          <div className="hidden lg:flex flex-col min-w-0">
+            <div className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2 h-2 rounded-full bg-emerald emerald-glow shrink-0"
+                aria-hidden="true"
+              />
+              <span className="font-body font-semibold text-label-sm text-on-surface truncate">
+                Phone Live
+              </span>
+            </div>
+            <span className="font-mono text-[11px] text-on-surface-variant pl-3.5 tabular-nums">
+              PIN {formattedPin}
+            </span>
+          </div>
+
+          <IconButton
+            icon="sync"
+            size="xs"
+            ariaLabel="Sync Android device"
+            className={syncing ? 'animate-spin text-primary' : ''}
+            onClick={handleSync}
+          />
+        </GlassCard>
+
+        <div className="flex items-center justify-center lg:justify-start gap-gutter-sm px-1 lg:px-2 py-1">
+          <div className="w-8 h-8 rounded-full glass-tier-3 text-primary inline-flex items-center justify-center shrink-0">
+            <span className="font-body font-semibold text-label-sm">F</span>
+          </div>
+          <div className="hidden lg:flex flex-col min-w-0 leading-tight">
+            <span className="font-body font-semibold text-label-sm text-on-surface truncate">
+              Fahad
+            </span>
+            <span className="font-body text-[11px] text-on-surface-variant truncate">
+              Local Profile
+            </span>
+          </div>
+        </div>
+      </div>
+    </GlassCard>
+  );
+});

@@ -1,3 +1,5 @@
+// [lib] Typed Malayalam + ML-TT Karthika sample transcripts for desktop preview & testing
+
 export interface TranscriptEntry {
   id: string;
   unicode: string;
@@ -5,12 +7,28 @@ export interface TranscriptEntry {
   timestamp: string;
 }
 
-export const LIVE_MOCK_TRANSCRIPT: TranscriptEntry = {
-  id: 'live-1',
-  unicode: 'നമസ്കാരം, എല്ലാവർക്കും സ്വാഗതം.',
-  karthika: '\\\\nk¡mchpw, FÃmhÀ¡pw kzmKXw.',
-  timestamp: 'Just now',
-};
+export const MOCK_LIVE_PHRASES: readonly TranscriptEntry[] = [
+  {
+    id: 'live-1',
+    unicode: 'നമസ്കാരം, എല്ലാവർക്കും സ്വാഗതം.',
+    karthika: '\\\\nk¡mchpw, FÃmhÀ¡pw kzmKXw.',
+    timestamp: 'Just now',
+  },
+  {
+    id: 'live-2',
+    unicode: 'ഇന്നത്തെ മീറ്റിംഗ് അഞ്ച് മിനിറ്റിനുള്ളിൽ ആരംഭിക്കും.',
+    karthika: "C¶s¯ aoänwKv A©v an'än\\pÅnÂ Bcw`n¡pw.",
+    timestamp: 'Just now',
+  },
+  {
+    id: 'live-3',
+    unicode: 'ഔദ്യോഗിക കത്ത് വേഡ് ഡോക്യുമെന്റിലേക്ക് പേസ്റ്റ് ചെയ്യാൻ തയ്യാറാണ്.',
+    karthika: 'HuZy¥nI I¯v thUv tUmIypsaânse¡v t]Ìv sN¿m³ X¿mdmWv.',
+    timestamp: 'Just now',
+  },
+];
+
+export const LIVE_MOCK_TRANSCRIPT: TranscriptEntry = MOCK_LIVE_PHRASES[0];
 
 export const INITIAL_HISTORY: TranscriptEntry[] = [
   {
