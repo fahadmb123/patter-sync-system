@@ -1,10 +1,9 @@
 import { useState } from 'react';
+import { ReleaseCharts, type ReleaseVersion } from './ReleaseCharts';
 
 interface ReleasesGridSectionProps {
   onDownload: (artifact: string) => void;
 }
-
-type ReleaseVersion = '1.0.0' | '0.9.0-beta';
 
 interface PlatformRelease {
   platform: string;
@@ -57,12 +56,46 @@ const RELEASES_BY_VERSION: Record<
       ],
     },
   },
+  '0.9.5-rc': {
+    desktop: {
+      platform: 'Windows Desktop',
+      subtitle: 'Companion App & Font Converter',
+      version: 'v0.9.5 RC',
+      status: 'Release Candidate',
+      releaseDate: 'Dec 19, 2026',
+      compatibility: 'Win 10 / 11 (x64)',
+      downloadLabel: 'Download RC (.exe)',
+      artifact: 'PatterSync-Setup-0.9.5-rc.exe',
+      fileSize: '41.6 MB',
+      highlights: [
+        'Polished Malayalam conjunct line-height and frameless drag controls',
+        'Faster clipboard conversion pipeline for legacy Word 2007 documents',
+        'Added local storage persistence for API keys and copy preferences',
+      ],
+    },
+    android: {
+      platform: 'Android Mic App',
+      subtitle: 'Wireless Malayalam Voice Client',
+      version: 'v0.9.5 RC',
+      status: 'Release Candidate',
+      releaseDate: 'Dec 19, 2026',
+      compatibility: 'Android 9.0+',
+      downloadLabel: 'Download RC (.apk)',
+      artifact: 'PatterSync-0.9.5-rc.apk',
+      fileSize: '17.8 MB',
+      highlights: [
+        'Added 12-bar live audio level meter and timer feedback during capture',
+        'Introduced QR viewfinder pairing screen alongside 6-digit PIN linking',
+        'Optimized glassmorphism contrast over ambient mesh gradients',
+      ],
+    },
+  },
   '0.9.0-beta': {
     desktop: {
       platform: 'Windows Desktop',
       subtitle: 'Companion App & Font Converter',
       version: 'v0.9.0 Beta',
-      status: 'Preview Archive',
+      status: 'Beta Archive',
       releaseDate: 'Dec 12, 2026',
       compatibility: 'Win 10 / 11 (x64)',
       downloadLabel: 'Download Beta (.zip)',
@@ -78,7 +111,7 @@ const RELEASES_BY_VERSION: Record<
       platform: 'Android Mic App',
       subtitle: 'Wireless Malayalam Voice Client',
       version: 'v0.9.0 Beta',
-      status: 'Preview Archive',
+      status: 'Beta Archive',
       releaseDate: 'Dec 12, 2026',
       compatibility: 'Android 9.0+',
       downloadLabel: 'Download Beta (.apk)',
@@ -92,6 +125,12 @@ const RELEASES_BY_VERSION: Record<
     },
   },
 };
+
+const VERSION_TABS: { id: ReleaseVersion; label: string }[] = [
+  { id: '1.0.0', label: 'v1.0.0 (Latest)' },
+  { id: '0.9.5-rc', label: 'v0.9.5 RC' },
+  { id: '0.9.0-beta', label: 'v0.9.0 Beta' },
+];
 
 export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
   const [selectedVersion, setSelectedVersion] = useState<ReleaseVersion>('1.0.0');
@@ -143,41 +182,31 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
           </h2>
 
           <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">
-            Choose a release version below to inspect platform compatibility, release notes, and direct downloads for Windows and Android.
+            Compare benchmarks across our three latest releases and download matching builds for Windows and Android.
           </p>
 
-          {/* Clean Version Switcher Pill */}
+          {/* 3-Version Selector Pill */}
           <div
             role="tablist"
             aria-label="Release version selector"
-            className="inline-flex items-center p-1 sm:p-1.5 rounded-full glass-tier-2 gap-1 mt-gutter-xs"
+            className="inline-flex flex-wrap justify-center items-center p-1 sm:p-1.5 rounded-full glass-tier-2 gap-1 mt-gutter-xs"
           >
-            <button
-              role="tab"
-              type="button"
-              aria-selected={selectedVersion === '1.0.0'}
-              onClick={() => setSelectedVersion('1.0.0')}
-              className={`px-4 sm:px-gutter-lg py-2 rounded-full font-body text-label-sm sm:text-label-lg transition-colors duration-state-change ${
-                selectedVersion === '1.0.0'
-                  ? 'btn-sapphire bg-primary text-on-primary'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              v1.0.0 (Latest)
-            </button>
-            <button
-              role="tab"
-              type="button"
-              aria-selected={selectedVersion === '0.9.0-beta'}
-              onClick={() => setSelectedVersion('0.9.0-beta')}
-              className={`px-4 sm:px-gutter-lg py-2 rounded-full font-body text-label-sm sm:text-label-lg transition-colors duration-state-change ${
-                selectedVersion === '0.9.0-beta'
-                  ? 'btn-sapphire bg-primary text-on-primary'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              v0.9.0 Beta
-            </button>
+            {VERSION_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                role="tab"
+                type="button"
+                aria-selected={selectedVersion === tab.id}
+                onClick={() => setSelectedVersion(tab.id)}
+                className={`px-3.5 sm:px-gutter-lg py-2 rounded-full font-body text-label-sm sm:text-label-lg transition-colors duration-state-change ${
+                  selectedVersion === tab.id
+                    ? 'btn-sapphire bg-primary text-on-primary'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -210,7 +239,9 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
                   <span className="inline-flex items-center self-start gap-1.5 px-3.5 py-1.5 rounded-full glass-tier-3 font-body text-label-sm text-on-surface shrink-0">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        selectedVersion === '1.0.0' ? 'bg-emerald emerald-glow' : 'bg-primary'
+                        selectedVersion === '1.0.0'
+                          ? 'bg-emerald emerald-glow'
+                          : 'bg-primary'
                       }`}
                       aria-hidden="true"
                     />
@@ -287,6 +318,12 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
             </article>
           ))}
         </div>
+
+        {/* 3-Version Industry Release Charts */}
+        <ReleaseCharts
+          selectedVersion={selectedVersion}
+          onSelectVersion={setSelectedVersion}
+        />
       </div>
     </section>
   );
