@@ -1,25 +1,10 @@
 import { useState } from 'react';
 import { AmbientBackdrop } from '../components/AmbientBackdrop';
+import { DesktopKarthikaSection } from '../components/DesktopKarthikaSection';
 import { DesktopPreviewCard } from '../components/DesktopPreviewCard';
+import { MobileShowcaseSection } from '../components/MobileShowcaseSection';
 import { Navbar } from '../components/Navbar';
-
-const WORKFLOW_STEPS = [
-  {
-    icon: 'mic',
-    title: 'Speak on Android',
-    detail: 'Stream live Malayalam speech directly from your phone mic.',
-  },
-  {
-    icon: 'sync',
-    title: 'Instant Relay',
-    detail: 'Low-latency transcription arrives on your Windows desktop.',
-  },
-  {
-    icon: 'content_paste',
-    title: 'Unicode & ML-TT Karthika',
-    detail: 'One-click copy for modern editors or Microsoft Word 2007.',
-  },
-];
+import { WorkflowSection } from '../components/WorkflowSection';
 
 export function LandingPage() {
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
@@ -30,86 +15,147 @@ export function LandingPage() {
   }
 
   return (
-    <div
-      id="top"
-      className="relative min-h-screen w-full overflow-x-hidden flex flex-col items-center px-gutter-lg pt-gutter-md pb-section"
-    >
+    <div id="top" className="relative min-h-screen w-full overflow-x-clip flex flex-col">
       <AmbientBackdrop />
       <Navbar />
 
-      <main className="relative z-10 w-full max-w-5xl pt-section flex flex-col items-center text-center gap-gutter-xl">
-        <div className="flex flex-col items-center gap-gutter-md max-w-3xl">
-          <h1 className="font-headline text-display-xl-mobile md:text-display-xl text-on-surface text-balance">
-            Speak on Phone. Paste on Laptop.
-          </h1>
-          <p className="font-body text-body-lg text-on-surface-variant text-pretty">
-            Real-time Android-to-Windows Malayalam speech relay with Unicode and legacy ML-TT Karthika.
-          </p>
-        </div>
-
-        <div className="flex flex-col items-center gap-gutter-md">
-          <div className="flex flex-wrap items-center justify-center gap-gutter-md">
-            <button
-              type="button"
-              onClick={() => triggerDownloadNotice('PatterSync-Setup-1.0.0.exe')}
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-4 rounded-full btn-sapphire bg-primary text-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z" />
-              </svg>
-              <span className="font-body text-label-lg">
-                Download for Windows (.exe)
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => triggerDownloadNotice('PatterSync-1.0.0.apk')}
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-4 rounded-full glass-tier-3 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                android
-              </span>
-              <span className="font-body text-label-lg">
-                Download for Android (.apk)
-              </span>
-            </button>
+      <main className="relative z-10 w-full flex flex-col items-center">
+        {/* Hero Band */}
+        <section className="w-full max-w-6xl mx-auto px-gutter-lg pt-16 pb-24 flex flex-col items-center text-center gap-gutter-xl">
+          <div className="inline-flex items-center gap-gutter-sm px-4 py-1.5 rounded-full glass-tier-3">
+            <span className="w-2 h-2 rounded-full bg-emerald emerald-glow" aria-hidden="true" />
+            <span className="font-body text-label-sm text-on-surface">
+              Open Source &bull; Android-to-Windows &bull; Local-First
+            </span>
           </div>
 
-          <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
-            {downloadNote
-              ? `Ready soon: ${downloadNote} via GitHub Releases`
-              : 'Open Source • Free • Local History • v1.0.0'}
-          </p>
-        </div>
+          <div className="flex flex-col items-center gap-gutter-md max-w-4xl">
+            <h1 className="font-headline text-4xl sm:text-5xl md:text-display-xl tracking-tight text-on-surface text-balance">
+              Speak Malayalam on Phone.{' '}
+              <span className="text-gradient-brand">Paste Instantly on Windows.</span>
+            </h1>
+            <p className="font-body text-body-lg text-on-surface-variant max-w-2xl text-pretty">
+              PatterSync turns your Android phone into a live speech-to-text microphone for your Windows PC—supporting both modern Malayalam Unicode and legacy ML-TT Karthika for Word 2007.
+            </p>
+          </div>
 
-        <DesktopPreviewCard />
-
-        <section
-          id="workflow"
-          aria-label="How PatterSync works"
-          className="w-full max-w-4xl pt-gutter-md grid grid-cols-1 md:grid-cols-3 gap-gutter-md text-left"
-        >
-          {WORKFLOW_STEPS.map((step) => (
-            <article
-              key={step.title}
-              className="rounded-xl glass-tier-2 p-gutter-lg flex flex-col gap-gutter-sm"
-            >
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-full glass-tier-3 text-primary">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  {step.icon}
+          <div id="download" className="flex flex-col items-center gap-gutter-md">
+            <div className="flex flex-wrap items-center justify-center gap-gutter-md">
+              <button
+                type="button"
+                onClick={() => triggerDownloadNotice('PatterSync-Setup-1.0.0.exe')}
+                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-4 rounded-full btn-sapphire bg-primary text-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z" />
+                </svg>
+                <span className="font-body text-label-lg">
+                  Download for Windows (.exe)
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => triggerDownloadNotice('PatterSync-1.0.0.apk')}
+                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-4 rounded-full glass-tier-3 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  android
+                </span>
+                <span className="font-body text-label-lg">
+                  Download for Android (.apk)
+                </span>
+              </button>
+            </div>
+
+            <p className="font-body text-label-sm text-on-surface-variant tabular-nums">
+              {downloadNote
+                ? `Preparing ${downloadNote} via GitHub Releases`
+                : 'Free Forever • Zero Cloud Lock-in • Windows & Android • v1.0.0'}
+            </p>
+          </div>
+
+          <DesktopPreviewCard />
+
+          {/* Quick Highlights Row */}
+          <div className="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md">
+            <div className="rounded-xl glass-tier-2 px-gutter-lg py-gutter-md flex flex-col items-center gap-1">
+              <span className="font-headline text-headline-md text-gradient-brand">
+                2 Formats
               </span>
-              <h2 className="font-headline text-title-md text-on-surface">
-                {step.title}
-              </h2>
-              <p className="font-body text-body-md text-on-surface-variant">
-                {step.detail}
-              </p>
-            </article>
-          ))}
+              <span className="font-body text-label-sm text-on-surface-variant">
+                Unicode &amp; ML-TT Karthika
+              </span>
+            </div>
+            <div className="rounded-xl glass-tier-2 px-gutter-lg py-gutter-md flex flex-col items-center gap-1">
+              <span className="font-headline text-headline-md text-gradient-brand">
+                100% Local
+              </span>
+              <span className="font-body text-label-sm text-on-surface-variant">
+                History stays on your device
+              </span>
+            </div>
+            <div className="rounded-xl glass-tier-2 px-gutter-lg py-gutter-md flex flex-col items-center gap-1">
+              <span className="font-headline text-headline-md text-gradient-brand">
+                Open Source
+              </span>
+              <span className="font-body text-label-sm text-on-surface-variant">
+                Zero cost to run &amp; inspect
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Section-by-Section App Explanations */}
+        <MobileShowcaseSection />
+        <DesktopKarthikaSection />
+        <WorkflowSection />
+
+        {/* High-Impact Gradient CTA Banner */}
+        <section className="w-full max-w-6xl mx-auto px-gutter-lg pb-20">
+          <div className="rounded-2xl bg-banner-sapphire p-card-pad md:p-section text-center flex flex-col items-center gap-gutter-lg text-on-primary">
+            <span className="inline-flex items-center gap-gutter-xs px-3.5 py-1 rounded-full bg-surface/15 border border-surface/25 font-body text-label-sm text-on-primary">
+              Privacy-First &bull; Open Source
+            </span>
+
+            <h2 className="font-headline text-display-lg-mobile md:text-display-lg text-on-primary max-w-2xl text-balance">
+              Ready to Type Malayalam at the Speed of Speech?
+            </h2>
+
+            <p className="font-body text-body-lg text-on-primary/85 max-w-xl text-pretty">
+              Download the Windows companion and Android mic client, pair them in seconds, and keep every transcript stored privately on your own hardware.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
+              <button
+                type="button"
+                onClick={() => triggerDownloadNotice('PatterSync-Setup-1.0.0.exe')}
+                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full bg-surface text-primary font-body text-label-lg shadow-lg hover:bg-primary-container transition-colors duration-state-change"
+              >
+                <span>Download for Windows</span>
+              </button>
+
+              <a
+                href="https://github.com/fahadmb123/patter-sync-system"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full bg-surface/15 border border-surface/30 text-on-primary font-body text-label-lg hover:bg-surface/25 transition-colors duration-state-change"
+              >
+                <span>View on GitHub</span>
+              </a>
+            </div>
+          </div>
         </section>
       </main>
+
+      <footer className="relative z-10 w-full max-w-6xl mx-auto px-gutter-lg pb-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md text-on-surface-variant">
+        <span className="font-headline text-label-lg text-on-surface">
+          PatterSync
+        </span>
+        <p className="font-body text-label-sm">
+          Open-source Android-to-Windows Malayalam speech-to-text relay
+        </p>
+      </footer>
     </div>
   );
 }
