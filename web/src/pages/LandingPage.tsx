@@ -29,13 +29,6 @@ export function LandingPage() {
           />
 
           <div className="relative z-10 w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 pt-10 sm:pt-16 pb-16 sm:pb-24 flex flex-col items-center text-center gap-gutter-lg sm:gap-gutter-xl">
-            <div className="inline-flex items-center gap-gutter-sm px-3.5 sm:px-4 py-1.5 rounded-full glass-tier-3">
-              <span className="w-2 h-2 rounded-full bg-emerald emerald-glow shrink-0" aria-hidden="true" />
-              <span className="font-body text-label-sm text-on-surface">
-                Open Source &bull; Android-to-Windows &bull; Local-First
-              </span>
-            </div>
-
             <div className="flex flex-col items-center gap-gutter-md max-w-4xl 2xl:max-w-5xl">
               <h1 className="font-headline font-extrabold text-3xl sm:text-5xl md:text-display-xl 2xl:text-[72px] 2xl:leading-[1.08] tracking-[-0.03em] text-on-surface text-balance">
                 Speak Malayalam on Phone. Paste Instantly on Windows.
