@@ -1,10 +1,14 @@
-// [layout] Responsive desktop navigation sidebar scaling cleanly from snapped rail to big monitors
+// [layout] Animated frosted-glass navigation sidebar using shared DESKTOP_NAV_ITEMS config
 
+import { m } from 'framer-motion';
 import { memo, useCallback } from 'react';
+import {
+  DESKTOP_NAV_ITEMS,
+  formatPairingPin,
+  type AppRoute,
+} from '../../data/desktopConfig';
 import { useTransientState } from '../../hooks';
 import { BrandLogo, GlassCard, IconButton, MaterialIcon } from '../ui';
-
-export type AppRoute = 'live' | 'history' | 'settings';
 
 interface SidebarProps {
   activeRoute: AppRoute;
@@ -14,14 +18,8 @@ interface SidebarProps {
   onSyncPhone?: () => void;
 }
 
-const NAV_ITEMS: readonly { route: AppRoute; label: string; icon: string }[] = [
-  { route: 'live', label: 'Live Relay', icon: 'mic' },
-  { route: 'history', label: 'History', icon: 'schedule' },
-  { route: 'settings', label: 'Settings', icon: 'tune' },
-];
-
 /**
- * Sticky frosted-glass sidebar adapting seamlessly across snapped windows, laptops, and 27"+ monitors.
+ * Sticky frosted-glass sidebar with Framer Motion sliding active pill and compact rail mode.
  */
 export const Sidebar = memo(function Sidebar({
   activeRoute,
@@ -37,8 +35,6 @@ export const Sidebar = memo(function Sidebar({
     onSyncPhone?.();
   }, [onSyncPhone, triggerSync]);
 
-  const formattedPin = `${pairingPin.slice(0, 3)} ${pairingPin.slice(3)}`;
-
   return (
     <GlassCard
       as="aside"
@@ -52,12 +48,12 @@ export const Sidebar = memo(function Sidebar({
           onClick={() => onNavigate('live')}
           className="inline-flex items-center justify-center lg:justify-start px-1 py-1 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg text-left"
         >
-          <BrandLogo subtitle="Windows Companion" className="hidden lg:inline-flex" />
+          <BrandLogo className="hidden lg:inline-flex" />
           <BrandLogo collapsed className="lg:hidden" />
         </button>
 
         <nav aria-label="Workspace" className="flex flex-col gap-1.5 2xl:gap-2">
-          {NAV_ITEMS.map((item) => {
+          {DESKTOP_NAV_ITEMS.map((item) => {
             const isActive = activeRoute === item.route;
             return (
               <button
@@ -66,20 +62,27 @@ export const Sidebar = memo(function Sidebar({
                 onClick={() => onNavigate(item.route)}
                 aria-current={isActive ? 'page' : undefined}
                 title={item.label}
-                className={`flex items-center justify-center lg:justify-between gap-gutter-sm px-2.5 lg:px-3.5 xl:px-gutter-md py-2.5 2xl:py-3 rounded-md transition-colors duration-state-change text-left ${
+                className={`relative flex items-center justify-center lg:justify-between gap-gutter-sm px-2.5 lg:px-3.5 xl:px-gutter-md py-2.5 2xl:py-3 rounded-md transition-colors duration-state-change text-left ${
                   isActive
-                    ? 'bg-surface/[0.78] text-primary border border-surface/90 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_14px_rgba(30,58,138,0.07)]'
+                    ? 'text-primary'
                     : 'text-on-surface-variant hover:bg-surface/45 hover:text-on-surface'
                 }`}
               >
-                <span className="inline-flex items-center gap-3 min-w-0">
+                {isActive && (
+                  <m.span
+                    layoutId="desktop-sidebar-active"
+                    transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                    className="absolute inset-0 rounded-md bg-surface/[0.80] border border-surface/95 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_14px_rgba(30,58,138,0.08)]"
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center gap-3 min-w-0">
                   <MaterialIcon name={item.icon} className="text-[20px] 2xl:text-[22px] shrink-0" />
                   <span className="hidden lg:inline font-body text-label-lg 2xl:text-[15px] truncate">
                     {item.label}
                   </span>
                 </span>
                 {item.route === 'history' && historyCount > 0 && (
-                  <span className="hidden lg:inline-flex items-center justify-center min-w-[22px] px-1.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-[11px] font-semibold tabular-nums">
+                  <span className="relative z-10 hidden lg:inline-flex items-center justify-center min-w-[22px] px-1.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-[11px] font-semibold tabular-nums">
                     {historyCount}
                   </span>
                 )}
@@ -105,7 +108,7 @@ export const Sidebar = memo(function Sidebar({
               </span>
             </div>
             <span className="font-mono text-[11px] 2xl:text-xs text-on-surface-variant pl-3.5 tabular-nums">
-              PIN {formattedPin}
+              PIN {formatPairingPin(pairingPin)}
             </span>
           </div>
 

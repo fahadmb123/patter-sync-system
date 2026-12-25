@@ -1,6 +1,7 @@
-// [ui] Shared desktop rounded pill CTA button with consistent glass and sapphire variants
+// [ui] Standardized tactile pill CTA button using GPU-composited tap feedback
 
-import type { ReactNode } from 'react';
+import { m } from 'framer-motion';
+import { memo, type ReactNode } from 'react';
 
 export type ActionVariant = 'primary' | 'glass' | 'danger-hover' | 'subtle';
 export type ActionSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -33,9 +34,9 @@ const SIZE_CLASSES: Record<ActionSize, string> = {
 };
 
 /**
- * Standardized pill action button across desktop workspace toolbars, cards, and settings.
+ * Tactile pill CTA button across desktop toolbars, cards, settings, and forms.
  */
-export function ActionButton({
+export const ActionButton = memo(function ActionButton({
   variant = 'primary',
   size = 'sm',
   type = 'button',
@@ -47,15 +48,16 @@ export function ActionButton({
   children,
 }: ActionButtonProps) {
   return (
-    <button
+    <m.button
       type={type}
       disabled={disabled}
       aria-label={ariaLabel}
       onClick={onClick}
-      className={`inline-flex items-center justify-center rounded-full font-body font-semibold whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+      whileTap={disabled ? undefined : { scale: 0.97 }}
+      className={`inline-flex items-center justify-center rounded-full font-body font-semibold whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change will-change-transform ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
     >
       {icon}
       <span>{children}</span>
-    </button>
+    </m.button>
   );
-}
+});

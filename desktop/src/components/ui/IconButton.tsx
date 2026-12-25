@@ -1,5 +1,7 @@
-// [ui] Shared circular icon button for window controls, workspace actions, and card removal
+// [ui] Circular tactile icon button for titlebar controls, toolbar actions, and row delete
 
+import { m } from 'framer-motion';
+import { memo } from 'react';
 import { MaterialIcon } from './Icons';
 
 export type IconButtonVariant = 'glass' | 'active' | 'ghost-danger';
@@ -30,9 +32,9 @@ const SIZE_CLASSES: Record<IconButtonSize, string> = {
 };
 
 /**
- * Circular accessible icon action button shared across frameless controls and toolbars.
+ * Circular accessible icon button with spring press feedback.
  */
-export function IconButton({
+export const IconButton = memo(function IconButton({
   icon,
   ariaLabel,
   title,
@@ -45,15 +47,16 @@ export function IconButton({
   const iconSize = size === 'xs' ? 'text-[15px]' : 'text-[18px]';
 
   return (
-    <button
+    <m.button
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={pressed}
       title={title ?? ariaLabel}
-      className={`inline-flex items-center justify-center rounded-full shrink-0 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+      whileTap={{ scale: 0.92 }}
+      className={`inline-flex items-center justify-center rounded-full shrink-0 transition-colors duration-state-change will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
     >
       <MaterialIcon name={icon} className={iconSize} />
-    </button>
+    </m.button>
   );
-}
+});

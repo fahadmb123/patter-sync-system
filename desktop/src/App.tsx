@@ -1,15 +1,9 @@
-// [app] Desktop companion root coordinating authentication, shared history, pairing PIN, and workspace views
+// [app] Desktop companion root wired with centralized state hook and lazy routes
 
-import { Suspense, lazy, useCallback, useState } from 'react';
-import { AmbientBackdrop, DesktopShell, WindowTitleBar, type AppRoute } from './components/layout';
-import {
-  appendHistoryItem,
-  clearHistoryItems,
-  deleteHistoryItem,
-  getHistory,
-  getPairingPin,
-} from './lib/bridge';
-import { LIVE_MOCK_TRANSCRIPT, type TranscriptEntry } from './lib/mockData';
+import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
+import { Suspense, lazy } from 'react';
+import { AmbientBackdrop, DesktopShell, WindowTitleBar } from './components/layout';
+import { useDesktopAppState } from './hooks';
 import { LiveWorkspace } from './pages/LiveWorkspace';
 
 const AuthPage = lazy(() =>
@@ -23,43 +17,36 @@ const SettingsPage = lazy(() =>
 );
 
 export function App() {
-  const [authenticated, setAuthenticated] = useState(true);
-  const [activeRoute, setActiveRoute] = useState<AppRoute>('live');
-  const [pairingPin, setPairingPin] = useState(() => getPairingPin());
-  const [activeEntry, setActiveEntry] = useState<TranscriptEntry>(LIVE_MOCK_TRANSCRIPT);
-  const [history, setHistory] = useState<TranscriptEntry[]>(() => getHistory());
-
-  const handleSaveToHistory = useCallback((entry: TranscriptEntry) => {
-    setHistory(appendHistoryItem(entry));
-  }, []);
-
-  const handleDeleteHistoryItem = useCallback((id: string) => {
-    setHistory(deleteHistoryItem(id));
-  }, []);
-
-  const handleClearHistory = useCallback(() => {
-    setHistory(clearHistoryItems());
-  }, []);
-
-  const handleLoadToLive = useCallback((entry: TranscriptEntry) => {
-    setActiveEntry(entry);
-    setActiveRoute('live');
-  }, []);
-
-  const handleLogOut = useCallback(() => {
-    setAuthenticated(false);
-    setActiveRoute('live');
-  }, []);
+  const {
+    authenticated,
+    activeRoute,
+    pairingPin,
+    activeEntry,
+    history,
+    setActiveRoute,
+    setPairingPin,
+    setActiveEntry,
+    handleSaveToHistory,
+    handleDeleteHistoryItem,
+    handleClearHistory,
+    handleLoadToLive,
+    handleSignIn,
+    handleLogOut,
+  } = useDesktopAppState();
 
   if (!authenticated) {
     return (
-      <div className="relative min-h-screen w-full overflow-x-hidden">
-        <AmbientBackdrop />
-        <WindowTitleBar pairingPin={pairingPin} />
-        <Suspense fallback={null}>
-          <AuthPage onContinue={() => setAuthenticated(true)} />
-        </Suspense>
-      </div>
+      <LazyMotion features={domMax} strict>
+        <MotionConfig reducedMotion="user">
+          <div className="relative min-h-screen w-full overflow-x-hidden">
+            <AmbientBackdrop />
+            <WindowTitleBar pairingPin={pairingPin} />
+            <Suspense fallback={null}>
+              <AuthPage onContinue={handleSignIn} />
+            </Suspense>
+          </div>
+        </MotionConfig>
+      </LazyMotion>
     );
   }
 

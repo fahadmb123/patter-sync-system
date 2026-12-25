@@ -1,8 +1,10 @@
-// [layout] Shared desktop shell wrapping ambient backdrop, frameless title bar, and sidebar
+// [layout] Shared desktop shell wrapping LazyMotion, frameless title bar, sidebar, and transitions
 
+import { AnimatePresence, domMax, LazyMotion, m, MotionConfig } from 'framer-motion';
 import type { ReactNode } from 'react';
+import type { AppRoute } from '../../data/desktopConfig';
 import { AmbientBackdrop } from './AmbientBackdrop';
-import { Sidebar, type AppRoute } from './Sidebar';
+import { Sidebar } from './Sidebar';
 import { WindowTitleBar } from './WindowTitleBar';
 
 interface DesktopShellProps {
@@ -15,7 +17,7 @@ interface DesktopShellProps {
 }
 
 /**
- * Top-level desktop application frame for laptop viewports through ultra-wide desktop displays.
+ * Top-level desktop application frame with GPU-composited route transitions and LazyMotion.
  */
 export function DesktopShell({
   activeRoute,
@@ -26,23 +28,39 @@ export function DesktopShell({
   children,
 }: DesktopShellProps) {
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden">
-      <AmbientBackdrop />
-      <WindowTitleBar
-        pairingPin={pairingPin}
-        onOpenSettings={() => onNavigate('settings')}
-      />
+    <LazyMotion features={domMax} strict>
+      <MotionConfig reducedMotion="user">
+        <div className="relative min-h-screen w-full overflow-x-hidden">
+          <AmbientBackdrop />
+          <WindowTitleBar
+            pairingPin={pairingPin}
+            onOpenSettings={() => onNavigate('settings')}
+          />
 
-      <div className="relative min-h-screen w-full pt-11 2xl:pt-12 px-3 sm:px-gutter-md 2xl:px-6 pb-3.5 sm:pb-gutter-md 2xl:pb-6 flex gap-3 sm:gap-gutter-md 2xl:gap-6">
-        <Sidebar
-          activeRoute={activeRoute}
-          pairingPin={pairingPin}
-          historyCount={historyCount}
-          onNavigate={onNavigate}
-          onSyncPhone={onSyncPhone}
-        />
-        {children}
-      </div>
-    </div>
+          <div className="relative min-h-screen w-full pt-11 2xl:pt-12 px-3 sm:px-gutter-md 2xl:px-6 pb-3.5 sm:pb-gutter-md 2xl:pb-6 flex gap-3 sm:gap-gutter-md 2xl:gap-6">
+            <Sidebar
+              activeRoute={activeRoute}
+              pairingPin={pairingPin}
+              historyCount={historyCount}
+              onNavigate={onNavigate}
+              onSyncPhone={onSyncPhone}
+            />
+
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div
+                key={activeRoute}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="flex-1 min-w-0 flex"
+              >
+                {children}
+              </m.div>
+            </AnimatePresence>
+          </div>
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }

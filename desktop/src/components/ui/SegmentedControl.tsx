@@ -1,4 +1,7 @@
-// [ui] Accessible segmented pill control for desktop workspace and output mode switches
+// [ui] Animated segmented pill selector with spring sliding indicator
+
+import { m } from 'framer-motion';
+import { useId } from 'react';
 
 export interface SegmentOption<T extends string> {
   id: T;
@@ -14,7 +17,7 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * Shared accessible segmented tab selector over Tier 3 frosted glass.
+ * Shared accessible segmented tab control with Framer Motion spring pill indicator.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -23,6 +26,8 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   fullWidth = false,
 }: SegmentedControlProps<T>) {
+  const groupId = useId();
+
   return (
     <div
       role="tablist"
@@ -40,15 +45,22 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-selected={active}
             onClick={() => onChange(option.id)}
-            className={`${
+            className={`relative ${
               fullWidth ? 'flex-1' : ''
             } px-3.5 py-1.5 rounded-full font-body font-semibold text-label-sm whitespace-nowrap transition-colors duration-state-change ${
               active
-                ? 'btn-sapphire bg-primary text-on-primary shadow-sm'
+                ? 'text-on-primary'
                 : 'text-on-surface-variant hover:text-on-surface'
             }`}
           >
-            {option.label}
+            {active && (
+              <m.span
+                layoutId={`segment-${groupId}`}
+                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                className="absolute inset-0 rounded-full btn-sapphire bg-primary"
+              />
+            )}
+            <span className="relative z-10">{option.label}</span>
           </button>
         );
       })}

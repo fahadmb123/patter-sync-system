@@ -1,43 +1,35 @@
-// [ui] Accessible binary switch control shared across desktop LiveWorkspace and Settings
+// [ui] Spring-animated binary switch control shared across workspace and settings
 
+import { m } from 'framer-motion';
 import { memo } from 'react';
 
 interface ToggleSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
-  description?: string;
   compact?: boolean;
 }
 
 /**
- * Standard pill switch matching Fluent Bloom surface aesthetics.
+ * Standard pill switch with spring knob translation matching Fluent Bloom styling.
  */
 export const ToggleSwitch = memo(function ToggleSwitch({
   checked,
   onChange,
   label,
-  description,
   compact = false,
 }: ToggleSwitchProps) {
   return (
     <div className={`flex items-center justify-between ${compact ? 'gap-2.5' : 'gap-gutter-lg'}`}>
-      <div className="flex flex-col min-w-0">
-        <span
-          className={
-            compact
-              ? 'font-body font-semibold text-label-sm text-on-surface'
-              : 'font-headline text-title-md text-on-surface'
-          }
-        >
-          {label}
-        </span>
-        {description && (
-          <span className="font-body text-body-md text-on-surface-variant">
-            {description}
-          </span>
-        )}
-      </div>
+      <span
+        className={
+          compact
+            ? 'font-body font-semibold text-label-sm text-on-surface'
+            : 'font-headline text-title-md text-on-surface'
+        }
+      >
+        {label}
+      </span>
 
       <button
         type="button"
@@ -49,10 +41,10 @@ export const ToggleSwitch = memo(function ToggleSwitch({
           checked ? 'bg-primary' : 'bg-outline'
         }`}
       >
-        <span
-          className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-surface shadow-sm transition-transform duration-state-change ${
-            checked ? 'translate-x-5' : 'translate-x-0'
-          }`}
+        <m.span
+          animate={{ x: checked ? 20 : 0 }}
+          transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+          className="pointer-events-none inline-block h-5 w-5 rounded-full bg-surface shadow-sm will-change-transform"
         />
       </button>
     </div>
