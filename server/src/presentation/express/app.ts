@@ -1,0 +1,37 @@
+import cors from 'cors';
+import express, { type Express } from 'express';
+import { envConfig } from '../../config/env.config';
+import { HTTP_STATUS } from '../../shared/constants/http-status';
+import { errorMiddleware } from '../middleware/error/error.middleware';
+import { sendErrorResponse } from '../responses/api-response';
+import { createAuthRouter } from '../routes/auth/auth.routes';
+import { createHealthRouter } from '../routes/health/health.routes';
+
+export function createApp(): Express {
+  const app = express();
+  const allowedOrigins = envConfig.CORS_ORIGIN.split(',').map((origin) => origin.trim());
+
+  app.use(
+    cors({
+      origin: allowedOrigins,
+      credentials: true,
+    }),
+  );
+  app.use(express.json({ limit: '1mb' }));
+
+  app.use('/health', createHealthRouter());
+  app.use('/api/auth', createAuthRouter());
+
+  app.use((req, res) => {
+    sendErrorResponse(res, {
+      statusCode: HTTP_STATUS.NOT_FOUND,
+      success: false,
+      code: 'ROUTE_NOT_FOUND',
+      message: `Route ${req.method} ${req.originalUrl} was not found.`,
+    });
+  });
+
+  app.use(errorMiddleware);
+
+  return app;
+}
