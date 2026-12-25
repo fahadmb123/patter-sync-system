@@ -1,8 +1,8 @@
-// [auth] Forgot-password email OTP verification step with resend cooldown
+// [auth] Forgot-password email OTP verification page sharing the exact glass Login layout
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ActionButton, MaterialIcon, OtpCodeInput } from '../ui';
-import { AuthStepHeader } from './AuthStepHeader';
+import { AuthFormHeader } from './AuthFormHeader';
 import { maskEmail } from './authTypes';
 
 interface VerifyEmailViewProps {
@@ -14,7 +14,7 @@ interface VerifyEmailViewProps {
 const RESEND_COOLDOWN_SECONDS = 30;
 
 /**
- * Step 2 of password recovery: verifies the 6-digit OTP code sent to the user's inbox.
+ * Email verification view for forgot password sharing the frosted-pill layout and centered glow CTA.
  */
 export function VerifyEmailView({
   email,
@@ -62,15 +62,12 @@ export function VerifyEmailView({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-      <AuthStepHeader
-        step={2}
-        title="Verify Your Email"
+      <AuthFormHeader
+        title="Verify Email"
         subtitle={`Enter the 6-digit code sent to ${maskEmail(email)}`}
-        backLabel="Change email"
-        onBack={onChangeEmail}
       />
 
-      <div className="auth-pill-input rounded-2xl px-4 py-2.5 flex items-center gap-3">
+      <div className="auth-pill-input rounded-full px-4 py-2 flex items-center gap-3">
         <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-container text-primary shrink-0">
           <MaterialIcon name="mark_email_read" className="text-[18px]" />
         </span>
@@ -105,15 +102,24 @@ export function VerifyEmailView({
         </ActionButton>
       </div>
 
-      <div className="flex items-center justify-center gap-2 font-body text-label-sm">
-        <span className="text-on-surface-variant font-medium">Didn&apos;t receive the code?</span>
+      <div className="flex flex-wrap items-center justify-center gap-3 font-body text-label-sm pt-1">
         <button
           type="button"
           onClick={handleResend}
           disabled={cooldown > 0}
           className="font-bold text-on-surface hover:text-primary disabled:text-on-surface-variant/60 tabular-nums transition-colors duration-state-change"
         >
-          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend'}
+          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}
+        </button>
+        <span className="text-on-surface-variant/60" aria-hidden="true">
+          &bull;
+        </span>
+        <button
+          type="button"
+          onClick={onChangeEmail}
+          className="font-bold text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+        >
+          Change Email
         </button>
       </div>
     </form>

@@ -1,8 +1,8 @@
-// [auth] Final password reset step after successful forgot-password email verification
+// [auth] Password reset view sharing the exact frosted-glass Login layout
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField } from '../ui';
-import { AuthStepHeader } from './AuthStepHeader';
+import { AuthFormHeader } from './AuthFormHeader';
 
 interface ResetPasswordViewProps {
   onBackToVerify: () => void;
@@ -10,7 +10,7 @@ interface ResetPasswordViewProps {
 }
 
 /**
- * Step 3 of password recovery: sets and confirms the replacement password.
+ * Sets and confirms the replacement password after forgot-password email verification.
  */
 export function ResetPasswordView({
   onBackToVerify,
@@ -36,12 +36,9 @@ export function ResetPasswordView({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-      <AuthStepHeader
-        step={3}
+      <AuthFormHeader
         title="New Password"
-        subtitle="Your email is verified. Choose and confirm your new password."
-        backLabel="Back"
-        onBack={onBackToVerify}
+        subtitle="Set and confirm your replacement password"
       />
 
       <FormField
@@ -73,9 +70,20 @@ export function ResetPasswordView({
 
       <div className="flex justify-center pt-1">
         <ActionButton type="submit" variant="glow" size="md" className="px-9 py-3 uppercase">
-          Update Password
+          Reset Password
         </ActionButton>
       </div>
+
+      <p className="font-body font-medium text-label-sm text-on-surface-variant text-center pt-1">
+        Need another code?{' '}
+        <button
+          type="button"
+          onClick={onBackToVerify}
+          className="font-bold text-on-surface hover:text-primary transition-colors duration-state-change"
+        >
+          Back to Verify
+        </button>
+      </p>
     </form>
   );
 }

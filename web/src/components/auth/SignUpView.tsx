@@ -1,7 +1,8 @@
-// [auth] Centered frosted-pill registration view matching overlapping glassmorphism style
+// [auth] Shared frosted-glass Sign Up view matching unified card geometry
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField } from '../ui';
+import { AuthFormHeader } from './AuthFormHeader';
 import { isValidEmail } from './authTypes';
 
 interface SignUpViewProps {
@@ -12,7 +13,7 @@ interface SignUpViewProps {
 }
 
 /**
- * Clean glassmorphism Sign Up form matching the overlapping rounded-pill login design.
+ * Clean glassmorphism Sign Up form matching the centered pill login card.
  */
 export function SignUpView({
   email,
@@ -49,19 +50,12 @@ export function SignUpView({
 
   return (
     <form className="flex flex-col gap-3.5" onSubmit={handleSubmit} noValidate>
-      <div className="flex flex-col items-center text-center gap-1 pb-1">
-        <h3 className="font-headline font-black text-headline-lg text-on-surface tracking-[-0.025em]">
-          Sign Up
-        </h3>
-        <p className="font-body font-medium text-label-sm text-on-surface-variant">
-          Create your PatterSync account
-        </p>
-      </div>
+      <AuthFormHeader title="Sign Up" subtitle="Create your PatterSync account" />
 
       <FormField
         label="Full Name"
         hideLabel
-        icon="badge"
+        icon="person"
         iconSide="right"
         value={fullName}
         onChange={(next) => {
@@ -116,7 +110,7 @@ export function SignUpView({
 
       <div className="flex justify-center pt-1">
         <ActionButton type="submit" variant="glow" size="md" className="px-10 py-3 uppercase">
-          Create Account
+          Sign Up
         </ActionButton>
       </div>
 

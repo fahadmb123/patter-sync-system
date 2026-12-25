@@ -47,11 +47,11 @@ export function AuthPage({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-[100dvh] w-full overflow-x-clip flex flex-col bg-section-bloom">
+      <div className="relative min-h-[100dvh] w-full overflow-x-clip flex flex-col auth-page-backdrop">
         <AmbientBackdrop />
 
-        {/* Minimal Top Header matching reference image top-left brand lockup */}
-        <header className="relative z-20 w-full max-w-[1280px] mx-auto px-4 sm:px-8 pt-5 pb-2 flex items-center justify-between gap-3">
+        {/* Top Bar with PatterSync brand mark matching reference layout */}
+        <header className="relative z-20 w-full max-w-[1280px] mx-auto px-5 sm:px-8 pt-6 pb-2 flex items-center justify-between gap-3">
           <a
             href="/"
             onClick={(e) => {
@@ -90,20 +90,20 @@ export function AuthPage({
             transition={{ type: 'spring', stiffness: 280, damping: 28 }}
             className="w-full max-w-[860px] grid grid-cols-1 md:grid-cols-12 items-stretch"
           >
-            {/* Recessed Gradient Welcome Panel */}
-            <div className="auth-bloom-panel md:col-span-6 md:row-start-1 md:my-7 rounded-[28px] pt-8 pb-12 px-6 md:py-12 md:pl-10 md:pr-16 flex flex-col justify-center items-center md:items-start text-center md:text-left gap-3 text-on-primary">
-              <h1 className="font-headline font-black text-3xl sm:text-[36px] sm:leading-[42px] tracking-[-0.025em] text-on-primary drop-shadow-sm text-balance">
+            {/* Recessed Shorter Fluent Bloom Gradient Welcome Card */}
+            <div className="auth-bloom-panel md:col-span-6 md:row-start-1 md:my-9 rounded-[28px] pt-8 pb-12 px-6 md:py-14 md:pl-8 md:pr-24 flex flex-col justify-center items-center text-center gap-3 text-on-primary">
+              <h1 className="font-headline font-black text-3xl sm:text-[34px] sm:leading-[40px] tracking-[-0.025em] text-on-primary drop-shadow-sm text-balance">
                 {copy.welcomeTitle}
               </h1>
-              <p className="font-body font-medium text-body-md text-on-primary/90 text-pretty max-w-xs">
+              <p className="font-body font-medium text-body-md text-on-primary/90 text-pretty max-w-[260px]">
                 {copy.welcomeSubtitle}
               </p>
             </div>
 
-            {/* Elevated Overlapping Frosted-Glass Form Card */}
+            {/* Elevated Taller Overlapping Frosted-Glass Auth Card */}
             <section
               aria-label="Account authentication form"
-              className="auth-glass-card md:col-span-7 md:col-start-6 md:row-start-1 -mt-6 md:mt-0 relative z-10 rounded-[28px] p-6 sm:p-9 lg:px-11 lg:py-10 flex flex-col justify-center"
+              className="auth-glass-card md:col-span-7 md:col-start-6 md:row-start-1 -mt-6 md:mt-0 md:min-h-[450px] relative z-10 rounded-[28px] p-6 sm:p-9 lg:px-12 lg:py-10 flex flex-col justify-center"
             >
               {signedInEmail && view === 'signin' && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm">

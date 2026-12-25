@@ -73,7 +73,7 @@ export const OtpCodeInput = memo(function OtpCodeInput({
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
           aria-label={`Verification digit ${index + 1}`}
-          className="w-full h-12 sm:h-14 px-0 rounded-xl glass-tier-3 font-mono font-bold text-lg sm:text-headline-md text-center text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none transition-colors duration-state-change"
+          className="w-full h-12 sm:h-14 px-0 rounded-2xl auth-pill-input font-mono font-bold text-lg sm:text-headline-md text-center text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none transition-colors duration-state-change"
         />
       ))}
     </div>

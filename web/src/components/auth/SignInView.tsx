@@ -1,7 +1,8 @@
-// [auth] Centered frosted-pill login view matching overlapping glassmorphism style
+// [auth] Shared frosted-glass Login view matching unified card geometry
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField, MaterialIcon } from '../ui';
+import { AuthFormHeader } from './AuthFormHeader';
 import { isValidEmail } from './authTypes';
 
 interface SignInViewProps {
@@ -44,19 +45,12 @@ export function SignInView({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-      <div className="flex flex-col items-center text-center gap-1 pb-1">
-        <h3 className="font-headline font-black text-headline-lg text-on-surface tracking-[-0.025em]">
-          Login
-        </h3>
-        <p className="font-body font-medium text-label-sm text-on-surface-variant">
-          Sign in to your account
-        </p>
-      </div>
+      <AuthFormHeader title="Login" subtitle="Sign in to your account" />
 
       {notice && (
         <div
           role="status"
-          className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm"
+          className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm"
         >
           <MaterialIcon name="check_circle" className="text-[16px] shrink-0" />
           <span>{notice}</span>
@@ -98,7 +92,7 @@ export function SignInView({
             type="checkbox"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
-            className="w-4 h-4 rounded border-outline text-primary focus:ring-primary/30 bg-surface/80"
+            className="w-4 h-4 rounded border-outline text-primary focus:ring-primary/30 bg-surface/85"
           />
           <span className="font-body font-semibold text-label-sm text-on-surface-variant">
             Remember me
