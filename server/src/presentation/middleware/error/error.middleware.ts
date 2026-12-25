@@ -2,7 +2,9 @@ import type { NextFunction, Request, Response } from 'express';
 import { ApplicationError } from '../../../application/errors/application.error';
 import { DomainError } from '../../../domain/errors/domain.error';
 import { appLogger } from '../../../infrastructure/logging/winston.logger';
+import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
 import { HTTP_STATUS } from '../../../shared/constants/http-status';
+import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/auth.error-messages';
 import { sendErrorResponse } from '../../responses/api-response';
 
 export function errorMiddleware(
@@ -41,7 +43,7 @@ export function errorMiddleware(
   sendErrorResponse(res, {
     statusCode: HTTP_STATUS.INTERNAL_SERVER_ERROR,
     success: false,
-    code: 'INTERNAL_SERVER_ERROR',
-    message: 'An unexpected server error occurred.',
+    code: AUTH_ERROR_CODES.INTERNAL_SERVER_ERROR,
+    message: AUTH_ERROR_MESSAGES.UNEXPECTED_SERVER_ERROR,
   });
 }

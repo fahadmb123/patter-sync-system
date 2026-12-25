@@ -7,4 +7,29 @@ export const AUTH_ERROR_MESSAGES = {
   INVALID_EMAIL: 'A valid email address is required.',
   WEAK_PASSWORD: 'Password must be at least 6 characters long.',
   DATABASE_UNAVAILABLE: 'Unable to complete authentication request due to a storage error.',
+  SIGN_IN_NOT_IMPLEMENTED: 'Sign-in flow has not been implemented in this milestone.',
+  FORGOT_PASSWORD_NOT_IMPLEMENTED:
+    'Forgot-password flow has not been implemented in this milestone.',
+  VERIFY_EMAIL_NOT_IMPLEMENTED:
+    'Email verification flow has not been implemented in this milestone.',
+  RESET_PASSWORD_NOT_IMPLEMENTED:
+    'Reset-password flow has not been implemented in this milestone.',
+  FEATURE_NOT_IMPLEMENTED:
+    'Requested feature has not been implemented in this milestone.',
+  UNEXPECTED_SERVER_ERROR: 'An unexpected server error occurred.',
+} as const;
+
+export const AUTH_FIELDS = {
+  EMAIL: 'email',
+  PASSWORD: 'password',
+} as const;
+
+export const AUTH_VALIDATION_RULES = {
+  MIN_PASSWORD_LENGTH: 6,
+} as const;
+
+export const AUTH_LOG_MESSAGES = {
+  SIGN_UP_REQUESTED: 'Auth sign-up requested',
+  SIGN_UP_DUPLICATE_EMAIL: 'Auth sign-up rejected: duplicate email',
+  SIGN_UP_COMPLETED: 'Auth sign-up completed',
 } as const;

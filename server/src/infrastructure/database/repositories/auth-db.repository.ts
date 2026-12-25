@@ -4,7 +4,10 @@ import type { ILogger } from '../../../application/interfaces/services/logger.in
 import { UserEntity } from '../../../domain/entities/user/user.entity';
 import type { IAuthRepository } from '../../../domain/repositories/data-repository-interfaces/auth.repository.interface';
 import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
-import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/auth.error-messages';
+import {
+  AUTH_ERROR_MESSAGES,
+  AUTH_FIELDS,
+} from '../../../shared/constants/messages/error/auth.error-messages';
 import { UserPrismaMapper } from '../mappers/user.prisma-mapper';
 
 function isPrismaUniqueViolation(error: unknown): boolean {
@@ -67,7 +70,7 @@ export class AuthDbRepository implements IAuthRepository {
         ApplicationError.conflict(
           AUTH_ERROR_MESSAGES.EMAIL_ALREADY_EXISTS,
           AUTH_ERROR_CODES.EMAIL_ALREADY_EXISTS,
-          { field: 'email' },
+          { field: AUTH_FIELDS.EMAIL },
         );
       }
 

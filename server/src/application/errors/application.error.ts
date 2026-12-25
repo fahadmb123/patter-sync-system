@@ -17,7 +17,7 @@ export class ApplicationError extends Error {
   constructor(
     message: string,
     statusCode: HttpStatusCode = HTTP_STATUS.BAD_REQUEST,
-    code = 'APPLICATION_ERROR',
+    code: string = AUTH_ERROR_CODES.APPLICATION_ERROR,
     details?: Record<string, unknown>,
   ) {
     super(message);
@@ -32,7 +32,7 @@ export class ApplicationError extends Error {
     throw new ApplicationError(
       options.message,
       options.statusCode ?? HTTP_STATUS.BAD_REQUEST,
-      options.code ?? 'APPLICATION_ERROR',
+      options.code ?? AUTH_ERROR_CODES.APPLICATION_ERROR,
       options.details,
     );
   }
@@ -65,7 +65,7 @@ export class ApplicationError extends Error {
 
   public static forbidden(
     message: string,
-    code = 'FORBIDDEN',
+    code: string = AUTH_ERROR_CODES.FORBIDDEN,
     details?: Record<string, unknown>,
   ): never {
     return ApplicationError.raise({
@@ -103,13 +103,14 @@ export class ApplicationError extends Error {
   }
 
   public static notImplemented(
-    feature: string,
+    message: string = AUTH_ERROR_MESSAGES.FEATURE_NOT_IMPLEMENTED,
+    code: string = AUTH_ERROR_CODES.NOT_IMPLEMENTED,
     details?: Record<string, unknown>,
   ): never {
     return ApplicationError.raise({
-      message: `${feature} has not been implemented in this milestone.`,
+      message,
       statusCode: HTTP_STATUS.NOT_IMPLEMENTED,
-      code: 'NOT_IMPLEMENTED',
+      code,
       details,
     });
   }
