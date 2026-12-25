@@ -1,4 +1,4 @@
-// [config] Vite dev proxy (with clear offline 503 error) and vendor chunk configuration
+// [config] Vite dev proxy (logs target errors in terminal, returns clean 503 JSON to UI) and vendor chunking
 
 import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -8,16 +8,17 @@ function createBackendProxy(): ProxyOptions {
     target: 'http://localhost:5000',
     changeOrigin: true,
     configure: (proxy) => {
-      proxy.on('error', (_err, _req, res) => {
+      proxy.on('error', (err, _req, res) => {
+        console.error('[vite-proxy] Backend unreachable at http://localhost:5000:', err.message);
+
         if (res && 'writeHead' in res && !res.headersSent) {
           res.writeHead(503, { 'Content-Type': 'application/json' });
           res.end(
             JSON.stringify({
               statusCode: 503,
               success: false,
-              code: 'SERVER_UNAVAILABLE',
-              message:
-                'Backend server is not running on port 5000. Run "npm run dev" in server/ or use Run All in VS Code.',
+              code: 'SERVICE_UNAVAILABLE',
+              message: 'Our service is temporarily unavailable. Please try again shortly.',
             }),
           );
         }

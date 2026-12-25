@@ -54,7 +54,7 @@ export async function apiPost<TData>(
     });
   } catch {
     throw new ApiRequestError(
-      'Unable to reach the PatterSync server. Make sure the server is running.',
+      'Unable to connect right now. Please check your connection and try again.',
       0,
       'NETWORK_ERROR',
     );
@@ -70,9 +70,9 @@ export async function apiPost<TData>(
   if (!response.ok || !payload || payload.success !== true) {
     const errPayload = (payload ?? {}) as ApiErrorEnvelope;
     const fallbackMessage =
-      !payload && response.status >= 500
-        ? 'Backend server is unavailable on port 5000. Start it with "npm run dev" in server/.'
-        : `Request failed with status ${response.status}.`;
+      response.status >= 500
+        ? 'Our service is temporarily unavailable. Please try again shortly.'
+        : 'Unable to process your request. Please check your details and try again.';
 
     throw new ApiRequestError(
       errPayload.message || fallbackMessage,
