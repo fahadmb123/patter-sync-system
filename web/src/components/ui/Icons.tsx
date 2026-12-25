@@ -1,3 +1,5 @@
+// [ui] Reusable inline SVG icons and Material Symbols wrapper
+
 interface IconProps {
   className?: string;
 }

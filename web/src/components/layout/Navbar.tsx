@@ -1,8 +1,10 @@
+// [layout] Scroll-reactive navbar morphing from flush header to floating glass pill
+
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useState } from 'react';
-import { NAV_LINKS, SITE_LINKS } from '../../data/site';
-import { useNavbarScroll } from '../../hooks/useNavbarScroll';
-import { BrandMarkIcon, GitHubIcon, MaterialIcon } from '../ui/Icons';
+import { NAV_LINKS, SITE_LINKS } from '../../data';
+import { useNavbarScroll } from '../../hooks';
+import { BrandMarkIcon, GitHubIcon, MaterialIcon } from '../ui';
 
 const NAVBAR_SPRING = {
   type: 'spring' as const,
@@ -10,6 +12,39 @@ const NAVBAR_SPRING = {
   damping: 32,
   mass: 0.7,
 };
+
+interface NavLinksProps {
+  variant: 'desktop' | 'mobile';
+  onItemClick?: () => void;
+}
+
+/** Shared navigation link list rendered in both desktop header and mobile drawer. */
+function NavLinkList({ variant, onItemClick }: NavLinksProps) {
+  const linkClass =
+    variant === 'desktop'
+      ? 'font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap'
+      : 'px-4 py-2.5 rounded-xl font-body font-bold text-label-lg text-on-surface hover:bg-surface/60 transition-colors duration-state-change';
+
+  return (
+    <>
+      {NAV_LINKS.map((link) => (
+        <a key={link.href} href={link.href} onClick={onItemClick} className={linkClass}>
+          {link.label}
+        </a>
+      ))}
+      <a
+        href={SITE_LINKS.github}
+        target="_blank"
+        rel="noreferrer"
+        onClick={onItemClick}
+        className={`inline-flex items-center gap-gutter-xs ${linkClass}`}
+      >
+        {variant === 'desktop' && <GitHubIcon />}
+        <span>GitHub</span>
+      </a>
+    </>
+  );
+}
 
 /**
  * Scroll-reactive top navigation bar that morphs from a flush header into a floating pill.
@@ -84,25 +119,7 @@ export function Navbar() {
                 aria-label="Site sections"
                 className="hidden md:flex items-center gap-gutter-md lg:gap-gutter-lg xl:gap-gutter-xl"
               >
-                {NAV_LINKS.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className="font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-
-                <a
-                  href={SITE_LINKS.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-gutter-xs font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
-                >
-                  <GitHubIcon />
-                  <span>GitHub</span>
-                </a>
+                <NavLinkList variant="desktop" />
               </nav>
 
               <motion.a
@@ -150,25 +167,7 @@ export function Navbar() {
               style={{ width: mobileMenuWidth }}
               className="pointer-events-auto md:hidden glass-tier-2 rounded-2xl p-3 flex flex-col gap-1"
             >
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="px-4 py-2.5 rounded-xl font-body font-bold text-label-lg text-on-surface hover:bg-surface/60 transition-colors duration-state-change"
-                >
-                  {link.label}
-                </a>
-              ))}
-              <a
-                href={SITE_LINKS.github}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => setMenuOpen(false)}
-                className="px-4 py-2.5 rounded-xl font-body font-bold text-label-lg text-on-surface hover:bg-surface/60 transition-colors duration-state-change"
-              >
-                GitHub
-              </a>
+              <NavLinkList variant="mobile" onItemClick={() => setMenuOpen(false)} />
             </motion.nav>
           )}
         </AnimatePresence>

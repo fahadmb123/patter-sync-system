@@ -1,3 +1,5 @@
+// [ui] Reusable feature checklist with check_circle icons
+
 import { MaterialIcon } from './Icons';
 
 interface CheckListProps {

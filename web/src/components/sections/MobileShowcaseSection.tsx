@@ -1,8 +1,9 @@
+// [sections] Android mic showcase section using shared SplitSection layout
+
 import { useEffect, useState } from 'react';
-import { MOBILE_STREAM_PHRASES } from '../../data/samples';
-import { GlassCard } from '../ui/GlassCard';
-import { MaterialIcon } from '../ui/Icons';
-import { SectionHeader } from '../ui/SectionHeader';
+import { MOBILE_STREAM_PHRASES } from '../../data';
+import { SplitSection } from '../layout';
+import { GlassCard, MaterialIcon, SectionHeader, StatusPill } from '../ui';
 
 const ANDROID_HIGHLIGHTS = [
   {
@@ -31,13 +32,12 @@ export function MobileShowcaseSection() {
   }, [recording]);
 
   return (
-    <section
+    <SplitSection
       id="android-app"
-      aria-labelledby="android-heading"
-      className="w-full bg-section-bloom py-16 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 2xl:px-16 border-y border-surface/60"
-    >
-      <div className="w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl 2xl:gap-16 items-center">
-        <div className="lg:col-span-7 flex flex-col gap-gutter-lg text-left">
+      ariaLabelledBy="android-heading"
+      surface="bloom"
+      primary={
+        <div className="flex flex-col gap-gutter-lg text-left">
           <SectionHeader
             id="android-heading"
             align="left"
@@ -64,8 +64,9 @@ export function MobileShowcaseSection() {
             ))}
           </div>
         </div>
-
-        <div className="lg:col-span-5 flex justify-center lg:justify-end">
+      }
+      secondary={
+        <div className="flex justify-center lg:justify-end">
           <GlassCard
             variant="tier-2"
             className="w-full max-w-[340px] xl:max-w-[380px] rounded-[32px] sm:rounded-[36px] p-5 sm:p-gutter-lg flex flex-col gap-gutter-lg shadow-2xl"
@@ -74,12 +75,7 @@ export function MobileShowcaseSection() {
               <span className="font-headline font-extrabold text-label-lg text-on-surface">
                 PatterSync Mobile
               </span>
-              <GlassCard variant="tier-3" className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full">
-                <span className="w-2 h-2 rounded-full bg-emerald emerald-glow" aria-hidden="true" />
-                <span className="font-body font-bold text-label-sm text-on-surface">
-                  Windows Linked
-                </span>
-              </GlassCard>
+              <StatusPill label="Windows Linked" tone="emerald" />
             </div>
 
             <div className="py-gutter-md flex flex-col items-center gap-gutter-md">
@@ -122,7 +118,7 @@ export function MobileShowcaseSection() {
             </GlassCard>
           </GlassCard>
         </div>
-      </div>
-    </section>
+      }
+    />
   );
 }

@@ -1,6 +1,8 @@
-import { LATEST_ARTIFACTS } from '../../data/releases';
-import { SITE_LINKS } from '../../data/site';
-import { ActionButton } from '../ui/ActionButton';
+// [sections] Full-width sapphire CTA banner using shared Section layout
+
+import { LATEST_ARTIFACTS, SITE_LINKS } from '../../data';
+import { Section } from '../layout';
+import { ActionButton } from '../ui';
 
 interface CtaBannerSectionProps {
   onDownload: (artifact: string) => void;
@@ -11,7 +13,7 @@ interface CtaBannerSectionProps {
  */
 export function CtaBannerSection({ onDownload }: CtaBannerSectionProps) {
   return (
-    <section className="w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 pt-gutter-md">
+    <Section spacing="compact">
       <div className="rounded-2xl bg-banner-sapphire p-6 sm:p-card-pad md:p-section text-center flex flex-col items-center gap-gutter-lg text-on-primary">
         <span className="inline-flex items-center gap-gutter-xs px-3.5 py-1 rounded-full bg-surface/15 border border-surface/25 font-body font-bold text-label-sm text-on-primary">
           Privacy-First &bull; Open Source
@@ -47,6 +49,6 @@ export function CtaBannerSection({ onDownload }: CtaBannerSectionProps) {
           </ActionButton>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

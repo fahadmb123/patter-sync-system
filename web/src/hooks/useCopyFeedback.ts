@@ -1,38 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+// [hooks] Clipboard copy hook with timed confirmation state
+
+import { useCallback } from 'react';
+import { useTransientState } from './useTransientState';
 
 /**
- * Manages clipboard copying with timed transient confirmation state and cleanup.
+ * Copies text to the clipboard and exposes the active confirmation key.
  */
 export function useCopyFeedback<T extends string = string>(timeoutMs = 1500) {
-  const [copiedKey, setCopiedKey] = useState<T | null>(null);
-  const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
+  const { value: copiedKey, trigger } = useTransientState<T>(timeoutMs);
 
   const copy = useCallback(
-    async (value: string, key: T) => {
+    async (text: string, key: T) => {
       try {
-        await navigator.clipboard?.writeText(value);
+        await navigator.clipboard?.writeText(text);
       } catch {
-        // Ignore clipboard permissions errors in restricted preview contexts
+        // Ignore clipboard errors in restricted browser previews
       }
-
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-
-      setCopiedKey(key);
-      timerRef.current = window.setTimeout(() => {
-        setCopiedKey(null);
-      }, timeoutMs);
+      trigger(key);
     },
-    [timeoutMs],
+    [trigger],
   );
 
   return { copiedKey, copy };

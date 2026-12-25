@@ -1,19 +1,16 @@
-import { WORKFLOW_STEPS } from '../../data/workflow';
-import { GlassCard } from '../ui/GlassCard';
-import { MaterialIcon } from '../ui/Icons';
-import { SectionHeader } from '../ui/SectionHeader';
+// [sections] Three-step cross-device workflow section using shared Section layout
+
+import { WORKFLOW_STEPS } from '../../data';
+import { Section } from '../layout';
+import { GlassCard, MaterialIcon, SectionHeader } from '../ui';
 
 /**
  * Three-step overview explaining pairing, Malayalam speech capture, and desktop pasting.
  */
 export function WorkflowSection() {
   return (
-    <section
-      id="workflow"
-      aria-labelledby="workflow-heading"
-      className="w-full py-16 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 2xl:px-16"
-    >
-      <div className="w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto flex flex-col gap-gutter-xl">
+    <Section id="workflow" ariaLabelledBy="workflow-heading">
+      <div className="flex flex-col gap-gutter-xl">
         <SectionHeader
           id="workflow-heading"
           align="center"
@@ -51,6 +48,6 @@ export function WorkflowSection() {
           ))}
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

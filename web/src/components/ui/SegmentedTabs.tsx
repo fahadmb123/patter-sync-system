@@ -1,3 +1,5 @@
+// [ui] Reusable accessible segmented tab and pill group switcher
+
 export interface TabOption<T extends string> {
   id: T;
   label: string;

@@ -1,3 +1,5 @@
+// [ui] Reusable section header with glass pill badge, headline, and subtitle
+
 import { MaterialIcon } from './Icons';
 
 interface SectionHeaderProps {

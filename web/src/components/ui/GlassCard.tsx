@@ -1,3 +1,5 @@
+// [ui] Reusable liquid-glass surface container across Fluent Bloom tiers
+
 import type { AriaAttributes, ReactNode } from 'react';
 
 export type GlassVariant = 'tier-1' | 'tier-2' | 'tier-3' | 'windows' | 'android';

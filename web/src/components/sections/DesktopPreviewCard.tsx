@@ -1,12 +1,23 @@
+// [sections] Interactive desktop workspace preview showcasing Live, History, and ML-TT Karthika
+
 import { useState } from 'react';
-import { MALAYALAM_SAMPLES } from '../../data/samples';
-import { useCopyFeedback } from '../../hooks/useCopyFeedback';
-import { ActionButton } from '../ui/ActionButton';
-import { GlassCard } from '../ui/GlassCard';
-import { BrandMarkIcon, MaterialIcon } from '../ui/Icons';
+import { MALAYALAM_SAMPLES } from '../../data';
+import { useCopyFeedback } from '../../hooks';
+import {
+  ActionButton,
+  BrandLogo,
+  GlassCard,
+  MaterialIcon,
+  StatusPill,
+} from '../ui';
+
+const PREVIEW_NAV_TABS = [
+  { id: 'live', label: 'Live', icon: 'mic', sampleIdx: 0 },
+  { id: 'history', label: 'History', icon: 'schedule', sampleIdx: 1 },
+] as const;
 
 /**
- * Interactive liquid-glass desktop workspace preview showcasing Live, History, and ML-TT Karthika copy.
+ * Interactive liquid-glass desktop preview card for the hero band.
  */
 export function DesktopPreviewCard() {
   const [sampleIndex, setSampleIndex] = useState(0);
@@ -27,41 +38,27 @@ export function DesktopPreviewCard() {
         className="w-full md:w-52 shrink-0 rounded-lg p-3.5 sm:p-gutter-md flex flex-col justify-between gap-gutter-md sm:gap-gutter-lg"
       >
         <div className="flex flex-col gap-gutter-md sm:gap-gutter-lg">
-          <div className="inline-flex items-center gap-gutter-sm">
-            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full btn-sapphire bg-primary text-on-primary">
-              <BrandMarkIcon className="w-3.5 h-3.5" />
-            </span>
-            <span className="font-headline font-extrabold text-label-lg text-on-surface">
-              PatterSync
-            </span>
-          </div>
+          <BrandLogo size="sm" />
 
           <div className="flex md:flex-col gap-gutter-xs overflow-x-auto pb-0.5 md:pb-0">
-            <button
-              type="button"
-              onClick={() => setSampleIndex(0)}
-              className={`flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT whitespace-nowrap shrink-0 transition-colors duration-state-change ${
-                sampleIndex === 0
-                  ? 'bg-surface/[0.72] text-primary border border-surface/85'
-                  : 'text-on-surface-variant hover:bg-surface/40'
-              }`}
-            >
-              <MaterialIcon name="mic" className="text-[16px]" />
-              <span className="font-body font-bold text-label-sm">Live</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSampleIndex(1)}
-              className={`flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT whitespace-nowrap shrink-0 transition-colors duration-state-change ${
-                sampleIndex === 1
-                  ? 'bg-surface/[0.72] text-primary border border-surface/85'
-                  : 'text-on-surface-variant hover:bg-surface/40'
-              }`}
-            >
-              <MaterialIcon name="schedule" className="text-[16px]" />
-              <span className="font-body font-bold text-label-sm">History</span>
-            </button>
+            {PREVIEW_NAV_TABS.map((tab) => {
+              const active = sampleIndex === tab.sampleIdx;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSampleIndex(tab.sampleIdx)}
+                  className={`flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT whitespace-nowrap shrink-0 transition-colors duration-state-change ${
+                    active
+                      ? 'bg-surface/[0.72] text-primary border border-surface/85'
+                      : 'text-on-surface-variant hover:bg-surface/40'
+                  }`}
+                >
+                  <MaterialIcon name={tab.icon} className="text-[16px]" />
+                  <span className="font-body font-bold text-label-sm">{tab.label}</span>
+                </button>
+              );
+            })}
 
             <button
               type="button"
@@ -74,10 +71,7 @@ export function DesktopPreviewCard() {
           </div>
         </div>
 
-        <GlassCard variant="tier-3" className="rounded-DEFAULT px-2.5 py-2 flex items-center gap-gutter-xs">
-          <span className="w-2 h-2 rounded-full bg-emerald emerald-glow shrink-0" aria-hidden="true" />
-          <span className="font-body font-bold text-label-sm text-on-surface">Phone Live</span>
-        </GlassCard>
+        <StatusPill label="Phone Live" tone="emerald" className="rounded-DEFAULT" />
       </GlassCard>
 
       <GlassCard
@@ -88,10 +82,7 @@ export function DesktopPreviewCard() {
           <span className="font-headline font-extrabold text-title-md text-on-surface">
             {sample.title}
           </span>
-          <GlassCard variant="tier-3" className="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true" />
-            <span className="font-body font-bold text-label-sm text-on-surface">Listening</span>
-          </GlassCard>
+          <StatusPill label="Listening" tone="primary" pulse compact />
         </div>
 
         <div className="py-gutter-sm flex flex-col gap-gutter-sm">

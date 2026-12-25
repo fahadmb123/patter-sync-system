@@ -1,3 +1,5 @@
+// [layout] Persistent ambient Fluent Bloom gradient orbs and film-grain overlay
+
 export function AmbientBackdrop() {
   return (
     <>

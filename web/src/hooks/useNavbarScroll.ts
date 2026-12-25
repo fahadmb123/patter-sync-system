@@ -1,3 +1,5 @@
+// [hooks] Scroll hysteresis and responsive viewport width hook for Navbar
+
 import { useEffect, useState } from 'react';
 
 export interface NavbarGeometry {

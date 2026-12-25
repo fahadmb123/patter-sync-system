@@ -1,11 +1,65 @@
-import { RELEASE_HISTORY_ROWS } from '../../data/releases';
-import { SITE_LINKS } from '../../data/site';
-import { ActionButton } from '../ui/ActionButton';
-import { GlassCard } from '../ui/GlassCard';
-import { MaterialIcon } from '../ui/Icons';
+// [sections] Release table displaying latest downloadable build and archived versions
+
+import { RELEASE_HISTORY_ROWS, SITE_LINKS, type ReleaseHistoryRow } from '../../data';
+import { ActionButton, GlassCard, MaterialIcon } from '../ui';
 
 interface ReleaseTableProps {
   onDownload: (artifact: string) => void;
+}
+
+const TABLE_COLUMNS = [
+  'Version',
+  'Release Name',
+  'Date',
+  'Windows Desktop',
+  'Android App',
+  'Highlights',
+] as const;
+
+function LatestBadge({ compact = false }: { compact?: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm ${
+        compact ? 'px-2 py-0.5' : 'px-2.5 py-0.5'
+      }`}
+    >
+      {!compact && <span className="w-1.5 h-1.5 rounded-full bg-emerald" />}
+      Latest
+    </span>
+  );
+}
+
+function ReleaseDownloadActions({
+  row,
+  onDownload,
+}: {
+  row: ReleaseHistoryRow;
+  onDownload: (artifact: string) => void;
+}) {
+  if (!row.isLatest || !row.windowsArtifact || !row.androidArtifact) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-1">
+      <ActionButton
+        variant="primary"
+        size="sm"
+        icon={<MaterialIcon name="download" className="text-[15px]" />}
+        onClick={() => onDownload(row.windowsArtifact!)}
+      >
+        {row.windowsLabel}
+      </ActionButton>
+      <ActionButton
+        variant="glass"
+        size="sm"
+        icon={<MaterialIcon name="android" className="text-[15px]" />}
+        onClick={() => onDownload(row.androidArtifact!)}
+      >
+        {row.androidLabel}
+      </ActionButton>
+    </div>
+  );
 }
 
 /**
@@ -39,24 +93,14 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-outline/45 bg-surface/35 text-left">
-              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
-                Version
-              </th>
-              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
-                Release Name
-              </th>
-              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
-                Date
-              </th>
-              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
-                Windows Desktop
-              </th>
-              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
-                Android App
-              </th>
-              <th className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider">
-                Highlights
-              </th>
+              {TABLE_COLUMNS.map((heading) => (
+                <th
+                  key={heading}
+                  className="py-3.5 px-gutter-lg font-headline font-bold text-label-sm text-on-surface uppercase tracking-wider"
+                >
+                  {heading}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-outline/40">
@@ -70,12 +114,7 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
                     <span className="font-mono font-bold text-title-md text-on-surface">
                       {row.version}
                     </span>
-                    {row.isLatest && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald" />
-                        Latest
-                      </span>
-                    )}
+                    {row.isLatest && <LatestBadge />}
                   </div>
                 </td>
 
@@ -154,11 +193,7 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
                 <span className="font-headline font-extrabold text-label-lg text-on-surface">
                   &bull; {row.releaseName}
                 </span>
-                {row.isLatest && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm">
-                    Latest
-                  </span>
-                )}
+                {row.isLatest && <LatestBadge compact />}
               </div>
               <span className="font-body font-semibold text-label-sm text-on-surface-variant tabular-nums">
                 {row.releaseDate}
@@ -169,25 +204,8 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
               {row.summary}
             </p>
 
-            {row.isLatest && row.windowsArtifact && row.androidArtifact ? (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <ActionButton
-                  variant="primary"
-                  size="sm"
-                  icon={<MaterialIcon name="download" className="text-[15px]" />}
-                  onClick={() => onDownload(row.windowsArtifact!)}
-                >
-                  {row.windowsLabel}
-                </ActionButton>
-                <ActionButton
-                  variant="glass"
-                  size="sm"
-                  icon={<MaterialIcon name="android" className="text-[15px]" />}
-                  onClick={() => onDownload(row.androidArtifact!)}
-                >
-                  {row.androidLabel}
-                </ActionButton>
-              </div>
+            {row.isLatest ? (
+              <ReleaseDownloadActions row={row} onDownload={onDownload} />
             ) : (
               <p className="font-body font-medium text-label-sm text-on-surface-variant">
                 {row.channel} &bull; {row.windowsLabel} &bull; {row.androidLabel}

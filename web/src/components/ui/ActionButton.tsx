@@ -1,3 +1,5 @@
+// [ui] Reusable primary sapphire and frosted glass CTA button/link
+
 import type { ReactNode } from 'react';
 
 export type ActionVariant = 'primary' | 'glass' | 'surface' | 'banner-outline';
