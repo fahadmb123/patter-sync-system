@@ -1,0 +1,90 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Desktop (5173)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/desktop/node_modules/vite/bin/vite.js",
+      "args": ["--port", "5173", "--strictPort"],
+      "cwd": "${workspaceFolder}/desktop",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "serverReadyAction": {
+        "pattern": "Local:\\s+(http://localhost:[0-9]+/?)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      },
+      "presentation": {
+        "hidden": false,
+        "group": "2_apps",
+        "order": 1
+      }
+    },
+    {
+      "name": "Mobile (5174)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/mobile/node_modules/vite/bin/vite.js",
+      "args": ["--port", "5174", "--strictPort"],
+      "cwd": "${workspaceFolder}/mobile",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "serverReadyAction": {
+        "pattern": "Local:\\s+(http://localhost:[0-9]+/?)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      },
+      "presentation": {
+        "hidden": false,
+        "group": "2_apps",
+        "order": 2
+      }
+    },
+    {
+      "name": "Web (5175)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/web/node_modules/vite/bin/vite.js",
+      "args": ["--port", "5175", "--strictPort"],
+      "cwd": "${workspaceFolder}/web",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "serverReadyAction": {
+        "pattern": "Local:\\s+(http://localhost:[0-9]+/?)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      },
+      "presentation": {
+        "hidden": false,
+        "group": "2_apps",
+        "order": 3
+      }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Run All (Desktop + Mobile + Web)",
+      "configurations": [
+        "Desktop (5173)",
+        "Mobile (5174)",
+        "Web (5175)"
+      ],
+      "stopAll": true,
+      "presentation": {
+        "hidden": false,
+        "group": "1_all",
+        "order": 1
+      }
+    }
+  ]
+}
