@@ -1,7 +1,18 @@
+import { useState } from 'react';
+
+const NAV_LINKS = [
+  { href: '#android-app', label: 'Android Mic' },
+  { href: '#desktop-app', label: 'Desktop & Karthika' },
+  { href: '#workflow', label: 'How It Works' },
+  { href: '#releases', label: 'Releases' },
+];
+
 export function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
-    <header className="sticky top-4 z-30 w-full max-w-6xl mx-auto mt-gutter-md px-gutter-md">
-      <div className="w-full rounded-full glass-tier-2 px-gutter-lg py-2.5 flex items-center justify-between gap-gutter-md">
+    <header className="sticky top-3 sm:top-4 z-30 w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto mt-3 sm:mt-gutter-md px-4 sm:px-6 lg:px-10 2xl:px-16">
+      <div className="w-full rounded-full glass-tier-2 px-4 sm:px-gutter-lg py-2 sm:py-2.5 flex items-center justify-between gap-gutter-sm sm:gap-gutter-md">
         <a href="#top" className="inline-flex items-center gap-gutter-sm text-on-surface shrink-0">
           <span className="inline-flex items-center justify-center w-8 h-8 rounded-full btn-sapphire bg-primary text-on-primary">
             <svg
@@ -22,36 +33,22 @@ export function Navbar() {
           </span>
         </a>
 
-        <nav aria-label="Site sections" className="hidden md:flex items-center gap-gutter-lg">
-          <a
-            href="#android-app"
-            className="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
-          >
-            Android Mic
-          </a>
-          <a
-            href="#desktop-app"
-            className="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
-          >
-            Desktop &amp; Karthika
-          </a>
-          <a
-            href="#workflow"
-            className="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
-          >
-            How It Works
-          </a>
-          <a
-            href="#releases"
-            className="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
-          >
-            Releases
-          </a>
+        <nav aria-label="Site sections" className="hidden md:flex items-center gap-gutter-lg xl:gap-gutter-xl">
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change whitespace-nowrap"
+            >
+              {link.label}
+            </a>
+          ))}
+
           <a
             href="https://github.com/fahadmb123/patter-sync-system"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
+            className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change whitespace-nowrap"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path
@@ -64,13 +61,54 @@ export function Navbar() {
           </a>
         </nav>
 
-        <a
-          href="#download"
-          className="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change shrink-0"
-        >
-          <span>Download</span>
-        </a>
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href="#download"
+            className="inline-flex items-center gap-gutter-xs px-3.5 sm:px-gutter-md py-1.5 sm:py-2 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-sm sm:text-label-lg transition-colors duration-state-change"
+          >
+            <span>Download</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-full glass-tier-3 text-on-surface"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              {menuOpen ? 'close' : 'menu'}
+            </span>
+          </button>
+        </div>
       </div>
+
+      {menuOpen && (
+        <nav
+          aria-label="Mobile sections"
+          className="md:hidden mt-2 rounded-2xl glass-tier-2 p-3 flex flex-col gap-1"
+        >
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={() => setMenuOpen(false)}
+              className="px-4 py-2.5 rounded-xl font-body text-label-lg text-on-surface hover:bg-surface/60 transition-colors duration-state-change"
+            >
+              {link.label}
+            </a>
+          ))}
+          <a
+            href="https://github.com/fahadmb123/patter-sync-system"
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setMenuOpen(false)}
+            className="px-4 py-2.5 rounded-xl font-body text-label-lg text-on-surface hover:bg-surface/60 transition-colors duration-state-change"
+          >
+            GitHub
+          </a>
+        </nav>
+      )}
     </header>
   );
 }

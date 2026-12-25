@@ -116,15 +116,15 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
     <section
       id="releases"
       aria-labelledby="releases-heading"
-      className="relative w-full pt-20 pb-24 px-gutter-lg overflow-hidden"
+      className="relative w-full pt-16 sm:pt-20 pb-20 sm:pb-24 px-4 sm:px-6 lg:px-10 2xl:px-16 overflow-hidden"
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-grid-pattern mask-grid-bottom"
       />
 
-      <div className="relative z-10 w-full max-w-6xl mx-auto flex flex-col gap-gutter-xl">
-        <div className="flex flex-col items-center text-center gap-gutter-md max-w-3xl mx-auto">
+      <div className="relative z-10 w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto flex flex-col gap-gutter-xl">
+        <div className="flex flex-col items-center text-center gap-gutter-md max-w-4xl mx-auto">
           <span className="inline-flex items-center gap-gutter-sm px-4 py-1.5 rounded-full glass-tier-3">
             <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
               deployed_code
@@ -136,13 +136,13 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
 
           <h2
             id="releases-heading"
-            className="font-headline text-display-lg-mobile md:text-display-lg text-on-surface tracking-tight text-balance"
+            className="font-headline text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-tight text-balance"
           >
             Download Every{' '}
             <span className="text-gradient-brand">PatterSync Release.</span>
           </h2>
 
-          <p className="font-body text-body-lg text-on-surface-variant text-pretty">
+          <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">
             Choose a release version below to inspect platform compatibility, release notes, and direct downloads for Windows and Android.
           </p>
 
@@ -150,14 +150,14 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
           <div
             role="tablist"
             aria-label="Release version selector"
-            className="inline-flex items-center p-1.5 rounded-full glass-tier-2 gap-1 mt-gutter-xs"
+            className="inline-flex items-center p-1 sm:p-1.5 rounded-full glass-tier-2 gap-1 mt-gutter-xs"
           >
             <button
               role="tab"
               type="button"
               aria-selected={selectedVersion === '1.0.0'}
               onClick={() => setSelectedVersion('1.0.0')}
-              className={`px-gutter-lg py-2 rounded-full font-body text-label-lg transition-colors duration-state-change ${
+              className={`px-4 sm:px-gutter-lg py-2 rounded-full font-body text-label-sm sm:text-label-lg transition-colors duration-state-change ${
                 selectedVersion === '1.0.0'
                   ? 'btn-sapphire bg-primary text-on-primary'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -170,7 +170,7 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
               type="button"
               aria-selected={selectedVersion === '0.9.0-beta'}
               onClick={() => setSelectedVersion('0.9.0-beta')}
-              className={`px-gutter-lg py-2 rounded-full font-body text-label-lg transition-colors duration-state-change ${
+              className={`px-4 sm:px-gutter-lg py-2 rounded-full font-body text-label-sm sm:text-label-lg transition-colors duration-state-change ${
                 selectedVersion === '0.9.0-beta'
                   ? 'btn-sapphire bg-primary text-on-primary'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -182,18 +182,18 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
         </div>
 
         {/* Two Large Gradient Square Release Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl text-left">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg xl:gap-gutter-xl text-left">
           {cards.map(({ key, data, icon, cardClass }) => (
             <article
               key={key}
-              className={`rounded-[32px] ${cardClass} p-card-pad min-h-[440px] flex flex-col justify-between gap-gutter-lg`}
+              className={`rounded-2xl sm:rounded-[32px] ${cardClass} p-5 sm:p-8 lg:p-card-pad lg:min-h-[420px] flex flex-col justify-between gap-gutter-lg`}
             >
               <div className="flex flex-col gap-gutter-lg">
                 {/* Header */}
-                <div className="flex items-start justify-between gap-gutter-md">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-gutter-sm sm:gap-gutter-md">
                   <div className="inline-flex items-center gap-gutter-md">
-                    <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl btn-sapphire bg-primary text-on-primary shrink-0">
-                      <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                    <span className="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl btn-sapphire bg-primary text-on-primary shrink-0">
+                      <span className="material-symbols-outlined text-[22px] sm:text-[24px]" aria-hidden="true">
                         {icon}
                       </span>
                     </span>
@@ -207,7 +207,7 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-tier-3 font-body text-label-sm text-on-surface shrink-0">
+                  <span className="inline-flex items-center self-start gap-1.5 px-3.5 py-1.5 rounded-full glass-tier-3 font-body text-label-sm text-on-surface shrink-0">
                     <span
                       className={`w-2 h-2 rounded-full ${
                         selectedVersion === '1.0.0' ? 'bg-emerald emerald-glow' : 'bg-primary'
@@ -219,7 +219,7 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
                 </div>
 
                 {/* Clean Key Details */}
-                <div className="rounded-2xl glass-tier-3 p-gutter-md grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <div className="rounded-2xl glass-tier-3 p-gutter-md grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm sm:gap-gutter-md">
                   <div className="flex flex-col gap-0.5">
                     <span className="font-body text-label-sm text-on-surface-variant">
                       Compatibility
@@ -263,11 +263,11 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
               </div>
 
               {/* Action Row */}
-              <div className="pt-gutter-md border-t border-surface/80 flex flex-wrap items-center justify-between gap-gutter-md">
+              <div className="pt-gutter-md border-t border-surface/80 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm sm:gap-gutter-md">
                 <button
                   type="button"
                   onClick={() => onDownload(data.artifact)}
-                  className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     download
@@ -279,7 +279,7 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
                   href="https://github.com/fahadmb123/patter-sync-system/releases"
                   target="_blank"
                   rel="noreferrer"
-                  className="font-body text-label-lg text-primary hover:underline"
+                  className="text-center font-body text-label-lg text-primary hover:underline"
                 >
                   GitHub Releases &rarr;
                 </a>

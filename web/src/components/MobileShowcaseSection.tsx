@@ -22,9 +22,9 @@ export function MobileShowcaseSection() {
     <section
       id="android-app"
       aria-labelledby="android-heading"
-      className="w-full bg-section-bloom py-24 px-gutter-lg border-y border-surface/60"
+      className="w-full bg-section-bloom py-16 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 2xl:px-16 border-y border-surface/60"
     >
-      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+      <div className="w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl 2xl:gap-16 items-center">
         <div className="lg:col-span-7 flex flex-col gap-gutter-lg text-left">
           <span className="inline-flex items-center self-start gap-gutter-sm px-3.5 py-1.5 rounded-full glass-tier-3">
             <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
@@ -37,13 +37,13 @@ export function MobileShowcaseSection() {
 
           <h2
             id="android-heading"
-            className="font-headline text-display-lg-mobile md:text-display-lg text-on-surface tracking-tight text-balance"
+            className="font-headline text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-tight text-balance"
           >
             Your Phone Becomes a{' '}
             <span className="text-gradient-brand">Wireless Malayalam Mic.</span>
           </h2>
 
-          <p className="font-body text-body-lg text-on-surface-variant max-w-xl text-pretty">
+          <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant max-w-2xl text-pretty">
             Skip bulky desktop headsets and messy phone-to-PC file transfers. Open PatterSync on Android, tap once to speak Malayalam, and watch every sentence stream directly to your Windows screen.
           </p>
 
@@ -68,8 +68,8 @@ export function MobileShowcaseSection() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 flex justify-center">
-          <div className="w-full max-w-[340px] rounded-[36px] glass-tier-2 p-gutter-lg flex flex-col gap-gutter-lg shadow-2xl">
+        <div className="lg:col-span-5 flex justify-center lg:justify-end">
+          <div className="w-full max-w-[340px] xl:max-w-[380px] rounded-[32px] sm:rounded-[36px] glass-tier-2 p-5 sm:p-gutter-lg flex flex-col gap-gutter-lg shadow-2xl">
             <div className="flex items-center justify-between gap-gutter-sm">
               <span className="font-headline text-label-lg text-on-surface">
                 PatterSync Mobile

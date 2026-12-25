@@ -34,10 +34,10 @@ export function DesktopPreviewCard() {
   return (
     <section
       aria-label="PatterSync Desktop Preview"
-      className="w-full max-w-4xl mt-gutter-md rounded-xl glass-tier-2 p-gutter-md flex flex-col md:flex-row gap-gutter-md text-left"
+      className="w-full max-w-5xl 2xl:max-w-6xl mt-gutter-sm sm:mt-gutter-md rounded-xl glass-tier-2 p-3 sm:p-gutter-md flex flex-col md:flex-row gap-gutter-md text-left"
     >
-      <div className="w-full md:w-48 shrink-0 rounded-lg glass-tier-1 p-gutter-md flex flex-col justify-between gap-gutter-lg">
-        <div className="flex flex-col gap-gutter-lg">
+      <div className="w-full md:w-52 shrink-0 rounded-lg glass-tier-1 p-3.5 sm:p-gutter-md flex flex-col justify-between gap-gutter-md sm:gap-gutter-lg">
+        <div className="flex flex-col gap-gutter-md sm:gap-gutter-lg">
           <div className="inline-flex items-center gap-gutter-sm">
             <span className="inline-flex items-center justify-center w-6 h-6 rounded-full btn-sapphire bg-primary text-on-primary">
               <svg
@@ -58,11 +58,11 @@ export function DesktopPreviewCard() {
             </span>
           </div>
 
-          <div className="flex md:flex-col gap-gutter-xs overflow-x-auto">
+          <div className="flex md:flex-col gap-gutter-xs overflow-x-auto pb-0.5 md:pb-0">
             <button
               type="button"
               onClick={() => setSampleIndex(0)}
-              className={`flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT transition-colors duration-state-change ${
+              className={`flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT whitespace-nowrap shrink-0 transition-colors duration-state-change ${
                 sampleIndex === 0
                   ? 'bg-surface/[0.72] text-primary border border-surface/85'
                   : 'text-on-surface-variant hover:bg-surface/40'
@@ -76,7 +76,7 @@ export function DesktopPreviewCard() {
             <button
               type="button"
               onClick={() => setSampleIndex(1)}
-              className={`flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT transition-colors duration-state-change ${
+              className={`flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT whitespace-nowrap shrink-0 transition-colors duration-state-change ${
                 sampleIndex === 1
                   ? 'bg-surface/[0.72] text-primary border border-surface/85'
                   : 'text-on-surface-variant hover:bg-surface/40'
@@ -90,7 +90,7 @@ export function DesktopPreviewCard() {
             <button
               type="button"
               onClick={() => setShowKarthika((prev) => !prev)}
-              className="flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT text-on-surface-variant hover:bg-surface/40 transition-colors duration-state-change"
+              className="flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT whitespace-nowrap shrink-0 text-on-surface-variant hover:bg-surface/40 transition-colors duration-state-change"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 tune
@@ -109,7 +109,7 @@ export function DesktopPreviewCard() {
         </div>
       </div>
 
-      <div className="flex-1 rounded-lg glass-tier-2 p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+      <div className="flex-1 rounded-lg glass-tier-2 p-4 sm:p-6 lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-md">
           <span className="font-headline text-title-md text-on-surface">
             {sample.label}
@@ -121,7 +121,7 @@ export function DesktopPreviewCard() {
         </div>
 
         <div className="py-gutter-sm flex flex-col gap-gutter-sm">
-          <p className="font-malayalam text-malayalam-hero leading-[1.75] py-1 text-on-surface text-pretty">
+          <p className="font-malayalam text-2xl sm:text-3xl lg:text-malayalam-hero leading-[1.75] py-1 text-on-surface text-pretty">
             {sample.unicode}
           </p>
 
@@ -136,7 +136,7 @@ export function DesktopPreviewCard() {
           <button
             type="button"
             onClick={() => handleCopy('unicode')}
-            className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 rounded-full glass-tier-3 text-on-surface transition-colors duration-state-change"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-2.5 rounded-full glass-tier-3 text-on-surface transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               content_copy
@@ -148,7 +148,7 @@ export function DesktopPreviewCard() {
           <button
             type="button"
             onClick={() => handleCopy('karthika')}
-            className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 rounded-full btn-sapphire bg-primary text-on-primary transition-colors duration-state-change"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-2.5 rounded-full btn-sapphire bg-primary text-on-primary transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               content_copy

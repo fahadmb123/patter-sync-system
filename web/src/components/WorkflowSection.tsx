@@ -27,10 +27,10 @@ export function WorkflowSection() {
     <section
       id="workflow"
       aria-labelledby="workflow-heading"
-      className="w-full py-24 px-gutter-lg"
+      className="w-full py-16 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 2xl:px-16"
     >
-      <div className="w-full max-w-6xl mx-auto flex flex-col gap-gutter-xl">
-        <div className="flex flex-col items-center text-center gap-gutter-md max-w-3xl mx-auto">
+      <div className="w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto flex flex-col gap-gutter-xl">
+        <div className="flex flex-col items-center text-center gap-gutter-md max-w-4xl mx-auto">
           <span className="inline-flex items-center gap-gutter-sm px-3.5 py-1.5 rounded-full glass-tier-3">
             <span className="font-body text-label-sm text-on-surface">
               03 &bull; How PatterSync Works
@@ -39,22 +39,22 @@ export function WorkflowSection() {
 
           <h2
             id="workflow-heading"
-            className="font-headline text-display-lg-mobile md:text-display-lg text-on-surface tracking-tight text-balance"
+            className="font-headline text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-tight text-balance"
           >
             Three Steps from{' '}
             <span className="text-gradient-brand">Voice to Ready Document.</span>
           </h2>
 
-          <p className="font-body text-body-lg text-on-surface-variant text-pretty">
+          <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">
             A calm, zero-clutter pipeline engineered to move your words from Android to Windows without cloud bloat.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg text-left">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg text-left">
           {STEPS.map((step) => (
             <article
               key={step.number}
-              className="rounded-2xl glass-tier-2 p-gutter-xl flex flex-col justify-between gap-gutter-lg"
+              className="rounded-2xl glass-tier-2 p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg"
             >
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span className="inline-flex items-center justify-center w-11 h-11 rounded-full btn-sapphire bg-primary text-on-primary">

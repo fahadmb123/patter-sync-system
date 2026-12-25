@@ -40,13 +40,13 @@ export function DesktopKarthikaSection() {
     <section
       id="desktop-app"
       aria-labelledby="desktop-heading"
-      className="w-full bg-section-iris py-24 px-gutter-lg"
+      className="w-full bg-section-iris py-16 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 2xl:px-16"
     >
-      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+      <div className="w-full max-w-[1440px] 2xl:max-w-[1640px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl 2xl:gap-16 items-center">
         <div className="lg:col-span-6 order-2 lg:order-1">
-          <div className="rounded-2xl glass-tier-2 p-gutter-xl flex flex-col gap-gutter-lg text-left">
+          <div className="rounded-2xl glass-tier-2 p-5 sm:p-8 lg:p-gutter-xl flex flex-col gap-gutter-lg text-left">
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div className="inline-flex items-center gap-1.5">
+              <div className="inline-flex flex-wrap items-center gap-1.5">
                 {CONVERSION_EXAMPLES.map((example, index) => (
                   <button
                     key={example.title}
@@ -93,12 +93,12 @@ export function DesktopKarthikaSection() {
               </div>
             </div>
 
-            <div className="rounded-xl glass-tier-3 p-gutter-lg flex flex-col gap-gutter-md">
+            <div className="rounded-xl glass-tier-3 p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
               <div className="flex flex-col gap-1">
                 <span className="font-body text-label-sm text-on-surface-variant">
                   Malayalam Unicode
                 </span>
-                <p className="font-malayalam text-malayalam-card leading-[1.75] py-0.5 text-on-surface">
+                <p className="font-malayalam text-lg sm:text-malayalam-card leading-[1.75] py-0.5 text-on-surface">
                   {item.unicode}
                 </p>
               </div>
@@ -113,14 +113,14 @@ export function DesktopKarthikaSection() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-gutter-md">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
               <span className="font-body text-label-sm text-on-surface-variant">
                 Stored locally on your Windows PC
               </span>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-2.5 rounded-full btn-sapphire bg-primary text-on-primary font-body text-label-lg transition-colors duration-state-change"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   content_copy
@@ -149,13 +149,13 @@ export function DesktopKarthikaSection() {
 
           <h2
             id="desktop-heading"
-            className="font-headline text-display-lg-mobile md:text-display-lg text-on-surface tracking-tight text-balance"
+            className="font-headline text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-tight text-balance"
           >
             Built for{' '}
             <span className="text-gradient-brand">Unicode &amp; Word 2007 Typists.</span>
           </h2>
 
-          <p className="font-body text-body-lg text-on-surface-variant text-pretty">
+          <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">
             Government offices, DTP studios, and legal typists across Kerala still rely on legacy ML-TT Karthika documents. PatterSync converts spoken Malayalam into both standard Unicode and legacy ML-TT Karthika simultaneously—ready to paste with a single click.
           </p>
 
