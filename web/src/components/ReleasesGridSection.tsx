@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ReleaseCharts, type ReleaseVersion } from './ReleaseCharts';
+import { ReleaseTable, type ReleaseVersion } from './ReleaseTable';
 
 interface ReleasesGridSectionProps {
   onDownload: (artifact: string) => void;
@@ -319,10 +319,11 @@ export function ReleasesGridSection({ onDownload }: ReleasesGridSectionProps) {
           ))}
         </div>
 
-        {/* 3-Version Industry Release Charts */}
-        <ReleaseCharts
+        {/* 3-Version Release Table */}
+        <ReleaseTable
           selectedVersion={selectedVersion}
           onSelectVersion={setSelectedVersion}
+          onDownload={onDownload}
         />
       </div>
     </section>
