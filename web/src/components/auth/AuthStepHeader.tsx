@@ -11,7 +11,7 @@ interface AuthStepHeaderProps {
 }
 
 /**
- * Displays back navigation, recovery progress step badge, heading, and instruction copy.
+ * Centered recovery-step header paired with top back navigation and step badge.
  */
 export function AuthStepHeader({
   step,
@@ -22,7 +22,7 @@ export function AuthStepHeader({
 }: AuthStepHeaderProps) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
         <button
           type="button"
           onClick={onBack}
@@ -32,16 +32,16 @@ export function AuthStepHeader({
           <span>{backLabel}</span>
         </button>
 
-        <span className="px-2.5 py-1 rounded-full glass-tier-3 font-mono text-mono-sm text-primary">
+        <span className="px-2.5 py-1 rounded-full auth-pill-input font-mono text-mono-sm text-primary">
           Step {step} of 3
         </span>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <h3 className="font-headline font-black text-headline-md text-on-surface tracking-[-0.02em]">
+      <div className="flex flex-col items-center text-center gap-1 pt-1">
+        <h3 className="font-headline font-black text-headline-lg text-on-surface tracking-[-0.025em]">
           {title}
         </h3>
-        <p className="font-body font-medium text-body-md text-on-surface-variant text-pretty">
+        <p className="font-body font-medium text-body-md text-on-surface-variant text-pretty max-w-sm">
           {subtitle}
         </p>
       </div>

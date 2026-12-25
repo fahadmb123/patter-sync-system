@@ -1,4 +1,4 @@
-// [auth] Sign-in form view reusing FormField and ActionButton
+// [auth] Centered frosted-pill login view matching overlapping glassmorphism style
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField, MaterialIcon } from '../ui';
@@ -14,7 +14,7 @@ interface SignInViewProps {
 }
 
 /**
- * Credential login view with forgot-password navigation and inline validation.
+ * Clean glassmorphism Login form with Remember me checkbox and Forgot password trigger.
  */
 export function SignInView({
   email,
@@ -25,6 +25,7 @@ export function SignInView({
   onSuccess,
 }: SignInViewProps) {
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(e: FormEvent) {
@@ -43,6 +44,15 @@ export function SignInView({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <div className="flex flex-col items-center text-center gap-1 pb-1">
+        <h3 className="font-headline font-black text-headline-lg text-on-surface tracking-[-0.025em]">
+          Login
+        </h3>
+        <p className="font-body font-medium text-label-sm text-on-surface-variant">
+          Sign in to your account
+        </p>
+      </div>
+
       {notice && (
         <div
           role="status"
@@ -54,53 +64,70 @@ export function SignInView({
       )}
 
       <FormField
-        label="Email"
+        label="Username / Email"
+        hideLabel
         type="email"
-        icon="mail"
+        icon="person"
+        iconSide="right"
         value={email}
         onChange={(next) => {
           onEmailChange(next);
           if (error) setError(null);
         }}
-        placeholder="you@example.com"
+        placeholder="Username / Email"
         autoComplete="email"
       />
 
       <FormField
         label="Password"
+        hideLabel
         type="password"
-        icon="lock"
         value={password}
         onChange={(next) => {
           setPassword(next);
           if (error) setError(null);
         }}
-        placeholder="••••••••"
+        placeholder="Password"
         autoComplete="current-password"
-        labelAction={
-          <button
-            type="button"
-            onClick={onForgotPassword}
-            className="font-body font-bold text-label-sm text-primary hover:text-primary-hover transition-colors duration-state-change"
-          >
-            Forgot password?
-          </button>
-        }
         error={error}
       />
 
-      <ActionButton type="submit" variant="primary" size="lg" className="w-full mt-1">
-        Sign In
-      </ActionButton>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5">
+        <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className="w-4 h-4 rounded border-outline text-primary focus:ring-primary/30 bg-surface/80"
+          />
+          <span className="font-body font-semibold text-label-sm text-on-surface-variant">
+            Remember me
+          </span>
+        </label>
+
+        <button
+          type="button"
+          onClick={onForgotPassword}
+          className="font-body font-semibold text-label-sm text-on-surface hover:text-primary transition-colors duration-state-change"
+        >
+          Forgot password?
+        </button>
+      </div>
+
+      <div className="flex justify-center pt-1">
+        <ActionButton type="submit" variant="glow" size="md" className="px-10 py-3 uppercase">
+          Sign In
+        </ActionButton>
+      </div>
 
       <p className="font-body font-medium text-label-sm text-on-surface-variant text-center pt-1">
-        New to PatterSync?{' '}
+        Don&apos;t have an account?{' '}
         <button
           type="button"
           onClick={onSwitchToSignUp}
-          className="font-bold text-primary hover:underline"
+          className="font-bold text-on-surface hover:text-primary transition-colors duration-state-change"
         >
-          Create an account
+          Sign Up
         </button>
       </p>
     </form>

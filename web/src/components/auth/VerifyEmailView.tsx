@@ -1,7 +1,7 @@
 // [auth] Forgot-password email OTP verification step with resend cooldown
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { ActionButton, GlassCard, MaterialIcon, OtpCodeInput } from '../ui';
+import { ActionButton, MaterialIcon, OtpCodeInput } from '../ui';
 import { AuthStepHeader } from './AuthStepHeader';
 import { maskEmail } from './authTypes';
 
@@ -61,20 +61,17 @@ export function VerifyEmailView({
   }
 
   return (
-    <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
       <AuthStepHeader
         step={2}
         title="Verify Your Email"
-        subtitle={`Enter the 6-digit code sent to ${maskEmail(email)} to reset your password.`}
+        subtitle={`Enter the 6-digit code sent to ${maskEmail(email)}`}
         backLabel="Change email"
         onBack={onChangeEmail}
       />
 
-      <GlassCard
-        variant="tier-3"
-        className="rounded-xl px-4 py-3 flex items-center gap-3"
-      >
-        <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-container text-primary shrink-0">
+      <div className="auth-pill-input rounded-2xl px-4 py-2.5 flex items-center gap-3">
+        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-container text-primary shrink-0">
           <MaterialIcon name="mark_email_read" className="text-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
@@ -82,39 +79,41 @@ export function VerifyEmailView({
             {email || 'you@example.com'}
           </p>
           <p className="font-body font-medium text-label-sm text-on-surface-variant">
-            {resentNote ? 'A new verification code was sent.' : 'Verification code valid for 10 min'}
+            {resentNote ? 'New verification code sent' : 'Code valid for 10 minutes'}
           </p>
         </div>
-      </GlassCard>
+      </div>
 
       <div className="flex flex-col gap-2">
         <OtpCodeInput digits={digits} onChange={handleDigitsChange} />
         {error && (
-          <p role="alert" className="font-body font-semibold text-label-sm text-error">
+          <p role="alert" className="font-body font-semibold text-label-sm text-error text-center">
             {error}
           </p>
         )}
       </div>
 
-      <ActionButton
-        type="submit"
-        variant="primary"
-        size="lg"
-        disabled={!isCodeComplete}
-        className="w-full"
-      >
-        Verify Email
-      </ActionButton>
+      <div className="flex justify-center pt-1">
+        <ActionButton
+          type="submit"
+          variant="glow"
+          size="md"
+          disabled={!isCodeComplete}
+          className="px-10 py-3 uppercase"
+        >
+          Verify Email
+        </ActionButton>
+      </div>
 
-      <div className="flex items-center justify-between gap-2 pt-1 font-body text-label-sm">
+      <div className="flex items-center justify-center gap-2 font-body text-label-sm">
         <span className="text-on-surface-variant font-medium">Didn&apos;t receive the code?</span>
         <button
           type="button"
           onClick={handleResend}
           disabled={cooldown > 0}
-          className="font-bold text-primary hover:underline disabled:text-on-surface-variant/60 disabled:no-underline tabular-nums"
+          className="font-bold text-on-surface hover:text-primary disabled:text-on-surface-variant/60 tabular-nums transition-colors duration-state-change"
         >
-          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend'}
         </button>
       </div>
     </form>

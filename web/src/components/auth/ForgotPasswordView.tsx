@@ -38,28 +38,32 @@ export function ForgotPasswordView({
       <AuthStepHeader
         step={1}
         title="Forgot Password"
-        subtitle="Enter your registered email address to receive a 6-digit verification code."
-        backLabel="Back to Sign In"
+        subtitle="Enter your registered email to receive a 6-digit verification code."
+        backLabel="Back to Login"
         onBack={onBackToSignIn}
       />
 
       <FormField
         label="Account Email"
+        hideLabel
         type="email"
         icon="mail"
+        iconSide="right"
         value={email}
         onChange={(next) => {
           onEmailChange(next);
           if (error) setError(null);
         }}
-        placeholder="you@example.com"
+        placeholder="Registered Email Address"
         autoComplete="email"
         error={error}
       />
 
-      <ActionButton type="submit" variant="primary" size="lg" className="w-full">
-        Send Verification Code
-      </ActionButton>
+      <div className="flex justify-center pt-1">
+        <ActionButton type="submit" variant="glow" size="md" className="px-8 py-3 uppercase">
+          Send Verification Code
+        </ActionButton>
+      </div>
     </form>
   );
 }

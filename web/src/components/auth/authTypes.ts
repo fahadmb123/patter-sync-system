@@ -1,7 +1,5 @@
 // [auth] Shared auth modal view types, validation helpers, and contextual copy
 
-import type { TabOption } from '../ui';
-
 export type AuthView =
   | 'signin'
   | 'signup'
@@ -9,46 +7,34 @@ export type AuthView =
   | 'verify-email'
   | 'reset-password';
 
-export type PrimaryAuthTab = 'signin' | 'signup';
-
-export const AUTH_TABS: TabOption<PrimaryAuthTab>[] = [
-  { id: 'signin', label: 'Sign In' },
-  { id: 'signup', label: 'Create Account' },
-];
-
 export const AUTH_VIEW_COPY: Record<
   AuthView,
-  { badge: string; title: string; subtitle: string }
+  { welcomeTitle: string; welcomeSubtitle: string }
 > = {
   signin: {
-    badge: 'PatterSync Account',
-    title: 'Welcome back.',
-    subtitle:
-      'Sign in to manage paired Android-to-Windows devices and sync preferences.',
+    welcomeTitle: 'Welcome Back!',
+    welcomeSubtitle:
+      'To keep connected with PatterSync, please login with your personal account.',
   },
   signup: {
-    badge: 'Get Started Free',
-    title: 'Voice to Script.',
-    subtitle:
-      'Create your PatterSync account for seamless Malayalam Unicode and Karthika workflows.',
+    welcomeTitle: 'Hello, Friend!',
+    welcomeSubtitle:
+      'Create your PatterSync account to sync Malayalam speech across Android and Windows.',
   },
   'forgot-password': {
-    badge: 'Account Recovery',
-    title: 'Recover access.',
-    subtitle:
-      'Request a 6-digit verification code to confirm ownership of your email address.',
+    welcomeTitle: 'Recover Access',
+    welcomeSubtitle:
+      'Verify your email address so we can help you set a fresh password safely.',
   },
   'verify-email': {
-    badge: 'Email Verification',
-    title: 'Verify your inbox.',
-    subtitle:
-      'Enter the 6-digit verification code sent for your password reset request.',
+    welcomeTitle: 'Check Inbox',
+    welcomeSubtitle:
+      'Enter the 6-digit verification code sent to confirm your password recovery request.',
   },
   'reset-password': {
-    badge: 'Set New Password',
-    title: 'Create a new key.',
-    subtitle:
-      'Your email is verified. Choose a strong password to finish recovering your account.',
+    welcomeTitle: 'Almost Done',
+    welcomeSubtitle:
+      'Set a strong new password and return to PatterSync with your paired devices intact.',
   },
 };
 

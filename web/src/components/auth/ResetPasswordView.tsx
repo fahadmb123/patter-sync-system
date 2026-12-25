@@ -38,42 +38,44 @@ export function ResetPasswordView({
     <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
       <AuthStepHeader
         step={3}
-        title="Set New Password"
-        subtitle="Your email is verified. Enter and confirm your new PatterSync password."
-        backLabel="Back to verification"
+        title="New Password"
+        subtitle="Your email is verified. Choose and confirm your new password."
+        backLabel="Back"
         onBack={onBackToVerify}
       />
 
       <FormField
         label="New Password"
+        hideLabel
         type="password"
-        icon="lock_reset"
         value={newPassword}
         onChange={(next) => {
           setNewPassword(next);
           if (error) setError(null);
         }}
-        placeholder="Minimum 6 characters"
+        placeholder="New Password"
         autoComplete="new-password"
       />
 
       <FormField
         label="Confirm New Password"
+        hideLabel
         type="password"
-        icon="verified_user"
         value={confirmPassword}
         onChange={(next) => {
           setConfirmPassword(next);
           if (error) setError(null);
         }}
-        placeholder="Re-enter new password"
+        placeholder="Confirm New Password"
         autoComplete="new-password"
         error={error}
       />
 
-      <ActionButton type="submit" variant="primary" size="lg" className="w-full mt-1">
-        Update Password
-      </ActionButton>
+      <div className="flex justify-center pt-1">
+        <ActionButton type="submit" variant="glow" size="md" className="px-9 py-3 uppercase">
+          Update Password
+        </ActionButton>
+      </div>
     </form>
   );
 }
