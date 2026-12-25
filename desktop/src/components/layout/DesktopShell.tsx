@@ -15,7 +15,7 @@ interface DesktopShellProps {
 }
 
 /**
- * Top-level desktop application frame for Electron and web preview modes.
+ * Top-level desktop application frame for laptop viewports through ultra-wide desktop displays.
  */
 export function DesktopShell({
   activeRoute,
@@ -33,7 +33,7 @@ export function DesktopShell({
         onOpenSettings={() => onNavigate('settings')}
       />
 
-      <div className="relative min-h-screen w-full pt-11 px-gutter-md pb-gutter-md flex gap-gutter-md">
+      <div className="relative min-h-screen w-full pt-11 2xl:pt-12 px-3 sm:px-gutter-md 2xl:px-6 pb-3.5 sm:pb-gutter-md 2xl:pb-6 flex gap-3 sm:gap-gutter-md 2xl:gap-6">
         <Sidebar
           activeRoute={activeRoute}
           pairingPin={pairingPin}

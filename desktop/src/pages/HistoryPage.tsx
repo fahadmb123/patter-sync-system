@@ -61,12 +61,12 @@ export function HistoryPage({
   }, [entries]);
 
   return (
-    <main className="relative z-10 flex-1 min-w-0 flex flex-col pt-gutter-sm pb-gutter-lg px-2 sm:px-gutter-lg">
-      <div className="w-full max-w-5xl mx-auto flex flex-col gap-gutter-lg">
+    <main className="relative z-10 flex-1 min-w-0 flex flex-col pt-1.5 sm:pt-gutter-sm pb-gutter-lg px-1 sm:px-gutter-md 2xl:px-gutter-lg">
+      <div className="w-full max-w-[1160px] 2xl:max-w-[1380px] 3xl:max-w-[1560px] mx-auto flex flex-col gap-5 2xl:gap-6">
         {/* Archive Header */}
         <header className="flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-3">
-            <h1 className="font-headline font-bold text-headline-lg text-on-surface tracking-tight">
+            <h1 className="font-headline font-bold text-2xl xl:text-headline-lg 2xl:text-[36px] 2xl:leading-[42px] text-on-surface tracking-tight">
               History
             </h1>
             <span className="px-3 py-1 rounded-full glass-tier-3 font-mono text-[12px] text-on-surface-variant tabular-nums">
@@ -131,12 +131,15 @@ export function HistoryPage({
           )}
         </div>
 
-        {/* Saved Transcripts */}
-        <section aria-label="Saved transcripts" className="flex flex-col gap-gutter-md">
+        {/* Saved Transcripts: Single stack on laptops, clean 2-column grid on big screens */}
+        <section
+          aria-label="Saved transcripts"
+          className="grid grid-cols-1 2xl:grid-cols-2 gap-gutter-md 2xl:gap-6"
+        >
           {visibleEntries.length === 0 ? (
             <GlassCard
               variant="tier-2"
-              className="rounded-xl p-gutter-xl text-center flex flex-col items-center gap-2"
+              className="2xl:col-span-2 rounded-xl p-gutter-xl text-center flex flex-col items-center gap-2"
             >
               <MaterialIcon name="history_toggle_off" className="text-[32px] text-on-surface-variant" />
               <p className="font-headline text-title-md text-on-surface">

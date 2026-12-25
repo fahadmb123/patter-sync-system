@@ -75,18 +75,18 @@ export function SettingsPage({
   }, [onPinRegenerated]);
 
   return (
-    <main className="relative z-10 flex-1 min-w-0 flex flex-col py-gutter-sm px-2 sm:px-gutter-lg">
-      <div className="w-full max-w-4xl mx-auto flex flex-col gap-gutter-lg">
+    <main className="relative z-10 flex-1 min-w-0 flex flex-col py-1.5 sm:py-gutter-sm px-1 sm:px-gutter-md 2xl:px-gutter-lg">
+      <div className="w-full max-w-4xl xl:max-w-5xl 2xl:max-w-[1260px] 3xl:max-w-[1440px] mx-auto flex flex-col gap-5 2xl:gap-6">
         <header className="flex flex-col gap-1">
-          <h1 className="font-headline font-bold text-headline-lg text-on-surface tracking-tight">
+          <h1 className="font-headline font-bold text-2xl xl:text-headline-lg 2xl:text-[36px] 2xl:leading-[42px] text-on-surface tracking-tight">
             Settings &amp; Pairing
           </h1>
-          <p className="font-body text-body-md text-on-surface-variant">
+          <p className="font-body text-sm sm:text-body-md 2xl:text-base text-on-surface-variant">
             Manage Android device pairing, transcription keys, and clipboard formatting
           </p>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md 2xl:gap-6">
           {/* Android Pairing & Device Link Card */}
           <GlassCard
             as="article"

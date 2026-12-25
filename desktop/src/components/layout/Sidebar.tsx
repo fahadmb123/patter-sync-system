@@ -1,4 +1,4 @@
-// [layout] Responsive desktop navigation sidebar with pairing telemetry and compact rail mode
+// [layout] Responsive desktop navigation sidebar scaling cleanly from snapped rail to big monitors
 
 import { memo, useCallback } from 'react';
 import { useTransientState } from '../../hooks';
@@ -21,7 +21,7 @@ const NAV_ITEMS: readonly { route: AppRoute; label: string; icon: string }[] = [
 ];
 
 /**
- * Sticky frosted-glass sidebar that adapts into a compact icon rail on narrow/snapped windows.
+ * Sticky frosted-glass sidebar adapting seamlessly across snapped windows, laptops, and 27"+ monitors.
  */
 export const Sidebar = memo(function Sidebar({
   activeRoute,
@@ -44,9 +44,9 @@ export const Sidebar = memo(function Sidebar({
       as="aside"
       variant="tier-1"
       aria-label="Sidebar navigation"
-      className="sticky top-11 self-start z-20 w-[72px] lg:w-[244px] shrink-0 rounded-xl p-2.5 lg:p-gutter-md flex flex-col justify-between min-h-[calc(100vh-60px)] transition-[width] duration-state-change"
+      className="sticky top-11 2xl:top-12 self-start z-20 w-[68px] lg:w-[224px] xl:w-[248px] 2xl:w-[272px] 3xl:w-[296px] shrink-0 rounded-xl p-2.5 lg:p-4 2xl:p-5 flex flex-col justify-between min-h-[calc(100vh-58px)] 2xl:min-h-[calc(100vh-72px)] transition-[width] duration-state-change"
     >
-      <div className="flex flex-col gap-gutter-lg">
+      <div className="flex flex-col gap-5 xl:gap-gutter-lg 2xl:gap-8">
         <button
           type="button"
           onClick={() => onNavigate('live')}
@@ -56,7 +56,7 @@ export const Sidebar = memo(function Sidebar({
           <BrandLogo collapsed className="lg:hidden" />
         </button>
 
-        <nav aria-label="Workspace" className="flex flex-col gap-1.5">
+        <nav aria-label="Workspace" className="flex flex-col gap-1.5 2xl:gap-2">
           {NAV_ITEMS.map((item) => {
             const isActive = activeRoute === item.route;
             return (
@@ -66,15 +66,15 @@ export const Sidebar = memo(function Sidebar({
                 onClick={() => onNavigate(item.route)}
                 aria-current={isActive ? 'page' : undefined}
                 title={item.label}
-                className={`flex items-center justify-center lg:justify-between gap-gutter-sm px-2.5 lg:px-gutter-md py-2.5 rounded-md transition-colors duration-state-change text-left ${
+                className={`flex items-center justify-center lg:justify-between gap-gutter-sm px-2.5 lg:px-3.5 xl:px-gutter-md py-2.5 2xl:py-3 rounded-md transition-colors duration-state-change text-left ${
                   isActive
-                    ? 'bg-surface/[0.75] text-primary border border-surface/90 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_14px_rgba(30,58,138,0.07)]'
+                    ? 'bg-surface/[0.78] text-primary border border-surface/90 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_14px_rgba(30,58,138,0.07)]'
                     : 'text-on-surface-variant hover:bg-surface/45 hover:text-on-surface'
                 }`}
               >
                 <span className="inline-flex items-center gap-3 min-w-0">
-                  <MaterialIcon name={item.icon} className="text-[20px] shrink-0" />
-                  <span className="hidden lg:inline font-body text-label-lg truncate">
+                  <MaterialIcon name={item.icon} className="text-[20px] 2xl:text-[22px] shrink-0" />
+                  <span className="hidden lg:inline font-body text-label-lg 2xl:text-[15px] truncate">
                     {item.label}
                   </span>
                 </span>
@@ -92,7 +92,7 @@ export const Sidebar = memo(function Sidebar({
       <div className="flex flex-col gap-3">
         <GlassCard
           variant="tier-3"
-          className="rounded-md p-2 lg:p-3 flex flex-col lg:flex-row items-center justify-between gap-2"
+          className="rounded-md p-2 lg:p-3 2xl:p-3.5 flex flex-col lg:flex-row items-center justify-between gap-2"
         >
           <div className="hidden lg:flex flex-col min-w-0">
             <div className="inline-flex items-center gap-1.5">
@@ -100,11 +100,11 @@ export const Sidebar = memo(function Sidebar({
                 className="w-2 h-2 rounded-full bg-emerald emerald-glow shrink-0"
                 aria-hidden="true"
               />
-              <span className="font-body font-semibold text-label-sm text-on-surface truncate">
+              <span className="font-body font-semibold text-label-sm 2xl:text-[13px] text-on-surface truncate">
                 Phone Live
               </span>
             </div>
-            <span className="font-mono text-[11px] text-on-surface-variant pl-3.5 tabular-nums">
+            <span className="font-mono text-[11px] 2xl:text-xs text-on-surface-variant pl-3.5 tabular-nums">
               PIN {formattedPin}
             </span>
           </div>
@@ -119,11 +119,11 @@ export const Sidebar = memo(function Sidebar({
         </GlassCard>
 
         <div className="flex items-center justify-center lg:justify-start gap-gutter-sm px-1 lg:px-2 py-1">
-          <div className="w-8 h-8 rounded-full glass-tier-3 text-primary inline-flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 2xl:w-9 2xl:h-9 rounded-full glass-tier-3 text-primary inline-flex items-center justify-center shrink-0">
             <span className="font-body font-semibold text-label-sm">F</span>
           </div>
           <div className="hidden lg:flex flex-col min-w-0 leading-tight">
-            <span className="font-body font-semibold text-label-sm text-on-surface truncate">
+            <span className="font-body font-semibold text-label-sm 2xl:text-[13px] text-on-surface truncate">
               Fahad
             </span>
             <span className="font-body text-[11px] text-on-surface-variant truncate">

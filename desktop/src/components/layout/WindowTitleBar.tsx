@@ -1,4 +1,4 @@
-// [layout] Frameless Electron-ready window title bar with drag region and window controls
+// [layout] Frameless Electron-ready window title bar scaling cleanly across laptop and 4K displays
 
 import { memo } from 'react';
 import { windowClose, windowMaximize, windowMinimize } from '../../lib/bridge';
@@ -19,9 +19,9 @@ export const WindowTitleBar = memo(function WindowTitleBar({
   const formattedPin = `${pairingPin.slice(0, 3)} ${pairingPin.slice(3)}`;
 
   return (
-    <header className="app-drag-region fixed top-0 left-0 right-0 z-30 h-11 flex items-center justify-between px-gutter-md pointer-events-auto">
-      <div className="app-no-drag inline-flex items-center gap-2 min-w-0">
-        <span className="font-headline font-semibold text-label-sm text-on-surface-variant tracking-tight hidden sm:inline">
+    <header className="app-drag-region fixed top-0 left-0 right-0 z-30 h-11 2xl:h-12 flex items-center justify-between px-4 2xl:px-6 pointer-events-auto">
+      <div className="app-no-drag inline-flex items-center gap-2.5 min-w-0">
+        <span className="font-headline font-semibold text-label-sm 2xl:text-[13px] text-on-surface-variant tracking-tight hidden sm:inline">
           PatterSync Desktop
         </span>
         {onOpenSettings && (
@@ -29,7 +29,7 @@ export const WindowTitleBar = memo(function WindowTitleBar({
             type="button"
             onClick={onOpenSettings}
             title="View Android pairing settings"
-            className="app-no-drag inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-tier-3 font-mono text-[11px] font-semibold text-on-surface hover:text-primary transition-colors duration-state-change"
+            className="app-no-drag inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-tier-3 font-mono text-[11px] 2xl:text-xs font-semibold text-on-surface hover:text-primary transition-colors duration-state-change"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-emerald emerald-glow shrink-0" aria-hidden="true" />
             <span>PIN {formattedPin}</span>

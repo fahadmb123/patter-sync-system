@@ -34,20 +34,20 @@ export function AuthPage({ onContinue }: AuthPageProps) {
   }
 
   return (
-    <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-12 pb-gutter-xl px-gutter-lg">
+    <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-12 pb-gutter-xl px-4 sm:px-gutter-lg 2xl:px-12">
       <GlassCard
         as="section"
         variant="tier-2"
-        className="w-full max-w-[920px] rounded-2xl grid grid-cols-1 md:grid-cols-2 overflow-hidden"
+        className="w-full max-w-[920px] xl:max-w-[980px] 2xl:max-w-[1140px] 3xl:max-w-[1260px] rounded-2xl 2xl:rounded-[34px] grid grid-cols-1 md:grid-cols-2 overflow-hidden"
       >
-        <div className="relative p-gutter-xl sm:p-card-pad flex flex-col justify-between min-h-[320px] md:min-h-[480px] bg-surface/[0.22] border-b md:border-b-0 md:border-r border-surface/75 overflow-hidden">
+        <div className="relative p-gutter-xl sm:p-card-pad 2xl:p-12 flex flex-col justify-between min-h-[280px] md:min-h-[460px] 2xl:min-h-[540px] 3xl:min-h-[600px] bg-surface/[0.22] border-b md:border-b-0 md:border-r border-surface/75 overflow-hidden">
           <BrandLogo subtitle="Windows Companion" />
 
-          <div className="relative z-10 my-auto py-gutter-lg flex flex-col gap-2">
-            <h1 className="font-headline font-bold text-display-lg text-on-surface text-balance">
+          <div className="relative z-10 my-auto py-gutter-lg flex flex-col gap-2.5 2xl:gap-3">
+            <h1 className="font-headline font-bold text-3xl sm:text-display-lg 2xl:text-[52px] 2xl:leading-[58px] text-on-surface text-balance">
               Voice to Script.
             </h1>
-            <p className="font-body text-body-md text-on-surface-variant max-w-xs">
+            <p className="font-body text-body-md 2xl:text-body-lg text-on-surface-variant max-w-xs 2xl:max-w-sm">
               Stream Malayalam speech from Android directly to your Windows clipboard in Unicode or ML-TT Karthika.
             </p>
           </div>
