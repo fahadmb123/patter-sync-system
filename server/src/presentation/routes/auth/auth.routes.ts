@@ -10,12 +10,6 @@ import { signUpBodySchema } from '../../validators/auth/sign-up.validator';
 export function createAuthRouter(container: DependencyContainer = authContainer): Router {
   const router = Router();
   const signUpController = container.resolve<SignUpController>(DI_TOKENS.SignUpController);
-
-  router.post(
-    AUTH_ROUTES.SIGN_UP,
-    validateBody(signUpBodySchema),
-    signUpController.handle,
-  );
-
+  router.post(AUTH_ROUTES.SIGN_UP, validateBody(signUpBodySchema), signUpController.handle);
   return router;
 }

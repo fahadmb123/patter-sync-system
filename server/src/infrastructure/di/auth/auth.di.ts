@@ -21,38 +21,16 @@ import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
 import { AuthDbRepository } from '../../database/repositories/auth-db.repository';
 import { parentContainer } from '../container';
 
-export function createAuthChildContainer(
-  parent: DependencyContainer = parentContainer,
-): DependencyContainer {
+export function createAuthChildContainer(parent: DependencyContainer = parentContainer): DependencyContainer {
   const authChild = parent.createChildContainer();
 
-  authChild.registerSingleton<IAuthRepository>(
-    DI_TOKENS.AuthRepository,
-    AuthDbRepository,
-  );
-
-  authChild.registerSingleton<IUseCase<ISignUpRequestDTO, ISignUpResponseDTO>>(
-    DI_TOKENS.SignUpUseCase,
-    SignUpUseCase,
-  );
-  authChild.registerSingleton<IUseCase<ISignInRequestDTO, ISignInResponseDTO>>(
-    DI_TOKENS.SignInUseCase,
-    SignInUseCase,
-  );
-  authChild.registerSingleton<
-    IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>
-  >(DI_TOKENS.ForgotPasswordUseCase, ForgotPasswordUseCase);
-  authChild.registerSingleton<
-    IUseCase<IVerifyEmailRequestDTO, IVerifyEmailResponseDTO>
-  >(DI_TOKENS.VerifyEmailUseCase, VerifyEmailUseCase);
-  authChild.registerSingleton<
-    IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO>
-  >(DI_TOKENS.ResetPasswordUseCase, ResetPasswordUseCase);
-
-  authChild.registerSingleton<SignUpController>(
-    DI_TOKENS.SignUpController,
-    SignUpController,
-  );
+  authChild.registerSingleton<IAuthRepository>(DI_TOKENS.AuthRepository, AuthDbRepository);
+  authChild.registerSingleton<IUseCase<ISignUpRequestDTO, ISignUpResponseDTO>>(DI_TOKENS.SignUpUseCase, SignUpUseCase);
+  authChild.registerSingleton<IUseCase<ISignInRequestDTO, ISignInResponseDTO>>(DI_TOKENS.SignInUseCase, SignInUseCase);
+  authChild.registerSingleton<IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>>(DI_TOKENS.ForgotPasswordUseCase, ForgotPasswordUseCase);
+  authChild.registerSingleton<IUseCase<IVerifyEmailRequestDTO, IVerifyEmailResponseDTO>>(DI_TOKENS.VerifyEmailUseCase, VerifyEmailUseCase);
+  authChild.registerSingleton<IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO>>(DI_TOKENS.ResetPasswordUseCase, ResetPasswordUseCase);
+  authChild.registerSingleton<SignUpController>(DI_TOKENS.SignUpController, SignUpController);
 
   return authChild;
 }

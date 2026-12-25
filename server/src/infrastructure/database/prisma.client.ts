@@ -5,10 +5,7 @@ import { resolveLibSqlConfig } from '../../config/env.config';
 
 export function createPrismaClient(logger: ILogger): PrismaClient {
   const target = resolveLibSqlConfig();
-  const adapter = new PrismaLibSql({
-    url: target.url,
-    authToken: target.authToken,
-  });
+  const adapter = new PrismaLibSql({ url: target.url, authToken: target.authToken });
 
   logger.info('Initialized Prisma LibSQL client', {
     mode: target.mode,
@@ -18,6 +15,4 @@ export function createPrismaClient(logger: ILogger): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
-export async function disconnectPrisma(client: PrismaClient): Promise<void> {
-  await client.$disconnect();
-}
+export function disconnectPrisma(client: PrismaClient): Promise<void> { return client.$disconnect(); }

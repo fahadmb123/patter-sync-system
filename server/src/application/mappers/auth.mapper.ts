@@ -19,11 +19,7 @@ export interface UserPersistenceRecord {
 }
 
 export class AuthMapper {
-  public static toDomain(
-    dto: ISignUpRequestDTO,
-    passwordHash: string,
-    id?: string,
-  ): UserEntity;
+  public static toDomain(dto: ISignUpRequestDTO, passwordHash: string, id?: string): UserEntity;
   public static toDomain(record: UserPersistenceRecord): UserEntity;
   public static toDomain(
     input: ISignUpRequestDTO | UserPersistenceRecord,
@@ -31,31 +27,18 @@ export class AuthMapper {
     id: string = randomUUID(),
   ): UserEntity {
     if (passwordHash !== undefined) {
-      const dto = input as ISignUpRequestDTO;
-      return UserEntity.create({
-        id,
-        fullName: dto.fullName,
-        email: dto.email,
-        passwordHash,
-      });
+      const { fullName, email } = input as ISignUpRequestDTO;
+      return UserEntity.create({ id, fullName, email, passwordHash });
     }
 
     const record = input as UserPersistenceRecord;
     return UserEntity.reconstitute({
-      id: record.id,
-      fullName: record.fullName,
-      email: record.email,
-      passwordHash: record.passwordHash,
+      ...record,
       role: record.role === UserRole.ADMIN ? UserRole.ADMIN : UserRole.USER,
-      isEmailVerified: record.isEmailVerified,
-      createdAt: record.createdAt,
-      updatedAt: record.updatedAt,
     });
   }
 
-  public static toPersistence(entity: UserEntity): UserProps {
-    return entity.toObject();
-  }
+  public static toPersistence(entity: UserEntity): UserProps { return entity.toObject(); }
 
   public static toDTO(entity: UserEntity): IAuthUserDTO {
     return {
@@ -73,13 +56,6 @@ export class AuthMapper {
     message: string = AUTH_SUCCESS_MESSAGES.SIGN_UP_SUCCESS,
     statusCode: HttpStatusCode = HTTP_STATUS.CREATED,
   ): ISignUpResponseDTO {
-    return {
-      statusCode,
-      success: true,
-      message,
-      data: {
-        user: AuthMapper.toDTO(entity),
-      },
-    };
+    return { statusCode, success: true, message, data: { user: AuthMapper.toDTO(entity) } };
   }
 }

@@ -16,29 +16,22 @@ import { createHealthRouter } from '../routes/health/health.routes';
 export function createApp(): Express {
   const app = express();
   const allowedOrigins = envConfig.CORS_ORIGIN.split(',').map((origin) => origin.trim());
-  const errorMiddleware = parentContainer.resolve<ErrorMiddleware>(
-    DI_TOKENS.ErrorMiddleware,
-  );
+  const errorMiddleware = parentContainer.resolve<ErrorMiddleware>(DI_TOKENS.ErrorMiddleware);
 
-  app.use(
-    cors({
-      origin: allowedOrigins,
-      credentials: true,
-    }),
-  );
+  app.use(cors({ origin: allowedOrigins, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
 
   app.use(API_ROUTE_PREFIXES.HEALTH, createHealthRouter(parentContainer));
   app.use(API_ROUTE_PREFIXES.AUTH, createAuthRouter(authContainer));
 
-  app.use((req, res) => {
+  app.use((req, res) =>
     sendErrorResponse(res, {
       statusCode: HTTP_STATUS.NOT_FOUND,
       success: false,
       code: AUTH_ERROR_CODES.ROUTE_NOT_FOUND,
       message: `${AUTH_ERROR_MESSAGES.ROUTE_NOT_FOUND} (${req.method} ${req.originalUrl})`,
-    });
-  });
+    }),
+  );
 
   app.use(errorMiddleware.handle);
 

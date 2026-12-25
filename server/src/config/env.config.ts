@@ -13,11 +13,8 @@ const envSchema = z.object({
 });
 
 const parsed = envSchema.safeParse(process.env);
-
 if (!parsed.success) {
-  const details = parsed.error.issues
-    .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
-    .join('; ');
+  const details = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ');
   throw new Error(`Invalid environment configuration: ${details}`);
 }
 
@@ -30,25 +27,15 @@ export interface LibSqlTargetConfig {
 }
 
 export function resolveLibSqlConfig(): LibSqlTargetConfig {
-  if (envConfig.TURSO_DATABASE_URL.length > 0) {
-    if (
-      envConfig.TURSO_DATABASE_URL.startsWith('libsql://') &&
-      envConfig.TURSO_AUTH_TOKEN.length === 0
-    ) {
-      throw new Error(
-        'TURSO_AUTH_TOKEN is required when connecting to a remote libsql:// Turso database.',
-      );
-    }
+  if (!envConfig.TURSO_DATABASE_URL) return { url: envConfig.LOCAL_DATABASE_URL, mode: 'local' };
 
-    return {
-      url: envConfig.TURSO_DATABASE_URL,
-      authToken: envConfig.TURSO_AUTH_TOKEN || undefined,
-      mode: 'turso',
-    };
+  if (envConfig.TURSO_DATABASE_URL.startsWith('libsql://') && !envConfig.TURSO_AUTH_TOKEN) {
+    throw new Error('TURSO_AUTH_TOKEN is required when connecting to a remote libsql:// Turso database.');
   }
 
   return {
-    url: envConfig.LOCAL_DATABASE_URL,
-    mode: 'local',
+    url: envConfig.TURSO_DATABASE_URL,
+    authToken: envConfig.TURSO_AUTH_TOKEN || undefined,
+    mode: 'turso',
   };
 }

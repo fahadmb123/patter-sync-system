@@ -7,15 +7,8 @@ import type { IResetPasswordResponseDTO } from '../../dtos/auth/response/reset-p
 import { ApplicationError } from '../../errors/application.error';
 
 @injectable()
-export class ResetPasswordUseCase
-  implements IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO>
-{
-  public async execute(
-    _request: IResetPasswordRequestDTO,
-  ): Promise<IResetPasswordResponseDTO> {
-    ApplicationError.notImplemented(
-      AUTH_ERROR_MESSAGES.RESET_PASSWORD_NOT_IMPLEMENTED,
-      AUTH_ERROR_CODES.NOT_IMPLEMENTED,
-    );
+export class ResetPasswordUseCase implements IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO> {
+  public async execute(_request: IResetPasswordRequestDTO): Promise<IResetPasswordResponseDTO> {
+    ApplicationError.notImplemented(AUTH_ERROR_MESSAGES.RESET_PASSWORD_NOT_IMPLEMENTED, AUTH_ERROR_CODES.NOT_IMPLEMENTED);
   }
 }

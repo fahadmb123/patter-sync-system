@@ -8,21 +8,12 @@ import { BaseController } from '../base.controller';
 
 @injectable()
 export class SignUpController extends BaseController {
-  constructor(
-    @inject(DI_TOKENS.SignUpUseCase)
-    private readonly signUpUseCase: IUseCase<ISignUpRequestDTO, ISignUpResponseDTO>,
-  ) {
+  constructor(@inject(DI_TOKENS.SignUpUseCase) private readonly signUpUseCase: IUseCase<ISignUpRequestDTO, ISignUpResponseDTO>) {
     super();
   }
 
   protected async executeImpl(req: Request, res: Response): Promise<void> {
-    const payload = this.getBody<ISignUpRequestDTO>(req);
-    const response = await this.signUpUseCase.execute({
-      fullName: payload.fullName,
-      email: payload.email,
-      password: payload.password,
-    });
-
-    this.sendResponse(res, response);
+    const { fullName, email, password } = this.getBody<ISignUpRequestDTO>(req);
+    this.sendResponse(res, await this.signUpUseCase.execute({ fullName, email, password }));
   }
 }

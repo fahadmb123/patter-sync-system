@@ -29,41 +29,22 @@ export class SignUpUseCase implements IUseCase<ISignUpRequestDTO, ISignUpRespons
     const normalizedEmail = UserEntity.normalizeEmail(request.email);
     this.logger.info(AUTH_LOG_MESSAGES.SIGN_UP_REQUESTED, { email: normalizedEmail });
 
-    const existingAccount = await this.authRepository.existsByEmail(normalizedEmail);
-    if (existingAccount) {
-      this.logger.warn(AUTH_LOG_MESSAGES.SIGN_UP_DUPLICATE_EMAIL, {
-        email: normalizedEmail,
-      });
-      ApplicationError.conflict(
-        AUTH_ERROR_MESSAGES.EMAIL_ALREADY_EXISTS,
-        AUTH_ERROR_CODES.EMAIL_ALREADY_EXISTS,
-        { field: AUTH_FIELDS.EMAIL },
-      );
+    if (await this.authRepository.existsByEmail(normalizedEmail)) {
+      this.logger.warn(AUTH_LOG_MESSAGES.SIGN_UP_DUPLICATE_EMAIL, { email: normalizedEmail });
+      ApplicationError.conflict(AUTH_ERROR_MESSAGES.EMAIL_ALREADY_EXISTS, AUTH_ERROR_CODES.EMAIL_ALREADY_EXISTS, { field: AUTH_FIELDS.EMAIL });
     }
 
-    if (
-      !request.password ||
-      request.password.trim().length < AUTH_VALIDATION_RULES.MIN_PASSWORD_LENGTH
-    ) {
-      ApplicationError.badRequest(
-        AUTH_ERROR_MESSAGES.WEAK_PASSWORD,
-        AUTH_ERROR_CODES.INVALID_INPUT,
-        {
-          field: AUTH_FIELDS.PASSWORD,
-          minLength: AUTH_VALIDATION_RULES.MIN_PASSWORD_LENGTH,
-        },
-      );
+    if (!request.password || request.password.trim().length < AUTH_VALIDATION_RULES.MIN_PASSWORD_LENGTH) {
+      ApplicationError.badRequest(AUTH_ERROR_MESSAGES.WEAK_PASSWORD, AUTH_ERROR_CODES.INVALID_INPUT, {
+        field: AUTH_FIELDS.PASSWORD,
+        minLength: AUTH_VALIDATION_RULES.MIN_PASSWORD_LENGTH,
+      });
     }
 
     const passwordHash = await this.passwordHasher.hash(request.password);
-    const userEntity = AuthMapper.toDomain(request, passwordHash);
+    const savedUser = await this.authRepository.create(AuthMapper.toDomain(request, passwordHash));
 
-    const savedUser = await this.authRepository.create(userEntity);
-    this.logger.info(AUTH_LOG_MESSAGES.SIGN_UP_COMPLETED, {
-      userId: savedUser.id,
-      email: savedUser.email,
-    });
-
+    this.logger.info(AUTH_LOG_MESSAGES.SIGN_UP_COMPLETED, { userId: savedUser.id, email: savedUser.email });
     return AuthMapper.toSignUpResponseDTO(savedUser);
   }
 }

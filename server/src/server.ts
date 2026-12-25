@@ -11,12 +11,7 @@ const logger = parentContainer.resolve<ILogger>(DI_TOKENS.Logger);
 const prisma = parentContainer.resolve<PrismaClient>(DI_TOKENS.PrismaClient);
 const app = createApp();
 
-const server = app.listen(envConfig.PORT, () => {
-  logger.info('PatterSync server listening', {
-    port: envConfig.PORT,
-    env: envConfig.NODE_ENV,
-  });
-});
+const server = app.listen(envConfig.PORT, () => logger.info('PatterSync server listening', { port: envConfig.PORT, env: envConfig.NODE_ENV }));
 
 async function shutdown(signal: string): Promise<void> {
   logger.info('Shutting down PatterSync server', { signal });
@@ -27,10 +22,5 @@ async function shutdown(signal: string): Promise<void> {
   });
 }
 
-process.on('SIGINT', () => {
-  void shutdown('SIGINT');
-});
-
-process.on('SIGTERM', () => {
-  void shutdown('SIGTERM');
-});
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));

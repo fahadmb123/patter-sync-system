@@ -7,15 +7,8 @@ import type { IVerifyEmailResponseDTO } from '../../dtos/auth/response/verify-em
 import { ApplicationError } from '../../errors/application.error';
 
 @injectable()
-export class VerifyEmailUseCase
-  implements IUseCase<IVerifyEmailRequestDTO, IVerifyEmailResponseDTO>
-{
-  public async execute(
-    _request: IVerifyEmailRequestDTO,
-  ): Promise<IVerifyEmailResponseDTO> {
-    ApplicationError.notImplemented(
-      AUTH_ERROR_MESSAGES.VERIFY_EMAIL_NOT_IMPLEMENTED,
-      AUTH_ERROR_CODES.NOT_IMPLEMENTED,
-    );
+export class VerifyEmailUseCase implements IUseCase<IVerifyEmailRequestDTO, IVerifyEmailResponseDTO> {
+  public async execute(_request: IVerifyEmailRequestDTO): Promise<IVerifyEmailResponseDTO> {
+    ApplicationError.notImplemented(AUTH_ERROR_MESSAGES.VERIFY_EMAIL_NOT_IMPLEMENTED, AUTH_ERROR_CODES.NOT_IMPLEMENTED);
   }
 }

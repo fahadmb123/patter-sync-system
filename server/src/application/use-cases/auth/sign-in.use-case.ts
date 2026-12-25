@@ -9,9 +9,6 @@ import { ApplicationError } from '../../errors/application.error';
 @injectable()
 export class SignInUseCase implements IUseCase<ISignInRequestDTO, ISignInResponseDTO> {
   public async execute(_request: ISignInRequestDTO): Promise<ISignInResponseDTO> {
-    ApplicationError.notImplemented(
-      AUTH_ERROR_MESSAGES.SIGN_IN_NOT_IMPLEMENTED,
-      AUTH_ERROR_CODES.NOT_IMPLEMENTED,
-    );
+    ApplicationError.notImplemented(AUTH_ERROR_MESSAGES.SIGN_IN_NOT_IMPLEMENTED, AUTH_ERROR_CODES.NOT_IMPLEMENTED);
   }
 }

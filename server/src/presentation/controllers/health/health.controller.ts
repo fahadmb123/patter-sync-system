@@ -6,13 +6,6 @@ import { BaseController } from '../base.controller';
 @injectable()
 export class HealthController extends BaseController {
   protected executeImpl(_req: Request, res: Response): void {
-    this.ok(
-      res,
-      {
-        service: 'pattersync-server',
-        timestamp: new Date().toISOString(),
-      },
-      AUTH_SUCCESS_MESSAGES.HEALTH_OK,
-    );
+    this.ok(res, { service: 'pattersync-server', timestamp: new Date().toISOString() }, AUTH_SUCCESS_MESSAGES.HEALTH_OK);
   }
 }

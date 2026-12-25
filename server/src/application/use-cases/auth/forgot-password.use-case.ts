@@ -7,15 +7,8 @@ import type { IForgotPasswordResponseDTO } from '../../dtos/auth/response/forgot
 import { ApplicationError } from '../../errors/application.error';
 
 @injectable()
-export class ForgotPasswordUseCase
-  implements IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>
-{
-  public async execute(
-    _request: IForgotPasswordRequestDTO,
-  ): Promise<IForgotPasswordResponseDTO> {
-    ApplicationError.notImplemented(
-      AUTH_ERROR_MESSAGES.FORGOT_PASSWORD_NOT_IMPLEMENTED,
-      AUTH_ERROR_CODES.NOT_IMPLEMENTED,
-    );
+export class ForgotPasswordUseCase implements IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO> {
+  public async execute(_request: IForgotPasswordRequestDTO): Promise<IForgotPasswordResponseDTO> {
+    ApplicationError.notImplemented(AUTH_ERROR_MESSAGES.FORGOT_PASSWORD_NOT_IMPLEMENTED, AUTH_ERROR_CODES.NOT_IMPLEMENTED);
   }
 }
