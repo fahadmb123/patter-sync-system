@@ -1,4 +1,4 @@
-// [auth] Shared frosted-glass Login view matching unified card geometry
+// [auth] Centered frosted-pill Login view reusing AuthFormHeader
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField, MaterialIcon } from '../ui';
@@ -15,7 +15,7 @@ interface SignInViewProps {
 }
 
 /**
- * Clean glassmorphism Login form with Remember me checkbox and Forgot password trigger.
+ * Glassmorphism Login view with Remember me checkbox and Forgot password trigger.
  */
 export function SignInView({
   email,

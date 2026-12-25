@@ -1,4 +1,4 @@
-// [auth] Forgot-password email OTP verification page sharing the exact glass Login layout
+// [auth] Centered frosted-glass Email Verification view for Forgot Password
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ActionButton, MaterialIcon, OtpCodeInput } from '../ui';
@@ -14,7 +14,7 @@ interface VerifyEmailViewProps {
 const RESEND_COOLDOWN_SECONDS = 30;
 
 /**
- * Email verification view for forgot password sharing the frosted-pill layout and centered glow CTA.
+ * Forgot-password email OTP verification view matching the centered glass Login card layout.
  */
 export function VerifyEmailView({
   email,

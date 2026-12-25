@@ -1,4 +1,4 @@
-// [auth] Forgot-password page matching the exact frosted-glass Login card UI
+// [auth] Centered frosted-pill Forgot Password view matching Login card geometry
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField } from '../ui';

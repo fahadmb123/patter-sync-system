@@ -1,4 +1,4 @@
-// [auth] Password reset view sharing the exact frosted-glass Login layout
+// [auth] Centered frosted-pill Reset Password view after forgot-password email verification
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField } from '../ui';
@@ -10,7 +10,7 @@ interface ResetPasswordViewProps {
 }
 
 /**
- * Sets and confirms the replacement password after forgot-password email verification.
+ * Replacement password form sharing the centered rounded-pill Login layout.
  */
 export function ResetPasswordView({
   onBackToVerify,

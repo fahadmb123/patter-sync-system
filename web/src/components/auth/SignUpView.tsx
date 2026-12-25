@@ -1,4 +1,4 @@
-// [auth] Shared frosted-glass Sign Up view matching unified card geometry
+// [auth] Centered frosted-pill Sign Up view matching Login card geometry
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField } from '../ui';
@@ -13,7 +13,7 @@ interface SignUpViewProps {
 }
 
 /**
- * Clean glassmorphism Sign Up form matching the centered pill login card.
+ * Glassmorphism Sign Up view matching the centered rounded-pill Login layout.
  */
 export function SignUpView({
   email,

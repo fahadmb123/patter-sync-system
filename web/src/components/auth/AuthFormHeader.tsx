@@ -1,4 +1,4 @@
-// [auth] Unified centered heading + subtitle shared by all auth views
+// [auth] Unified centered heading + subtitle shared across all auth views
 
 interface AuthFormHeaderProps {
   title: string;
@@ -6,7 +6,7 @@ interface AuthFormHeaderProps {
 }
 
 /**
- * Centered bold heading and muted subtitle matching the elevated frosted-glass card layout.
+ * Centered bold heading and muted subtitle matching the frosted-glass Login card layout.
  */
 export function AuthFormHeader({ title, subtitle }: AuthFormHeaderProps) {
   return (
