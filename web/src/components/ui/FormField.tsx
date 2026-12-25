@@ -1,17 +1,12 @@
-// [ui] Reusable liquid-glass pill input field with right-side icon and password toggle
+// [ui] Reusable React Hook Form compatible liquid-glass pill input field
 
-import { useId, useState, type ReactNode } from 'react';
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { MaterialIcon } from './Icons';
 
-interface FormFieldProps {
+interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string;
   hideLabel?: boolean;
   type?: 'text' | 'email' | 'password';
-  value: string;
-  onChange: (next: string) => void;
-  placeholder?: string;
-  autoComplete?: string;
-  required?: boolean;
   icon?: string;
   iconSide?: 'left' | 'right';
   labelAction?: ReactNode;
@@ -19,22 +14,23 @@ interface FormFieldProps {
 }
 
 /**
- * Shared accessible frosted-pill input field supporting floating placeholder style or labeled mode.
+ * Shared frosted-pill input forwarding `ref` and HTML props cleanly for `react-hook-form`.
  */
-export function FormField({
-  label,
-  hideLabel = false,
-  type = 'text',
-  value,
-  onChange,
-  placeholder,
-  autoComplete,
-  required = true,
-  icon,
-  iconSide = 'right',
-  labelAction,
-  error,
-}: FormFieldProps) {
+export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function FormField(
+  {
+    label,
+    hideLabel = false,
+    type = 'text',
+    icon,
+    iconSide = 'right',
+    labelAction,
+    error,
+    placeholder,
+    className = '',
+    ...inputProps
+  },
+  ref,
+) {
   const inputId = useId();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -44,7 +40,7 @@ export function FormField({
   const hasRightControl = isPassword || (Boolean(icon) && iconSide === 'right');
 
   return (
-    <div className="flex flex-col gap-1.5 w-full">
+    <div className="flex flex-col gap-1 w-full">
       {!hideLabel ? (
         <div className="flex items-center justify-between gap-2 px-1">
           <label
@@ -69,21 +65,19 @@ export function FormField({
         )}
 
         <input
+          ref={ref}
           id={inputId}
           type={resolvedType}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder ?? label}
-          autoComplete={autoComplete}
-          required={required}
           aria-invalid={error ? 'true' : undefined}
           className={`w-full min-h-[44px] sm:min-h-[46px] 2xl:min-h-[54px] ${
             hasLeftIcon ? 'pl-11' : 'pl-4 sm:pl-5 2xl:pl-6'
           } ${
             hasRightControl ? 'pr-11 2xl:pr-12' : 'pr-4 sm:pr-5 2xl:pr-6'
           } py-2.5 2xl:py-3 rounded-full auth-pill-input font-body font-medium text-sm sm:text-body-md 2xl:text-base text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors duration-state-change ${
-            error ? 'border-error/70 focus:border-error focus:ring-error/20' : ''
-          }`.trim()}
+            error ? 'border-error/80 focus:border-error focus:ring-error/20' : ''
+          } ${className}`.trim()}
+          {...inputProps}
         />
 
         {isPassword ? (
@@ -109,10 +103,10 @@ export function FormField({
       </div>
 
       {error && (
-        <p role="alert" className="font-body font-semibold text-label-sm text-error pl-3">
+        <p role="alert" className="font-body font-semibold text-[12px] text-error pl-3">
           {error}
         </p>
       )}
     </div>
   );
-}
+});

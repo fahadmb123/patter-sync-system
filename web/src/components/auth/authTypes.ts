@@ -1,4 +1,4 @@
-// [auth] Shared auth modal view types, validation helpers, and contextual copy
+// [auth] Shared authentication view identifiers and contextual welcome panel copy
 
 export type AuthView =
   | 'signin'
@@ -37,7 +37,3 @@ export const AUTH_VIEW_COPY: Record<
       'Choose a strong new password and sign right back into PatterSync',
   },
 };
-
-export function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}

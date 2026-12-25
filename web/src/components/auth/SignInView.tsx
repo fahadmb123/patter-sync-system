@@ -1,9 +1,10 @@
-// [auth] Centered frosted-pill Login view reusing AuthFormHeader
+// [auth] Login form with React Hook Form + Zod field-wise validation and TanStack mutation
 
-import { useState, type FormEvent } from 'react';
-import { ActionButton, FormField, MaterialIcon } from '../ui';
+import { useAuthForm, useSignInMutation } from '../../hooks';
+import { signInSchema, type SignInFormValues } from '../../schemas';
+import { ActionButton, FormField } from '../ui';
 import { AuthFormHeader } from './AuthFormHeader';
-import { isValidEmail } from './authTypes';
+import { FormAlert } from './FormAlert';
 
 interface SignInViewProps {
   email: string;
@@ -15,7 +16,7 @@ interface SignInViewProps {
 }
 
 /**
- * Glassmorphism Login view with Remember me checkbox and Forgot password trigger.
+ * Glassmorphism Login view with independent per-field Zod validation and mutation state.
  */
 export function SignInView({
   email,
@@ -25,36 +26,38 @@ export function SignInView({
   onSwitchToSignUp,
   onSuccess,
 }: SignInViewProps) {
-  const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useAuthForm<SignInFormValues>(signInSchema, {
+    email,
+    password: '',
+    rememberMe: true,
+  });
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!isValidEmail(email)) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-    setError(null);
-    onSuccess(email.trim());
+  const signInMutation = useSignInMutation();
+
+  function onSubmit(values: SignInFormValues) {
+    signInMutation.mutate(values, {
+      onSuccess: (res) => onSuccess(res.email),
+    });
   }
 
   return (
-    <form className="flex flex-col gap-3.5 sm:gap-4 2xl:gap-5" onSubmit={handleSubmit} noValidate>
+    <form
+      className="flex flex-col gap-3.5 sm:gap-4 2xl:gap-5"
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+    >
       <AuthFormHeader title="Login" subtitle="Sign in to your account" />
 
-      {notice && (
-        <div
-          role="status"
-          className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm"
-        >
-          <MaterialIcon name="check_circle" className="text-[16px] shrink-0" />
-          <span>{notice}</span>
-        </div>
+      {notice && <FormAlert variant="success" message={notice} />}
+      {signInMutation.isError && (
+        <FormAlert
+          variant="error"
+          message={signInMutation.error.message || 'Unable to sign in. Please try again.'}
+        />
       )}
 
       <FormField
@@ -63,35 +66,29 @@ export function SignInView({
         type="email"
         icon="person"
         iconSide="right"
-        value={email}
-        onChange={(next) => {
-          onEmailChange(next);
-          if (error) setError(null);
-        }}
         placeholder="Username / Email"
         autoComplete="email"
+        error={errors.email?.message}
+        {...register('email', {
+          onChange: (e) => onEmailChange(e.target.value),
+        })}
       />
 
       <FormField
         label="Password"
         hideLabel
         type="password"
-        value={password}
-        onChange={(next) => {
-          setPassword(next);
-          if (error) setError(null);
-        }}
         placeholder="Password"
         autoComplete="current-password"
-        error={error}
+        error={errors.password?.message}
+        {...register('password')}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5">
         <label className="inline-flex items-center gap-2 cursor-pointer select-none whitespace-nowrap">
           <input
             type="checkbox"
-            checked={rememberMe}
-            onChange={(e) => setRememberMe(e.target.checked)}
+            {...register('rememberMe')}
             className="w-4 h-4 rounded border-outline text-primary focus:ring-primary/30 bg-surface/85"
           />
           <span className="font-body font-semibold text-label-sm text-on-surface-variant">
@@ -113,9 +110,10 @@ export function SignInView({
           type="submit"
           variant="glow"
           size="md"
+          disabled={signInMutation.isPending}
           className="px-10 2xl:px-12 py-2.5 2xl:py-3.5 uppercase whitespace-nowrap"
         >
-          Sign In
+          {signInMutation.isPending ? 'Signing In...' : 'Sign In'}
         </ActionButton>
       </div>
 

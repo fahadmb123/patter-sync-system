@@ -1,8 +1,17 @@
-// [auth] Centered frosted-glass Email Verification view for Forgot Password
+// [auth] Email verification form with RHF Controller, Zod OTP schema, cooldown hook, and TanStack mutation
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { Controller } from 'react-hook-form';
+import {
+  useAuthForm,
+  useForgotPasswordMutation,
+  useResendCooldown,
+  useVerifyEmailOtpMutation,
+} from '../../hooks';
+import { verifyEmailSchema, type VerifyEmailFormValues } from '../../schemas';
 import { ActionButton, MaterialIcon, OtpCodeInput } from '../ui';
 import { AuthFormHeader } from './AuthFormHeader';
+import { FormAlert } from './FormAlert';
 
 interface VerifyEmailViewProps {
   email: string;
@@ -10,61 +19,68 @@ interface VerifyEmailViewProps {
   onVerified: () => void;
 }
 
-const RESEND_COOLDOWN_SECONDS = 30;
-
 /**
- * Forgot-password email OTP verification view matching the centered glass Login card layout.
+ * Forgot-password email OTP verification view powered by RHF Controller, Zod, and TanStack Query.
  */
 export function VerifyEmailView({
   email,
   onChangeEmail,
   onVerified,
 }: VerifyEmailViewProps) {
-  const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
-  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
   const [resentNote, setResentNote] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { secondsLeft, canResend, restart } = useResendCooldown(30);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setInterval(() => {
-      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [cooldown]);
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useAuthForm<VerifyEmailFormValues>(verifyEmailSchema, {
+    otp: '',
+  });
 
-  const code = digits.join('');
-  const isCodeComplete = /^\d{6}$/.test(code);
+  const verifyOtpMutation = useVerifyEmailOtpMutation();
+  const resendMutation = useForgotPasswordMutation();
 
-  function handleDigitsChange(next: string[]) {
-    setDigits(next);
-    if (error) setError(null);
+  function onSubmit(values: VerifyEmailFormValues) {
+    verifyOtpMutation.mutate(
+      { ...values, email: email || 'you@example.com' },
+      {
+        onSuccess: (res) => {
+          if (res.verified) onVerified();
+        },
+      },
+    );
   }
 
   function handleResend() {
-    if (cooldown > 0) return;
-    setDigits(['', '', '', '', '', '']);
-    setError(null);
-    setResentNote(true);
-    setCooldown(RESEND_COOLDOWN_SECONDS);
-  }
-
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!isCodeComplete) {
-      setError('Please enter the complete 6-digit verification code.');
-      return;
-    }
-    setError(null);
-    onVerified();
+    if (!canResend || resendMutation.isPending) return;
+    const targetEmail = email.trim() || 'you@example.com';
+    resendMutation.mutate(
+      { email: targetEmail },
+      {
+        onSuccess: () => {
+          reset({ otp: '' });
+          setResentNote(true);
+          restart();
+        },
+      },
+    );
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
       <AuthFormHeader
         title="Verify Email"
         subtitle="Enter the 6-digit verification code sent to your email"
       />
+
+      {verifyOtpMutation.isError && (
+        <FormAlert
+          variant="error"
+          message={verifyOtpMutation.error.message || 'Verification failed. Check your code.'}
+        />
+      )}
 
       <div className="auth-pill-input rounded-full px-4 py-2 flex items-center gap-3">
         <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-container text-primary shrink-0">
@@ -80,24 +96,28 @@ export function VerifyEmailView({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <OtpCodeInput digits={digits} onChange={handleDigitsChange} />
-        {error && (
-          <p role="alert" className="font-body font-semibold text-label-sm text-error text-center">
-            {error}
-          </p>
+      <Controller
+        name="otp"
+        control={control}
+        render={({ field }) => (
+          <OtpCodeInput
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.otp?.message}
+          />
         )}
-      </div>
+      />
 
       <div className="flex justify-center pt-1">
         <ActionButton
           type="submit"
           variant="glow"
           size="md"
-          disabled={!isCodeComplete}
-          className="px-10 py-3 uppercase"
+          disabled={verifyOtpMutation.isPending}
+          className="px-10 2xl:px-12 py-2.5 2xl:py-3.5 uppercase whitespace-nowrap"
         >
-          Verify Email
+          {verifyOtpMutation.isPending ? 'Verifying...' : 'Verify Email'}
         </ActionButton>
       </div>
 
@@ -105,10 +125,10 @@ export function VerifyEmailView({
         <button
           type="button"
           onClick={handleResend}
-          disabled={cooldown > 0}
+          disabled={!canResend || resendMutation.isPending}
           className="font-bold text-on-surface hover:text-primary disabled:text-on-surface-variant/60 tabular-nums transition-colors duration-state-change"
         >
-          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}
+          {!canResend ? `Resend in ${secondsLeft}s` : 'Resend Code'}
         </button>
         <span className="text-on-surface-variant/60" aria-hidden="true">
           &bull;

@@ -1,9 +1,13 @@
-// [auth] Centered frosted-pill Forgot Password view matching Login card geometry
+// [auth] Forgot Password form with React Hook Form + Zod validation and TanStack mutation
 
-import { useState, type FormEvent } from 'react';
+import { useAuthForm, useForgotPasswordMutation } from '../../hooks';
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordFormValues,
+} from '../../schemas';
 import { ActionButton, FormField } from '../ui';
 import { AuthFormHeader } from './AuthFormHeader';
-import { isValidEmail } from './authTypes';
+import { FormAlert } from './FormAlert';
 
 interface ForgotPasswordViewProps {
   email: string;
@@ -13,7 +17,7 @@ interface ForgotPasswordViewProps {
 }
 
 /**
- * Password recovery request view sharing the exact centered pill layout as Login.
+ * Password recovery request view sending a verification code to a validated email address.
  */
 export function ForgotPasswordView({
   email,
@@ -21,24 +25,38 @@ export function ForgotPasswordView({
   onBackToSignIn,
   onCodeSent,
 }: ForgotPasswordViewProps) {
-  const [error, setError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useAuthForm<ForgotPasswordFormValues>(forgotPasswordSchema, {
+    email,
+  });
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!isValidEmail(email)) {
-      setError('Enter the email address associated with your account.');
-      return;
-    }
-    setError(null);
-    onCodeSent();
+  const forgotPasswordMutation = useForgotPasswordMutation();
+
+  function onSubmit(values: ForgotPasswordFormValues) {
+    forgotPasswordMutation.mutate(values, {
+      onSuccess: (res) => {
+        onEmailChange(res.email);
+        onCodeSent();
+      },
+    });
   }
 
   return (
-    <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)} noValidate>
       <AuthFormHeader
         title="Forgot Password"
         subtitle="Enter your registered email to receive a 6-digit verification code"
       />
+
+      {forgotPasswordMutation.isError && (
+        <FormAlert
+          variant="error"
+          message={forgotPasswordMutation.error.message || 'Could not send verification code.'}
+        />
+      )}
 
       <FormField
         label="Account Email"
@@ -46,19 +64,23 @@ export function ForgotPasswordView({
         type="email"
         icon="mail"
         iconSide="right"
-        value={email}
-        onChange={(next) => {
-          onEmailChange(next);
-          if (error) setError(null);
-        }}
         placeholder="Registered Email Address"
         autoComplete="email"
-        error={error}
+        error={errors.email?.message}
+        {...register('email', {
+          onChange: (e) => onEmailChange(e.target.value),
+        })}
       />
 
       <div className="flex justify-center pt-1">
-        <ActionButton type="submit" variant="glow" size="md" className="px-9 py-3 uppercase">
-          Send Code
+        <ActionButton
+          type="submit"
+          variant="glow"
+          size="md"
+          disabled={forgotPasswordMutation.isPending}
+          className="px-9 2xl:px-11 py-2.5 2xl:py-3.5 uppercase whitespace-nowrap"
+        >
+          {forgotPasswordMutation.isPending ? 'Sending Code...' : 'Send Code'}
         </ActionButton>
       </div>
 

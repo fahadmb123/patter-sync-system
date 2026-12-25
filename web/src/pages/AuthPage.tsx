@@ -168,6 +168,7 @@ export function AuthPage({
 
               {view === 'reset-password' && (
                 <ResetPasswordView
+                  email={email}
                   onBackToVerify={() => onNavigate('/verify-email')}
                   onPasswordUpdated={onPasswordUpdated}
                 />

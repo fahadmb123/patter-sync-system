@@ -1,7 +1,9 @@
-// [app] Root web router connecting public landing page and dedicated authentication pages
+// [app] Root web router wrapped with TanStack QueryClientProvider
 
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Suspense, lazy, useCallback, useState } from 'react';
 import { useAppRoute } from './hooks';
+import { queryClient } from './lib/queryClient';
 import { LandingPage } from './pages/LandingPage';
 
 const AuthPage = lazy(() => import('./pages/AuthPage'));
@@ -34,30 +36,30 @@ export function App() {
   const handleClearNotice = useCallback(() => setAuthNotice(null), []);
   const handleSignOut = useCallback(() => setSignedInEmail(null), []);
 
-  if (authView) {
-    return (
-      <Suspense fallback={null}>
-        <AuthPage
-          view={authView}
-          email={recoveryEmail}
-          notice={authNotice}
-          signedInEmail={signedInEmail}
-          onEmailChange={setRecoveryEmail}
-          onNavigate={navigate}
-          onClearNotice={handleClearNotice}
-          onPasswordUpdated={handlePasswordUpdated}
-          onAuthenticated={handleAuthenticated}
-          onSignOut={handleSignOut}
-        />
-      </Suspense>
-    );
-  }
-
   return (
-    <LandingPage
-      signedInEmail={signedInEmail}
-      onNavigateLogin={handleOpenLogin}
-    />
+    <QueryClientProvider client={queryClient}>
+      {authView ? (
+        <Suspense fallback={null}>
+          <AuthPage
+            view={authView}
+            email={recoveryEmail}
+            notice={authNotice}
+            signedInEmail={signedInEmail}
+            onEmailChange={setRecoveryEmail}
+            onNavigate={navigate}
+            onClearNotice={handleClearNotice}
+            onPasswordUpdated={handlePasswordUpdated}
+            onAuthenticated={handleAuthenticated}
+            onSignOut={handleSignOut}
+          />
+        </Suspense>
+      ) : (
+        <LandingPage
+          signedInEmail={signedInEmail}
+          onNavigateLogin={handleOpenLogin}
+        />
+      )}
+    </QueryClientProvider>
   );
 }
 

@@ -1,76 +1,93 @@
-// [auth] Centered frosted-pill Reset Password view after forgot-password email verification
+// [auth] Password reset form with React Hook Form + Zod field-wise validation and TanStack mutation
 
-import { useState, type FormEvent } from 'react';
+import { useAuthForm, useResetPasswordMutation } from '../../hooks';
+import {
+  resetPasswordSchema,
+  type ResetPasswordFormValues,
+} from '../../schemas';
 import { ActionButton, FormField } from '../ui';
 import { AuthFormHeader } from './AuthFormHeader';
+import { FormAlert } from './FormAlert';
 
 interface ResetPasswordViewProps {
+  email: string;
   onBackToVerify: () => void;
   onPasswordUpdated: () => void;
 }
 
 /**
- * Replacement password form sharing the centered rounded-pill Login layout.
+ * Replacement password form validating new password and matching confirmation per field.
  */
 export function ResetPasswordView({
+  email,
   onBackToVerify,
   onPasswordUpdated,
 }: ResetPasswordViewProps) {
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useAuthForm<ResetPasswordFormValues>(resetPasswordSchema, {
+    password: '',
+    confirmPassword: '',
+  });
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (newPassword.length < 6) {
-      setError('New password must be at least 6 characters.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-    setError(null);
-    onPasswordUpdated();
+  const resetMutation = useResetPasswordMutation();
+
+  function onSubmit(values: ResetPasswordFormValues) {
+    resetMutation.mutate(
+      { ...values, email: email || 'you@example.com' },
+      {
+        onSuccess: (res) => {
+          if (res.updated) onPasswordUpdated();
+        },
+      },
+    );
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
       <AuthFormHeader
         title="New Password"
         subtitle="Set and confirm your replacement password"
       />
 
+      {resetMutation.isError && (
+        <FormAlert
+          variant="error"
+          message={resetMutation.error.message || 'Unable to update password.'}
+        />
+      )}
+
       <FormField
         label="New Password"
         hideLabel
         type="password"
-        value={newPassword}
-        onChange={(next) => {
-          setNewPassword(next);
-          if (error) setError(null);
-        }}
         placeholder="New Password"
         autoComplete="new-password"
+        error={errors.password?.message}
+        {...register('password')}
       />
 
       <FormField
         label="Confirm New Password"
         hideLabel
         type="password"
-        value={confirmPassword}
-        onChange={(next) => {
-          setConfirmPassword(next);
-          if (error) setError(null);
-        }}
         placeholder="Confirm New Password"
         autoComplete="new-password"
-        error={error}
+        error={errors.confirmPassword?.message}
+        {...register('confirmPassword')}
       />
 
       <div className="flex justify-center pt-1">
-        <ActionButton type="submit" variant="glow" size="md" className="px-9 py-3 uppercase">
-          Reset Password
+        <ActionButton
+          type="submit"
+          variant="glow"
+          size="md"
+          disabled={resetMutation.isPending}
+          className="px-9 2xl:px-11 py-2.5 2xl:py-3.5 uppercase whitespace-nowrap"
+        >
+          {resetMutation.isPending ? 'Updating...' : 'Reset Password'}
         </ActionButton>
       </div>
 
