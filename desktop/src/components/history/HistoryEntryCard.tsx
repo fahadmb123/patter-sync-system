@@ -48,7 +48,7 @@ export const HistoryEntryCard = memo(function HistoryEntryCard({
       <GlassCard
         as="article"
         variant="tier-2"
-        className="w-full h-full rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-md"
+        className="w-full h-full rounded-xl p-5 xl:p-6 flex flex-col justify-between gap-4"
       >
         <div className="flex flex-col gap-gutter-md">
           <header className="flex items-start justify-between gap-gutter-md">

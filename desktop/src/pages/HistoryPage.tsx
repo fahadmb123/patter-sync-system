@@ -64,8 +64,8 @@ export function HistoryPage({
   );
 
   return (
-    <main className="relative z-10 flex-1 min-w-0 flex flex-col pt-1.5 sm:pt-gutter-sm pb-gutter-lg px-1 sm:px-gutter-md 2xl:px-gutter-lg">
-      <div className="w-full max-w-[1160px] 2xl:max-w-[1380px] 3xl:max-w-[1560px] mx-auto flex flex-col gap-5 2xl:gap-6">
+    <main className="relative z-10 flex-1 min-w-0 flex flex-col pt-1.5 sm:pt-gutter-sm pb-gutter-lg px-1 sm:px-2">
+      <div className="w-full flex flex-col gap-4 xl:gap-5">
         <PageHeader
           title="History"
           badge={
@@ -124,7 +124,7 @@ export function HistoryPage({
 
         <section
           aria-label="Saved transcripts"
-          className="grid grid-cols-1 2xl:grid-cols-2 gap-gutter-md 2xl:gap-6"
+          className="grid grid-cols-1 xl:grid-cols-2 3xl:grid-cols-3 gap-gutter-md"
         >
           {visibleEntries.length === 0 ? (
             <GlassCard

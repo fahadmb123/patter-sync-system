@@ -37,7 +37,7 @@ export function DesktopShell({
             onOpenSettings={() => onNavigate('settings')}
           />
 
-          <div className="relative min-h-screen w-full pt-11 2xl:pt-12 px-3 sm:px-gutter-md 2xl:px-6 pb-3.5 sm:pb-gutter-md 2xl:pb-6 flex gap-3 sm:gap-gutter-md 2xl:gap-6">
+          <div className="relative min-h-screen w-full max-w-[1840px] mx-auto pt-11 2xl:pt-12 px-3 sm:px-gutter-md 2xl:px-5 pb-3.5 sm:pb-gutter-md 2xl:pb-5 flex gap-3 sm:gap-gutter-md 2xl:gap-5">
             <Sidebar
               activeRoute={activeRoute}
               pairingPin={pairingPin}

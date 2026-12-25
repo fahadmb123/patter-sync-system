@@ -70,15 +70,15 @@ export function SettingsPage({
   }, [onPinRegenerated]);
 
   return (
-    <main className="relative z-10 flex-1 min-w-0 flex flex-col py-1.5 sm:py-gutter-sm px-1 sm:px-gutter-md 2xl:px-gutter-lg">
-      <div className="w-full max-w-4xl xl:max-w-5xl 2xl:max-w-[1260px] 3xl:max-w-[1440px] mx-auto flex flex-col gap-5 2xl:gap-6">
+    <main className="relative z-10 flex-1 min-w-0 flex flex-col py-1.5 sm:py-gutter-sm px-1 sm:px-2">
+      <div className="w-full max-w-5xl 2xl:max-w-6xl flex flex-col gap-4 xl:gap-5">
         <PageHeader title="Settings & Pairing" />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md 2xl:gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
           <GlassCard
             as="article"
             variant="tier-2"
-            className="lg:col-span-2 rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg"
+            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
           >
             <div className="flex flex-col gap-3">
               <PaneHeader
@@ -102,7 +102,7 @@ export function SettingsPage({
           <GlassCard
             as="article"
             variant="tier-2"
-            className="rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-md"
+            className="rounded-xl p-5 xl:p-6 flex flex-col justify-between gap-4"
           >
             <PaneHeader
               title="Speech Engine Key (BYOK)"
@@ -132,7 +132,7 @@ export function SettingsPage({
           <GlassCard
             as="article"
             variant="tier-2"
-            className="rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-md"
+            className="rounded-xl p-5 xl:p-6 flex flex-col justify-between gap-4"
           >
             <PaneHeader title="Output & Clipboard" />
 
@@ -156,7 +156,7 @@ export function SettingsPage({
           <GlassCard
             as="article"
             variant="tier-2"
-            className="lg:col-span-2 rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md"
+            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-wrap items-center justify-between gap-4"
           >
             <PaneHeader
               title="PatterSync Desktop"

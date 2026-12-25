@@ -33,8 +33,8 @@ export const UnicodeTranscript = memo(function UnicodeTranscript({
 
   const typoClass =
     variant === 'hero'
-      ? 'font-malayalam font-semibold text-[24px] sm:text-[28px] xl:text-[32px] 2xl:text-[38px] 3xl:text-[42px] leading-[1.8] py-1 text-on-surface text-pretty'
-      : 'font-malayalam text-malayalam-card leading-[1.8] py-0.5 text-on-surface text-pretty';
+      ? 'font-malayalam font-semibold text-[22px] sm:text-[26px] xl:text-[30px] 2xl:text-[32px] leading-[1.75] py-0.5 text-on-surface text-pretty'
+      : 'font-malayalam text-malayalam-card leading-[1.75] py-0.5 text-on-surface text-pretty';
 
   return <p className={typoClass}>{text}</p>;
 });
@@ -53,7 +53,7 @@ export const KarthikaBlock = memo(function KarthikaBlock({
       className={`${
         compact
           ? 'rounded-DEFAULT px-3.5 py-2.5'
-          : 'rounded-md p-gutter-md 2xl:p-6 min-h-[110px] 2xl:min-h-[150px] flex flex-col justify-center gap-2'
+          : 'rounded-md p-4 xl:p-5 min-h-[104px] flex flex-col justify-center gap-1.5'
       }`}
     >
       {label && (
