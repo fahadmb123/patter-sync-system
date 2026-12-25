@@ -11,11 +11,16 @@ import {
 } from '../components/sections';
 import { useDownloadNotice } from '../hooks';
 
-export function LandingPage() {
+interface LandingPageProps {
+  signedInEmail?: string | null;
+  onNavigateLogin?: () => void;
+}
+
+export function LandingPage({ signedInEmail, onNavigateLogin }: LandingPageProps) {
   const { downloadNote, triggerDownload } = useDownloadNotice();
 
   return (
-    <PageLayout>
+    <PageLayout signedInEmail={signedInEmail} onOpenAuth={onNavigateLogin}>
       {/* Hero & Live Desktop Preview */}
       <HeroSection downloadNote={downloadNote} onDownload={triggerDownload} />
 

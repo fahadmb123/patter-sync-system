@@ -1,7 +1,8 @@
-// [auth] Sign-in form view reusing FormField and ActionButton
+// [auth] Centered frosted-pill Login view reusing AuthFormHeader
 
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormField, MaterialIcon } from '../ui';
+import { AuthFormHeader } from './AuthFormHeader';
 import { isValidEmail } from './authTypes';
 
 interface SignInViewProps {
@@ -14,7 +15,7 @@ interface SignInViewProps {
 }
 
 /**
- * Credential login view with forgot-password navigation and inline validation.
+ * Glassmorphism Login view with Remember me checkbox and Forgot password trigger.
  */
 export function SignInView({
   email,
@@ -25,6 +26,7 @@ export function SignInView({
   onSuccess,
 }: SignInViewProps) {
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(e: FormEvent) {
@@ -42,11 +44,13 @@ export function SignInView({
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-3.5 sm:gap-4 2xl:gap-5" onSubmit={handleSubmit} noValidate>
+      <AuthFormHeader title="Login" subtitle="Sign in to your account" />
+
       {notice && (
         <div
           role="status"
-          className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm"
+          className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm"
         >
           <MaterialIcon name="check_circle" className="text-[16px] shrink-0" />
           <span>{notice}</span>
@@ -54,53 +58,75 @@ export function SignInView({
       )}
 
       <FormField
-        label="Email"
+        label="Username / Email"
+        hideLabel
         type="email"
-        icon="mail"
+        icon="person"
+        iconSide="right"
         value={email}
         onChange={(next) => {
           onEmailChange(next);
           if (error) setError(null);
         }}
-        placeholder="you@example.com"
+        placeholder="Username / Email"
         autoComplete="email"
       />
 
       <FormField
         label="Password"
+        hideLabel
         type="password"
-        icon="lock"
         value={password}
         onChange={(next) => {
           setPassword(next);
           if (error) setError(null);
         }}
-        placeholder="••••••••"
+        placeholder="Password"
         autoComplete="current-password"
-        labelAction={
-          <button
-            type="button"
-            onClick={onForgotPassword}
-            className="font-body font-bold text-label-sm text-primary hover:text-primary-hover transition-colors duration-state-change"
-          >
-            Forgot password?
-          </button>
-        }
         error={error}
       />
 
-      <ActionButton type="submit" variant="primary" size="lg" className="w-full mt-1">
-        Sign In
-      </ActionButton>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5">
+        <label className="inline-flex items-center gap-2 cursor-pointer select-none whitespace-nowrap">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className="w-4 h-4 rounded border-outline text-primary focus:ring-primary/30 bg-surface/85"
+          />
+          <span className="font-body font-semibold text-label-sm text-on-surface-variant">
+            Remember me
+          </span>
+        </label>
+
+        <button
+          type="button"
+          onClick={onForgotPassword}
+          className="font-body font-semibold text-label-sm text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
+        >
+          Forgot password?
+        </button>
+      </div>
+
+      <div className="flex justify-center pt-1">
+        <ActionButton
+          type="submit"
+          variant="glow"
+          size="md"
+          className="px-10 2xl:px-12 py-2.5 2xl:py-3.5 uppercase whitespace-nowrap"
+        >
+          Sign In
+        </ActionButton>
+      </div>
 
       <p className="font-body font-medium text-label-sm text-on-surface-variant text-center pt-1">
-        New to PatterSync?{' '}
+        Don&apos;t have an account?{' '}
         <button
           type="button"
           onClick={onSwitchToSignUp}
-          className="font-bold text-primary hover:underline"
+          className="font-bold text-on-surface hover:text-primary transition-colors duration-state-change"
         >
-          Create an account
+          Sign Up
         </button>
       </p>
     </form>

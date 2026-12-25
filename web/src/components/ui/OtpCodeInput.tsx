@@ -58,7 +58,7 @@ export const OtpCodeInput = memo(function OtpCodeInput({
   }
 
   return (
-    <div role="group" aria-label={ariaLabel} className="grid grid-cols-6 gap-2 sm:gap-2.5">
+    <div role="group" aria-label={ariaLabel} className="grid grid-cols-6 gap-1.5 sm:gap-2.5 2xl:gap-3">
       {digits.map((digit, index) => (
         <input
           key={index}
@@ -73,7 +73,7 @@ export const OtpCodeInput = memo(function OtpCodeInput({
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
           aria-label={`Verification digit ${index + 1}`}
-          className="w-full h-12 sm:h-14 px-0 rounded-xl glass-tier-3 font-mono font-bold text-lg sm:text-headline-md text-center text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none transition-colors duration-state-change"
+          className="w-full h-11 sm:h-12 2xl:h-14 px-0 rounded-xl auth-pill-input font-mono font-bold text-base sm:text-headline-md 2xl:text-2xl text-center text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none transition-colors duration-state-change"
         />
       ))}
     </div>

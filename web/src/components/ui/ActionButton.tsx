@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 
-export type ActionVariant = 'primary' | 'glass' | 'surface' | 'banner-outline';
+export type ActionVariant = 'primary' | 'glow' | 'glass' | 'surface' | 'banner-outline';
 export type ActionSize = 'sm' | 'md' | 'lg';
 
 interface ActionButtonProps {
@@ -23,6 +23,7 @@ interface ActionButtonProps {
 
 const VARIANT_CLASSES: Record<ActionVariant, string> = {
   primary: 'btn-sapphire bg-primary text-on-primary',
+  glow: 'auth-btn-glow bg-primary text-on-primary tracking-[0.04em]',
   glass: 'glass-tier-3 text-on-surface',
   surface: 'bg-surface text-primary shadow-lg hover:bg-primary-container',
   'banner-outline':

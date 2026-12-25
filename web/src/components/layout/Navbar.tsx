@@ -147,9 +147,12 @@ export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
 
               <div className="flex items-center gap-2">
                 {onOpenAuth && (
-                  <motion.button
-                    type="button"
-                    onClick={onOpenAuth}
+                  <motion.a
+                    href="/login"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpenAuth();
+                    }}
                     initial={false}
                     animate={{
                       borderRadius: scrolled ? 20 : 8,
@@ -158,7 +161,7 @@ export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
                     className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 font-body font-bold text-label-sm lg:text-label-lg glass-tier-3 text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
                   >
                     <AuthTriggerLabel signedInEmail={signedInEmail} truncateEmail />
-                  </motion.button>
+                  </motion.a>
                 )}
 
                 <motion.a
@@ -209,16 +212,17 @@ export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
             >
               <NavLinkList variant="mobile" onItemClick={() => setMenuOpen(false)} />
               {onOpenAuth && (
-                <button
-                  type="button"
-                  onClick={() => {
+                <a
+                  href="/login"
+                  onClick={(e) => {
+                    e.preventDefault();
                     setMenuOpen(false);
                     onOpenAuth();
                   }}
                   className="sm:hidden mt-1 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-tier-3 font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change"
                 >
                   <AuthTriggerLabel signedInEmail={signedInEmail} />
-                </button>
+                </a>
               )}
             </motion.nav>
           )}
