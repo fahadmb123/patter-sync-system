@@ -37,9 +37,8 @@ export function LandingPage() {
             </div>
 
             <div className="flex flex-col items-center gap-gutter-md max-w-4xl 2xl:max-w-5xl">
-              <h1 className="font-headline text-3xl sm:text-5xl md:text-display-xl 2xl:text-[72px] 2xl:leading-[1.08] tracking-tight text-on-surface text-balance">
-                Speak Malayalam on Phone.{' '}
-                <span className="text-gradient-brand">Paste Instantly on Windows.</span>
+              <h1 className="font-headline font-extrabold text-3xl sm:text-5xl md:text-display-xl 2xl:text-[72px] 2xl:leading-[1.08] tracking-[-0.03em] text-on-surface text-balance">
+                Speak Malayalam on Phone. Paste Instantly on Windows.
               </h1>
               <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant max-w-2xl 2xl:max-w-3xl text-pretty">
                 PatterSync turns your Android phone into a live speech-to-text microphone for your Windows PC—supporting both modern Malayalam Unicode and legacy ML-TT Karthika for Word 2007.
@@ -100,7 +99,7 @@ export function LandingPage() {
             {/* Quick Highlights Row */}
             <div className="w-full max-w-5xl 2xl:max-w-6xl grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md">
               <div className="rounded-xl glass-tier-2 px-gutter-lg py-gutter-md flex flex-col items-center gap-1">
-                <span className="font-headline text-headline-md text-gradient-brand">
+                <span className="font-headline font-extrabold text-headline-md tracking-[-0.02em] text-on-surface">
                   2 Formats
                 </span>
                 <span className="font-body text-label-sm text-on-surface-variant">
@@ -108,7 +107,7 @@ export function LandingPage() {
                 </span>
               </div>
               <div className="rounded-xl glass-tier-2 px-gutter-lg py-gutter-md flex flex-col items-center gap-1">
-                <span className="font-headline text-headline-md text-gradient-brand">
+                <span className="font-headline font-extrabold text-headline-md tracking-[-0.02em] text-on-surface">
                   100% Local
                 </span>
                 <span className="font-body text-label-sm text-on-surface-variant">
@@ -116,7 +115,7 @@ export function LandingPage() {
                 </span>
               </div>
               <div className="rounded-xl glass-tier-2 px-gutter-lg py-gutter-md flex flex-col items-center gap-1">
-                <span className="font-headline text-headline-md text-gradient-brand">
+                <span className="font-headline font-extrabold text-headline-md tracking-[-0.02em] text-on-surface">
                   Open Source
                 </span>
                 <span className="font-body text-label-sm text-on-surface-variant">
@@ -139,7 +138,7 @@ export function LandingPage() {
               Privacy-First &bull; Open Source
             </span>
 
-            <h2 className="font-headline text-2xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-primary max-w-3xl text-balance">
+            <h2 className="font-headline font-extrabold text-2xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] tracking-[-0.025em] text-on-primary max-w-3xl text-balance">
               Ready to Type Malayalam at the Speed of Speech?
             </h2>
 

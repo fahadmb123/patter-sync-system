@@ -149,10 +149,9 @@ export function DesktopKarthikaSection() {
 
           <h2
             id="desktop-heading"
-            className="font-headline text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-tight text-balance"
+            className="font-headline font-extrabold text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-[-0.025em] text-balance"
           >
-            Built for{' '}
-            <span className="text-gradient-brand">Unicode &amp; Word 2007 Typists.</span>
+            Built for Unicode &amp; Word 2007 Typists.
           </h2>
 
           <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant text-pretty">

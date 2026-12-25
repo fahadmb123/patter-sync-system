@@ -37,10 +37,9 @@ export function MobileShowcaseSection() {
 
           <h2
             id="android-heading"
-            className="font-headline text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-tight text-balance"
+            className="font-headline font-extrabold text-3xl sm:text-display-lg-mobile md:text-display-lg 2xl:text-[52px] 2xl:leading-[1.12] text-on-surface tracking-[-0.025em] text-balance"
           >
-            Your Phone Becomes a{' '}
-            <span className="text-gradient-brand">Wireless Malayalam Mic.</span>
+            Your Phone Becomes a Wireless Malayalam Mic.
           </h2>
 
           <p className="font-body text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant max-w-2xl text-pretty">
