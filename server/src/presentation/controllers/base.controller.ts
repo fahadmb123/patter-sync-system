@@ -16,9 +16,13 @@ export abstract class BaseController {
   };
 
   protected getBody<TBody>(req: Request): TBody { return req.body as TBody; }
+
   protected getParams<TParams = Record<string, string>>(req: Request): TParams { return req.params as TParams; }
+
   protected getQuery<TQuery = Record<string, unknown>>(req: Request): TQuery { return req.query as TQuery; }
+
   protected sendResponse<TData>(res: Response, payload: IAuthResponseCode<TData>): void { sendApiResponse(res, payload); }
+
   protected noContent(res: Response): void { res.status(HTTP_STATUS.NO_CONTENT).send(); }
 
   protected ok<TData>(res: Response, data: TData, message: string = AUTH_SUCCESS_MESSAGES.REQUEST_SUCCESS): void {
@@ -31,6 +35,7 @@ export abstract class BaseController {
 
   protected fail(res: Response, statusCode: HttpStatusCode, code: string, message: string, details?: Record<string, unknown>): void {
     const payload: IErrorResponsePayload = { statusCode, success: false, code, message, ...(details ? { details } : {}) };
+
     sendErrorResponse(res, payload);
   }
 }

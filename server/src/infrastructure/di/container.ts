@@ -13,7 +13,9 @@ import { BcryptPasswordHasher } from '../services/bcrypt-password-hasher.service
 
 export function configureParentContainer(target: DependencyContainer = container): DependencyContainer {
   if (!target.isRegistered(DI_TOKENS.LogLevel)) target.registerInstance<string>(DI_TOKENS.LogLevel, envConfig.LOG_LEVEL);
+
   if (!target.isRegistered(DI_TOKENS.BcryptSaltRounds)) target.registerInstance<number>(DI_TOKENS.BcryptSaltRounds, envConfig.BCRYPT_SALT_ROUNDS);
+
   if (!target.isRegistered(DI_TOKENS.Logger)) target.registerSingleton<ILogger>(DI_TOKENS.Logger, PinoLogger);
 
   if (!target.isRegistered(DI_TOKENS.PrismaClient)) {
@@ -23,7 +25,9 @@ export function configureParentContainer(target: DependencyContainer = container
   }
 
   if (!target.isRegistered(DI_TOKENS.PasswordHasher)) target.registerSingleton<IPasswordHasher>(DI_TOKENS.PasswordHasher, BcryptPasswordHasher);
+
   if (!target.isRegistered(DI_TOKENS.ErrorMiddleware)) target.registerSingleton<ErrorMiddleware>(DI_TOKENS.ErrorMiddleware, ErrorMiddleware);
+
   if (!target.isRegistered(DI_TOKENS.HealthController)) target.registerSingleton<HealthController>(DI_TOKENS.HealthController, HealthController);
 
   return target;

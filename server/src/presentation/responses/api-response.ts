@@ -12,4 +12,5 @@ export interface IErrorResponsePayload {
 }
 
 export function sendApiResponse<TData>(res: Response, payload: IAuthResponseCode<TData>): void { res.status(payload.statusCode).json(payload); }
+
 export function sendErrorResponse(res: Response, payload: IErrorResponsePayload): void { res.status(payload.statusCode).json(payload); }

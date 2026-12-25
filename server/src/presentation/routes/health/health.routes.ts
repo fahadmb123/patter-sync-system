@@ -8,6 +8,8 @@ import { HealthController } from '../../controllers/health/health.controller';
 export function createHealthRouter(container: DependencyContainer = parentContainer): Router {
   const router = Router();
   const healthController = container.resolve<HealthController>(DI_TOKENS.HealthController);
+
   router.get(HEALTH_ROUTES.CHECK, healthController.handle);
+
   return router;
 }

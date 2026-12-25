@@ -27,10 +27,12 @@ export class SignUpUseCase implements IUseCase<ISignUpRequestDTO, ISignUpRespons
 
   public async execute(request: ISignUpRequestDTO): Promise<ISignUpResponseDTO> {
     const normalizedEmail = UserEntity.normalizeEmail(request.email);
+
     this.logger.info(AUTH_LOG_MESSAGES.SIGN_UP_REQUESTED, { email: normalizedEmail });
 
     if (await this.authRepository.existsByEmail(normalizedEmail)) {
       this.logger.warn(AUTH_LOG_MESSAGES.SIGN_UP_DUPLICATE_EMAIL, { email: normalizedEmail });
+
       ApplicationError.conflict(AUTH_ERROR_MESSAGES.EMAIL_ALREADY_EXISTS, AUTH_ERROR_CODES.EMAIL_ALREADY_EXISTS, { field: AUTH_FIELDS.EMAIL });
     }
 
@@ -42,9 +44,11 @@ export class SignUpUseCase implements IUseCase<ISignUpRequestDTO, ISignUpRespons
     }
 
     const passwordHash = await this.passwordHasher.hash(request.password);
+
     const savedUser = await this.authRepository.create(AuthMapper.toDomain(request, passwordHash));
 
     this.logger.info(AUTH_LOG_MESSAGES.SIGN_UP_COMPLETED, { userId: savedUser.id, email: savedUser.email });
+
     return AuthMapper.toSignUpResponseDTO(savedUser);
   }
 }

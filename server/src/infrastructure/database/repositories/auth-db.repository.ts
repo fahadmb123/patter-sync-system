@@ -21,31 +21,38 @@ export class AuthDbRepository implements IAuthRepository {
 
   public async findByEmail(email: string): Promise<UserEntity | null> {
     const record = await this.prisma.user.findUnique({ where: { email: UserEntity.normalizeEmail(email) } });
+
     return record ? AuthMapper.toDomain(record) : null;
   }
 
   public async findById(id: string): Promise<UserEntity | null> {
     const record = await this.prisma.user.findUnique({ where: { id } });
+
     return record ? AuthMapper.toDomain(record) : null;
   }
 
   public async existsByEmail(email: string): Promise<boolean> {
     const existing = await this.prisma.user.findUnique({ where: { email: UserEntity.normalizeEmail(email) }, select: { id: true } });
+
     return existing !== null;
   }
 
   public async create(user: UserEntity): Promise<UserEntity> {
     try {
       const created = await this.prisma.user.create({ data: AuthMapper.toPersistence(user) });
+
       this.logger.info('Persisted new user record in auth DB', { userId: created.id, email: created.email });
+
       return AuthMapper.toDomain(created);
     } catch (error) {
       if (isPrismaUniqueViolation(error)) {
         this.logger.warn('Unique email constraint hit during user insert', { email: user.email });
+
         ApplicationError.conflict(AUTH_ERROR_MESSAGES.EMAIL_ALREADY_EXISTS, AUTH_ERROR_CODES.EMAIL_ALREADY_EXISTS, { field: AUTH_FIELDS.EMAIL });
       }
 
       this.logger.error('Failed to persist user record in auth DB', { email: user.email, error: error instanceof Error ? error.message : String(error) });
+
       ApplicationError.internal(AUTH_ERROR_MESSAGES.DATABASE_UNAVAILABLE, AUTH_ERROR_CODES.DATABASE_ERROR);
     }
   }

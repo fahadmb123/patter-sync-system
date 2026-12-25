@@ -15,7 +15,9 @@ const server = app.listen(envConfig.PORT, () => logger.info('PatterSync server l
 
 async function shutdown(signal: string): Promise<void> {
   logger.info('Shutting down PatterSync server', { signal });
+
   server.closeAllConnections?.();
+
   server.close(async () => {
     await disconnectPrisma(prisma);
     process.exit(0);
@@ -23,4 +25,5 @@ async function shutdown(signal: string): Promise<void> {
 }
 
 process.on('SIGINT', () => void shutdown('SIGINT'));
+
 process.on('SIGTERM', () => void shutdown('SIGTERM'));

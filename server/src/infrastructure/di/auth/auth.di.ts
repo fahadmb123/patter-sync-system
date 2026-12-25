@@ -25,11 +25,17 @@ export function createAuthChildContainer(parent: DependencyContainer = parentCon
   const authChild = parent.createChildContainer();
 
   authChild.registerSingleton<IAuthRepository>(DI_TOKENS.AuthRepository, AuthDbRepository);
+
   authChild.registerSingleton<IUseCase<ISignUpRequestDTO, ISignUpResponseDTO>>(DI_TOKENS.SignUpUseCase, SignUpUseCase);
+
   authChild.registerSingleton<IUseCase<ISignInRequestDTO, ISignInResponseDTO>>(DI_TOKENS.SignInUseCase, SignInUseCase);
+
   authChild.registerSingleton<IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>>(DI_TOKENS.ForgotPasswordUseCase, ForgotPasswordUseCase);
+
   authChild.registerSingleton<IUseCase<IVerifyEmailRequestDTO, IVerifyEmailResponseDTO>>(DI_TOKENS.VerifyEmailUseCase, VerifyEmailUseCase);
+
   authChild.registerSingleton<IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO>>(DI_TOKENS.ResetPasswordUseCase, ResetPasswordUseCase);
+
   authChild.registerSingleton<SignUpController>(DI_TOKENS.SignUpController, SignUpController);
 
   return authChild;

@@ -14,6 +14,7 @@ export class SignUpController extends BaseController {
 
   protected async executeImpl(req: Request, res: Response): Promise<void> {
     const { fullName, email, password } = this.getBody<ISignUpRequestDTO>(req);
+
     this.sendResponse(res, await this.signUpUseCase.execute({ fullName, email, password }));
   }
 }

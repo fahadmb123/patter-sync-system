@@ -39,10 +39,13 @@ export class UserEntity {
     const normalizedEmail = UserEntity.normalizeEmail(input.email);
 
     if (trimmedName.length < 2) throw new ValidationError(AUTH_ERROR_MESSAGES.FULL_NAME_REQUIRED, AUTH_ERROR_CODES.INVALID_INPUT);
+
     if (!SIMPLE_EMAIL_PATTERN.test(normalizedEmail)) throw new ValidationError(AUTH_ERROR_MESSAGES.INVALID_EMAIL, AUTH_ERROR_CODES.INVALID_INPUT);
+
     if (!input.passwordHash?.trim()) throw new ValidationError(AUTH_ERROR_MESSAGES.WEAK_PASSWORD, AUTH_ERROR_CODES.INVALID_INPUT);
 
     const now = new Date();
+
     return new UserEntity({
       id: input.id,
       fullName: trimmedName,
@@ -56,12 +59,20 @@ export class UserEntity {
   }
 
   public get id(): string { return this.props.id; }
+
   public get fullName(): string { return this.props.fullName; }
+
   public get email(): string { return this.props.email; }
+
   public get passwordHash(): string { return this.props.passwordHash; }
+
   public get role(): UserRole { return this.props.role; }
+
   public get isEmailVerified(): boolean { return this.props.isEmailVerified; }
+
   public get createdAt(): Date { return this.props.createdAt; }
+
   public get updatedAt(): Date { return this.props.updatedAt; }
+
   public toObject(): UserProps { return { ...this.props }; }
 }
