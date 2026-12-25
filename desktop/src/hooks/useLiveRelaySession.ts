@@ -1,6 +1,7 @@
 // [hooks] Live relay simulation, clipboard auto-copy, and sample phrase controls
 
 import { useCallback, useEffect, useState } from 'react';
+import type { WorkspaceViewMode } from '../data/desktopConfig';
 import {
   getAutoCopy,
   getLegacyCopyMode,
@@ -12,7 +13,7 @@ import { useTransientState } from './useTransientState';
 
 interface UseLiveRelaySessionOptions {
   activeEntry: TranscriptEntry;
-  viewMode: 'split' | 'unicode' | 'karthika';
+  viewMode: WorkspaceViewMode;
   onSelectEntry: (entry: TranscriptEntry) => void;
   onSaveToHistory: (entry: TranscriptEntry) => void;
 }

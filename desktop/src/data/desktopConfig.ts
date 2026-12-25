@@ -3,7 +3,7 @@
 import type { SegmentOption } from '../components/ui';
 
 export type AppRoute = 'live' | 'history' | 'settings';
-export type WorkspaceViewMode = 'split' | 'unicode' | 'karthika';
+export type WorkspaceViewMode = 'split' | 'unicode' | 'karthika' | 'live';
 export type HistoryFilter = 'with-karthika' | 'all';
 export type CopyModeOption = 'karthika' | 'unicode';
 export type AuthMode = 'signin' | 'signup';
@@ -18,6 +18,7 @@ export const WORKSPACE_VIEW_OPTIONS: readonly SegmentOption<WorkspaceViewMode>[]
   { id: 'split', label: 'Split View' },
   { id: 'unicode', label: 'Unicode' },
   { id: 'karthika', label: 'ML-TT' },
+  { id: 'live', label: 'Gemini Live' },
 ];
 
 export const HISTORY_VIEW_OPTIONS: readonly SegmentOption<HistoryFilter>[] = [
