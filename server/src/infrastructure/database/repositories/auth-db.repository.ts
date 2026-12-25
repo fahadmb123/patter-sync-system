@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { ApplicationError } from '../../../application/errors/application.error';
 import type { ILogger } from '../../../application/interfaces/services/logger.interface';
+import { AuthMapper } from '../../../application/mappers/auth.mapper';
 import { UserEntity } from '../../../domain/entities/user/user.entity';
 import type { IAuthRepository } from '../../../domain/repositories/data-repository-interfaces/auth.repository.interface';
 import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
@@ -8,7 +9,6 @@ import {
   AUTH_ERROR_MESSAGES,
   AUTH_FIELDS,
 } from '../../../shared/constants/messages/error/auth.error-messages';
-import { UserPrismaMapper } from '../mappers/user.prisma-mapper';
 
 function isPrismaUniqueViolation(error: unknown): boolean {
   return (
@@ -30,14 +30,14 @@ export class AuthDbRepository implements IAuthRepository {
     const record = await this.prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
-    return record ? UserPrismaMapper.toDomain(record) : null;
+    return record ? AuthMapper.toDomain(record) : null;
   }
 
   public async findById(id: string): Promise<UserEntity | null> {
     const record = await this.prisma.user.findUnique({
       where: { id },
     });
-    return record ? UserPrismaMapper.toDomain(record) : null;
+    return record ? AuthMapper.toDomain(record) : null;
   }
 
   public async existsByEmail(email: string): Promise<boolean> {
@@ -51,7 +51,7 @@ export class AuthDbRepository implements IAuthRepository {
 
   public async create(user: UserEntity): Promise<UserEntity> {
     try {
-      const persistenceData = UserPrismaMapper.toPersistence(user);
+      const persistenceData = AuthMapper.toPersistence(user);
       const created = await this.prisma.user.create({
         data: persistenceData,
       });
@@ -61,7 +61,7 @@ export class AuthDbRepository implements IAuthRepository {
         email: created.email,
       });
 
-      return UserPrismaMapper.toDomain(created);
+      return AuthMapper.toDomain(created);
     } catch (error) {
       if (isPrismaUniqueViolation(error)) {
         this.logger.warn('Unique email constraint hit during user insert', {
@@ -91,7 +91,7 @@ export class AuthDbRepository implements IAuthRepository {
       where: { id },
       data: { isEmailVerified: true },
     });
-    return UserPrismaMapper.toDomain(updated);
+    return AuthMapper.toDomain(updated);
   }
 
   public async updatePasswordHash(id: string, passwordHash: string): Promise<UserEntity> {
@@ -99,6 +99,6 @@ export class AuthDbRepository implements IAuthRepository {
       where: { id },
       data: { passwordHash },
     });
-    return UserPrismaMapper.toDomain(updated);
+    return AuthMapper.toDomain(updated);
   }
 }
