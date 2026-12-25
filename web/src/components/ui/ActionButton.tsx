@@ -17,6 +17,8 @@ interface ActionButtonProps {
   target?: string;
   rel?: string;
   type?: 'button' | 'submit';
+  disabled?: boolean;
+  ariaLabel?: string;
 }
 
 const VARIANT_CLASSES: Record<ActionVariant, string> = {
@@ -48,14 +50,16 @@ export function ActionButton({
   target,
   rel,
   type = 'button',
+  disabled = false,
+  ariaLabel,
 }: ActionButtonProps) {
   const widthClass = fullWidthOnMobile ? 'w-full sm:w-auto' : '';
   const sharedClass =
-    `${widthClass} inline-flex items-center justify-center rounded-full font-body font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim();
+    `${widthClass} inline-flex items-center justify-center rounded-full font-body font-bold disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim();
 
   if (href) {
     return (
-      <a href={href} target={target} rel={rel} className={sharedClass}>
+      <a href={href} target={target} rel={rel} aria-label={ariaLabel} className={sharedClass}>
         {icon}
         <span>{children}</span>
       </a>
@@ -63,7 +67,13 @@ export function ActionButton({
   }
 
   return (
-    <button type={type} onClick={onClick} className={sharedClass}>
+    <button
+      type={type}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      onClick={onClick}
+      className={sharedClass}
+    >
       {icon}
       <span>{children}</span>
     </button>

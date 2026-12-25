@@ -18,6 +18,24 @@ interface NavLinksProps {
   onItemClick?: () => void;
 }
 
+interface AuthTriggerLabelProps {
+  signedInEmail?: string | null;
+  truncateEmail?: boolean;
+}
+
+/** Shared Sign In / active session label rendered in desktop navbar and mobile drawer. */
+function AuthTriggerLabel({ signedInEmail, truncateEmail = false }: AuthTriggerLabelProps) {
+  if (!signedInEmail) return <span>Sign In</span>;
+
+  const displayLabel = truncateEmail ? signedInEmail.split('@')[0] : signedInEmail;
+  return (
+    <>
+      <span className="w-2 h-2 rounded-full bg-emerald emerald-glow shrink-0" aria-hidden="true" />
+      <span className={truncateEmail ? 'max-w-[110px] truncate' : 'truncate'}>{displayLabel}</span>
+    </>
+  );
+}
+
 /** Shared navigation link list rendered in both desktop header and mobile drawer. */
 function NavLinkList({ variant, onItemClick }: NavLinksProps) {
   const linkClass =
@@ -46,10 +64,15 @@ function NavLinkList({ variant, onItemClick }: NavLinksProps) {
   );
 }
 
+interface NavbarProps {
+  signedInEmail?: string | null;
+  onOpenAuth?: () => void;
+}
+
 /**
  * Scroll-reactive top navigation bar that morphs from a flush header into a floating pill.
  */
-export function Navbar() {
+export function Navbar({ signedInEmail, onOpenAuth }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { scrolled, barWidth, padX, mobileMenuWidth } = useNavbarScroll();
 
@@ -122,21 +145,38 @@ export function Navbar() {
                 <NavLinkList variant="desktop" />
               </nav>
 
-              <motion.a
-                href="#download"
-                initial={false}
-                animate={{
-                  borderRadius: scrolled ? 20 : 8,
-                  boxShadow: scrolled
-                    ? 'inset 0 1px 1px rgba(255,255,255,0.45), 0 10px 26px rgba(37,99,235,0.32)'
-                    : 'inset 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(37,99,235,0)',
-                }}
-                whileHover={{ backgroundColor: '#1E40AF' }}
-                transition={NAVBAR_SPRING}
-                className="inline-flex items-center gap-gutter-xs px-4 py-2 font-body font-bold text-label-sm sm:text-label-lg bg-primary text-on-primary"
-              >
-                <span>Download</span>
-              </motion.a>
+              <div className="flex items-center gap-2">
+                {onOpenAuth && (
+                  <motion.button
+                    type="button"
+                    onClick={onOpenAuth}
+                    initial={false}
+                    animate={{
+                      borderRadius: scrolled ? 20 : 8,
+                    }}
+                    transition={NAVBAR_SPRING}
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 font-body font-bold text-label-sm lg:text-label-lg glass-tier-3 text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
+                  >
+                    <AuthTriggerLabel signedInEmail={signedInEmail} truncateEmail />
+                  </motion.button>
+                )}
+
+                <motion.a
+                  href="#download"
+                  initial={false}
+                  animate={{
+                    borderRadius: scrolled ? 20 : 8,
+                    boxShadow: scrolled
+                      ? 'inset 0 1px 1px rgba(255,255,255,0.45), 0 10px 26px rgba(37,99,235,0.32)'
+                      : 'inset 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(37,99,235,0)',
+                  }}
+                  whileHover={{ backgroundColor: '#1E40AF' }}
+                  transition={NAVBAR_SPRING}
+                  className="inline-flex items-center gap-gutter-xs px-4 py-2 font-body font-bold text-label-sm sm:text-label-lg bg-primary text-on-primary"
+                >
+                  <span>Download</span>
+                </motion.a>
+              </div>
 
               <motion.button
                 type="button"
@@ -168,6 +208,18 @@ export function Navbar() {
               className="pointer-events-auto md:hidden glass-tier-2 rounded-2xl p-3 flex flex-col gap-1"
             >
               <NavLinkList variant="mobile" onItemClick={() => setMenuOpen(false)} />
+              {onOpenAuth && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenAuth();
+                  }}
+                  className="sm:hidden mt-1 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-tier-3 font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change"
+                >
+                  <AuthTriggerLabel signedInEmail={signedInEmail} />
+                </button>
+              )}
             </motion.nav>
           )}
         </AnimatePresence>

@@ -11,6 +11,7 @@ interface SegmentedTabsProps<T extends string> {
   onChange: (next: T) => void;
   ariaLabel: string;
   variant?: 'pill-group' | 'contained';
+  fullWidth?: boolean;
 }
 
 /**
@@ -22,6 +23,7 @@ export function SegmentedTabs<T extends string>({
   onChange,
   ariaLabel,
   variant = 'contained',
+  fullWidth = false,
 }: SegmentedTabsProps<T>) {
   if (variant === 'pill-group') {
     return (
@@ -53,7 +55,9 @@ export function SegmentedTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex items-center p-1 rounded-full glass-tier-3 gap-1"
+      className={`${
+        fullWidth ? 'flex w-full' : 'inline-flex'
+      } items-center p-1 rounded-full glass-tier-3 gap-1`}
     >
       {options.map((option) => {
         const active = value === option.id;
@@ -64,9 +68,11 @@ export function SegmentedTabs<T extends string>({
             type="button"
             aria-selected={active}
             onClick={() => onChange(option.id)}
-            className={`px-3 py-1 rounded-full font-body font-bold text-label-sm transition-colors duration-state-change ${
+            className={`${
+              fullWidth ? 'flex-1 py-2' : 'px-3 py-1'
+            } px-3 rounded-full font-body font-bold text-label-sm transition-colors duration-state-change ${
               active
-                ? 'bg-primary text-on-primary'
+                ? 'bg-primary text-on-primary shadow-sm'
                 : 'text-on-surface-variant hover:text-on-surface'
             }`}
           >
