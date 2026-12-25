@@ -1,6 +1,17 @@
-import { useState } from 'react';
+// [screens] Searchable local Malayalam transcript history screen reusing TranscriptCard
+
+import { useCallback, useMemo, useState } from 'react';
 import {
-  copyToClipboard,
+  ActionButton,
+  GlassCard,
+  MaterialIcon,
+  ScreenHeader,
+  TranscriptCard,
+} from '../components/ui';
+import { SYNC_MODE_META } from '../data/navigation';
+import { useCopyFeedback, useTransientState } from '../hooks';
+import {
+  getTranscriptText,
   sendTranscriptToDesktop,
   type PairingState,
 } from '../lib/bridge';
@@ -14,6 +25,9 @@ interface HistoryScreenProps {
   onOpenPair: () => void;
 }
 
+/**
+ * Displays filtered saved transcripts with clipboard copy, resend, and local deletion controls.
+ */
 export function HistoryScreen({
   history,
   syncMode,
@@ -22,81 +36,69 @@ export function HistoryScreen({
   onOpenPair,
 }: HistoryScreenProps) {
   const [query, setQuery] = useState('');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [sentId, setSentId] = useState<string | null>(null);
-  const [pulling, setPulling] = useState(false);
+  const { copiedKey: copiedId, copy } = useCopyFeedback<string>();
+  const { value: sentId, trigger: triggerSent } = useTransientState<string>();
+  const { value: pulling, trigger: triggerPull } = useTransientState<boolean>(900);
 
-  const normalizedQuery = query.trim().toLowerCase();
-  const visibleHistory = normalizedQuery
-    ? history.filter((item) =>
-        item.unicode.toLowerCase().includes(normalizedQuery),
-      )
-    : history;
+  const visibleHistory = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) return history;
+    return history.filter((item) =>
+      item.unicode.toLowerCase().includes(normalizedQuery),
+    );
+  }, [history, query]);
 
-  async function handleCopy(entry: MobileTranscript) {
-    const value = syncMode === 'karthika' ? entry.karthika : entry.unicode;
-    await copyToClipboard(value);
-    setCopiedId(entry.id);
-    window.setTimeout(() => {
-      setCopiedId((prev) => (prev === entry.id ? null : prev));
-    }, 1400);
-  }
+  const handleCopy = useCallback(
+    (entry: MobileTranscript) => {
+      void copy(getTranscriptText(entry, syncMode), entry.id);
+    },
+    [copy, syncMode],
+  );
 
-  async function handleResend(entry: MobileTranscript) {
-    if (!pairing.connected) {
-      onOpenPair();
-      return;
-    }
-    await sendTranscriptToDesktop(entry);
-    setSentId(entry.id);
-    window.setTimeout(() => {
-      setSentId((prev) => (prev === entry.id ? null : prev));
-    }, 1400);
-  }
+  const handleResend = useCallback(
+    async (entry: MobileTranscript) => {
+      if (!pairing.connected) {
+        onOpenPair();
+        return;
+      }
+      await sendTranscriptToDesktop(entry);
+      triggerSent(entry.id);
+    },
+    [onOpenPair, pairing.connected, triggerSent],
+  );
 
-  function handlePullSync() {
-    setPulling(true);
-    window.setTimeout(() => setPulling(false), 900);
-  }
+  const handlePullSync = useCallback(() => {
+    triggerPull(true);
+  }, [triggerPull]);
 
   return (
     <div className="relative z-10 flex-1 flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <div className="flex flex-col">
-          <h1 className="font-headline font-black text-headline-lg text-on-surface tracking-[-0.025em]">
-            History
-          </h1>
-          <p className="font-body font-semibold text-label-sm text-on-surface-variant">
-            {syncMode === 'karthika' ? 'ML-TT Karthika mode' : 'Malayalam Unicode mode'}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handlePullSync}
-          aria-label="Sync history with desktop"
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full glass-tier-3 font-body font-bold text-label-sm text-on-surface transition-colors duration-state-change shrink-0"
-        >
-          <span
-            className={`material-symbols-outlined text-[18px] ${
-              pulling ? 'animate-spin text-primary' : ''
-            }`}
-            aria-hidden="true"
+      <ScreenHeader
+        title="History"
+        subtitle={SYNC_MODE_META[syncMode].historySubtitle}
+        rightAction={
+          <ActionButton
+            variant="glass"
+            size="md"
+            ariaLabel="Sync history with desktop"
+            className="shrink-0"
+            icon={
+              <MaterialIcon
+                name="sync"
+                className={`text-[18px] ${pulling ? 'animate-spin text-primary' : ''}`}
+              />
+            }
+            onClick={handlePullSync}
           >
-            sync
-          </span>
-          <span>{pulling ? 'Syncing' : 'Sync'}</span>
-        </button>
-      </div>
+            {pulling ? 'Syncing' : 'Sync'}
+          </ActionButton>
+        }
+      />
 
-      {/* Search Pill */}
       <label className="relative flex items-center w-full">
         <span className="sr-only">Search transcripts</span>
-        <span
-          className="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-4 pointer-events-none"
-          aria-hidden="true"
-        >
-          search
+        <span className="absolute left-4 pointer-events-none text-on-surface-variant">
+          <MaterialIcon name="search" className="text-[18px]" />
         </span>
         <input
           type="search"
@@ -107,63 +109,31 @@ export function HistoryScreen({
         />
       </label>
 
-      {/* Stacked Glass History Cards */}
       <section aria-label="Saved transcripts" className="flex flex-col gap-3">
         {visibleHistory.length === 0 ? (
-          <div className="rounded-2xl glass-tier-2 p-6 text-center font-body font-semibold text-body-md text-on-surface-variant">
+          <GlassCard
+            variant="tier-2"
+            className="rounded-2xl p-6 text-center font-body font-semibold text-body-md text-on-surface-variant"
+          >
             No transcripts found
-          </div>
+          </GlassCard>
         ) : (
           visibleHistory.map((entry) => (
-            <article
+            <TranscriptCard
               key={entry.id}
-              className="w-full rounded-2xl glass-tier-2 p-4 sm:p-5 flex flex-col gap-3"
-            >
-              <p className="font-malayalam text-malayalam-card leading-[1.75] py-0.5 text-on-surface">
-                {entry.unicode}
-              </p>
-
-              {syncMode === 'karthika' && (
-                <code className="font-mono text-mono-sm text-primary glass-tier-3 px-3 py-2 rounded-DEFAULT break-words">
-                  {entry.karthika}
-                </code>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-surface/70">
+              entry={entry}
+              syncMode={syncMode}
+              statusSlot={
                 <span className="font-body font-semibold text-label-sm text-on-surface-variant tabular-nums">
                   {entry.timestamp}
                 </span>
-
-                <div className="flex items-center gap-1.5 ml-auto">
-                  <button
-                    type="button"
-                    onClick={() => onDeleteItem(entry.id)}
-                    aria-label="Delete transcript"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change"
-                  >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      delete
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(entry)}
-                    className="min-h-[36px] px-3.5 py-1.5 rounded-full glass-tier-3 font-body font-bold text-label-sm text-on-surface transition-colors duration-state-change"
-                  >
-                    {copiedId === entry.id ? 'Copied!' : 'Copy'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleResend(entry)}
-                    className="min-h-[36px] px-3.5 py-1.5 rounded-full btn-sapphire bg-primary text-on-primary font-body font-bold text-label-sm transition-colors duration-state-change"
-                  >
-                    {sentId === entry.id ? 'Sent!' : 'Send'}
-                  </button>
-                </div>
-              </div>
-            </article>
+              }
+              copied={copiedId === entry.id}
+              sent={sentId === entry.id}
+              onCopy={handleCopy}
+              onSend={handleResend}
+              onDelete={onDeleteItem}
+            />
           ))
         )}
       </section>
@@ -174,3 +144,5 @@ export function HistoryScreen({
     </div>
   );
 }
+
+export default HistoryScreen;

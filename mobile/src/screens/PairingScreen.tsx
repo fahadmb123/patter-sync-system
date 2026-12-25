@@ -1,9 +1,14 @@
-import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
+// [screens] Desktop QR scanner and 6-digit PIN pairing screen reusing shared primitives
+
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  connectRelay,
-  disconnectRelay,
-  type PairingState,
-} from '../lib/bridge';
+  ActionButton,
+  GlassCard,
+  MaterialIcon,
+  PinCodeInput,
+  ScreenHeader,
+} from '../components/ui';
+import { connectRelay, disconnectRelay, type PairingState } from '../lib/bridge';
 
 interface PairingScreenProps {
   pairing: PairingState;
@@ -11,54 +16,39 @@ interface PairingScreenProps {
   onDone: () => void;
 }
 
-export function PairingScreen({
-  pairing,
-  onPairingChange,
-  onDone,
-}: PairingScreenProps) {
-  const [digits, setDigits] = useState<string[]>(() =>
-    pairing.pairingCode.padEnd(6, ' ').slice(0, 6).split('').map((c) => (/\d/.test(c) ? c : '')),
-  );
+const VIEWFINDER_CORNERS = [
+  'top-3 left-3 border-t-2 border-l-2 rounded-tl-sm',
+  'top-3 right-3 border-t-2 border-r-2 rounded-tr-sm',
+  'bottom-3 left-3 border-b-2 border-l-2 rounded-bl-sm',
+  'bottom-3 right-3 border-b-2 border-r-2 rounded-br-sm',
+] as const;
+
+function parsePinDigits(code: string): string[] {
+  return code
+    .padEnd(6, ' ')
+    .slice(0, 6)
+    .split('')
+    .map((c) => (/\d/.test(c) ? c : ''));
+}
+
+/**
+ * Allows pairing or unlinking the mobile client with PatterSync Desktop via QR or 6-digit PIN.
+ */
+export function PairingScreen({ pairing, onPairingChange, onDone }: PairingScreenProps) {
+  const [digits, setDigits] = useState<string[]>(() => parsePinDigits(pairing.pairingCode));
   const [scanning, setScanning] = useState(false);
-  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const scanTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scanTimerRef.current !== null) {
+        window.clearTimeout(scanTimerRef.current);
+      }
+    };
+  }, []);
 
   const code = digits.join('');
   const isCodeComplete = /^\d{6}$/.test(code);
-
-  function updateDigit(index: number, raw: string) {
-    const clean = raw.replace(/\D/g, '');
-    if (!clean) {
-      setDigits((prev) => prev.map((d, i) => (i === index ? '' : d)));
-      return;
-    }
-
-    const next = [...digits];
-    clean
-      .slice(0, 6 - index)
-      .split('')
-      .forEach((char, offset) => {
-        next[index + offset] = char;
-      });
-    setDigits(next);
-
-    const nextFocus = Math.min(5, index + clean.length);
-    inputRefs.current[nextFocus]?.focus();
-  }
-
-  function handleKeyDown(index: number, e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Backspace' && !digits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  }
-
-  function handlePaste(e: ClipboardEvent<HTMLInputElement>) {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!pasted) return;
-    e.preventDefault();
-    const next = pasted.padEnd(6, '').split('').slice(0, 6);
-    setDigits(next);
-    inputRefs.current[Math.min(5, pasted.length - 1)]?.focus();
-  }
 
   async function handleConnect(e: FormEvent) {
     e.preventDefault();
@@ -73,117 +63,102 @@ export function PairingScreen({
     onPairingChange(next);
   }
 
-  async function handleMockScan() {
+  function handleMockScan() {
+    if (scanTimerRef.current !== null) {
+      window.clearTimeout(scanTimerRef.current);
+    }
     setScanning(true);
-    window.setTimeout(async () => {
+    scanTimerRef.current = window.setTimeout(async () => {
       const next = await connectRelay('482915');
       setDigits(next.pairingCode.split(''));
       onPairingChange(next);
       setScanning(false);
+      scanTimerRef.current = null;
     }, 900);
   }
 
   return (
     <div className="relative z-10 flex-1 flex flex-col gap-4">
-      <div className="flex flex-col pt-1">
-        <h1 className="font-headline font-black text-headline-lg text-on-surface tracking-[-0.025em]">
-          Pair Desktop
-        </h1>
-        <p className="font-body font-semibold text-label-sm text-on-surface-variant">
-          Link your Android mic to Windows
-        </p>
-      </div>
+      <ScreenHeader title="Pair Desktop" subtitle="Link your Android mic to Windows" />
 
-      {/* QR Scanner Card */}
-      <section className="w-full rounded-2xl glass-tier-2 p-4 sm:p-5 flex flex-col items-center gap-4">
-        <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-2xl glass-tier-3 flex flex-col items-center justify-center gap-2 overflow-hidden">
-          <span className="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-primary rounded-tl-sm" />
-          <span className="absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-primary rounded-tr-sm" />
-          <span className="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-primary rounded-bl-sm" />
-          <span className="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-primary rounded-br-sm" />
+      <GlassCard
+        as="section"
+        variant="tier-2"
+        className="w-full rounded-2xl p-4 sm:p-5 flex flex-col items-center gap-4"
+      >
+        <GlassCard
+          variant="tier-3"
+          className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-2xl flex flex-col items-center justify-center gap-2 overflow-hidden"
+        >
+          {VIEWFINDER_CORNERS.map((cornerClass, idx) => (
+            <span
+              key={idx}
+              aria-hidden="true"
+              className={`absolute w-5 h-5 border-primary ${cornerClass}`}
+            />
+          ))}
 
-          <span
-            className={`material-symbols-outlined text-[38px] sm:text-[42px] text-primary ${
+          <MaterialIcon
+            name="qr_code_scanner"
+            className={`text-[38px] sm:text-[42px] text-primary ${
               scanning ? 'animate-pulse' : ''
             }`}
-            aria-hidden="true"
-          >
-            qr_code_scanner
-          </span>
+          />
           <span className="font-body font-bold text-label-sm text-on-surface-variant">
             {scanning ? 'Scanning QR...' : 'Desktop QR'}
           </span>
-        </div>
+        </GlassCard>
 
-        <button
-          type="button"
+        <ActionButton
+          variant="glass"
+          size="lg"
+          className="w-full sm:w-auto px-6"
           onClick={handleMockScan}
-          className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-full glass-tier-3 font-body font-bold text-label-lg text-on-surface transition-colors duration-state-change"
         >
           {scanning ? 'Linking Desktop...' : 'Scan Desktop QR'}
-        </button>
-      </section>
+        </ActionButton>
+      </GlassCard>
 
-      {/* 6-Digit PIN Card */}
       <form
         onSubmit={handleConnect}
         className="w-full rounded-2xl glass-tier-2 p-4 sm:p-5 flex flex-col gap-4"
       >
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="font-headline font-extrabold text-title-md text-on-surface">
-              6-Digit Pairing PIN
-            </h2>
-            <p className="font-body font-medium text-label-sm text-on-surface-variant">
-              Enter the code shown in PatterSync Desktop
-            </p>
-          </div>
+        <div>
+          <h2 className="font-headline font-extrabold text-title-md text-on-surface">
+            6-Digit Pairing PIN
+          </h2>
+          <p className="font-body font-medium text-label-sm text-on-surface-variant">
+            Enter the code shown in PatterSync Desktop
+          </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="6-digit pairing PIN"
-          className="grid grid-cols-6 gap-1.5 sm:gap-2"
-        >
-          {digits.map((digit, index) => (
-            <input
-              key={index}
-              ref={(el) => {
-                inputRefs.current[index] = el;
-              }}
-              type="text"
-              inputMode="numeric"
-              maxLength={1}
-              value={digit}
-              onChange={(e) => updateDigit(index, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(index, e)}
-              onPaste={handlePaste}
-              aria-label={`PIN digit ${index + 1}`}
-              className="w-full h-11 sm:h-12 px-0 rounded-xl glass-tier-3 font-mono font-bold text-base sm:text-headline-md text-center text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none transition-colors duration-state-change"
-            />
-          ))}
-        </div>
+        <PinCodeInput digits={digits} onChange={setDigits} />
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
-          <button
+          <ActionButton
             type="submit"
+            variant="primary"
+            size="lg"
             disabled={!isCodeComplete}
-            className="flex-1 min-h-[46px] px-5 py-3 rounded-full btn-sapphire bg-primary text-on-primary font-body font-bold text-label-lg disabled:opacity-50 transition-colors duration-state-change"
+            className="flex-1"
           >
             {pairing.connected ? 'Reconnect Desktop' : 'Connect Desktop'}
-          </button>
+          </ActionButton>
 
           {pairing.connected && (
-            <button
-              type="button"
+            <ActionButton
+              variant="danger-hover"
+              size="lg"
+              className="px-4"
               onClick={handleDisconnect}
-              className="min-h-[44px] sm:min-h-[46px] px-4 py-2.5 sm:py-3 rounded-full glass-tier-3 font-body font-bold text-label-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change"
             >
               Unlink
-            </button>
+            </ActionButton>
           )}
         </div>
       </form>
     </div>
   );
 }
+
+export default PairingScreen;

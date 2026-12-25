@@ -1,0 +1,46 @@
+// [layout] Compact responsive mobile top bar with connection badge and sidebar trigger
+
+import { memo } from 'react';
+import type { PairingState } from '../../lib/bridge';
+import { BrandLogo, GLASS_VARIANT_CLASSES, IconButton, StatusDot } from '../ui';
+
+interface MobileHeaderProps {
+  pairing: PairingState;
+  onOpenPair: () => void;
+  onOpenSidebar: () => void;
+}
+
+/**
+ * Single-row mobile header reusing BrandLogo, StatusDot, and circular IconButton.
+ */
+export const MobileHeader = memo(function MobileHeader({
+  pairing,
+  onOpenPair,
+  onOpenSidebar,
+}: MobileHeaderProps) {
+  return (
+    <header className="flex items-center justify-between gap-2 py-1 min-w-0">
+      <BrandLogo />
+
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={onOpenPair}
+          className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-full ${GLASS_VARIANT_CLASSES['tier-3']} transition-colors duration-state-change`}
+        >
+          <StatusDot connected={pairing.connected} />
+          <span className="font-body font-bold text-[11px] sm:text-label-sm text-on-surface whitespace-nowrap">
+            {pairing.connected ? 'Desktop Live' : 'Pair'}
+          </span>
+        </button>
+
+        <IconButton
+          icon="menu"
+          size="md"
+          ariaLabel="Open menu sidebar"
+          onClick={onOpenSidebar}
+        />
+      </div>
+    </header>
+  );
+});

@@ -1,79 +1,69 @@
-import { MotionConfig } from 'framer-motion';
-import { useState } from 'react';
-import { AmbientBackdrop } from './components/AmbientBackdrop';
-import { BottomDock, type MobileTab } from './components/BottomDock';
-import { MobileHeader } from './components/MobileHeader';
-import { MobileSidebar } from './components/MobileSidebar';
-import {
-  deleteMobileHistoryItem,
-  getAutoSend,
-  getMobileHistory,
-  getPairingState,
-  getSyncMode,
-  setAutoSend as persistAutoSend,
-  setSyncMode as persistSyncMode,
-  type PairingState,
-} from './lib/bridge';
-import type { MobileTranscript, SyncMode } from './lib/mockData';
-import { HistoryScreen } from './screens/HistoryScreen';
-import { PairingScreen } from './screens/PairingScreen';
+// [app] Root mobile application shell routing Speak, lazy Pairing, and lazy History screens
+
+import { Suspense, lazy, useCallback, useState } from 'react';
+import { MobileShell } from './components/layout';
+import type { MobileTab } from './data/navigation';
+import { useMobileRelayState } from './hooks';
 import { SpeakScreen } from './screens/SpeakScreen';
 
+const PairingScreen = lazy(() => import('./screens/PairingScreen'));
+const HistoryScreen = lazy(() => import('./screens/HistoryScreen'));
+
+/**
+ * Coordinates top-level tab navigation, persistent relay settings, and route-split screens.
+ */
 export function App() {
   const [activeTab, setActiveTab] = useState<MobileTab>('speak');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [pairing, setPairing] = useState<PairingState>(() => getPairingState());
-  const [syncMode, setSyncMode] = useState<SyncMode>(() => getSyncMode());
-  const [autoSend, setAutoSend] = useState<boolean>(() => getAutoSend());
-  const [history, setHistory] = useState<MobileTranscript[]>(() =>
-    getMobileHistory(),
-  );
 
-  function handleSyncModeChange(mode: SyncMode) {
-    setSyncMode(mode);
-    persistSyncMode(mode);
-  }
+  const {
+    pairing,
+    setPairing,
+    syncMode,
+    autoSend,
+    history,
+    handleSyncModeChange,
+    handleAutoSendChange,
+    refreshHistory,
+    handleDeleteHistoryItem,
+  } = useMobileRelayState();
 
-  function handleAutoSendChange(enabled: boolean) {
-    setAutoSend(enabled);
-    persistAutoSend(enabled);
-  }
-
-  function refreshHistory() {
-    setHistory(getMobileHistory());
-  }
-
-  function handleDeleteHistoryItem(id: string) {
-    setHistory(deleteMobileHistoryItem(id));
-  }
+  const handleOpenPair = useCallback(() => setActiveTab('pair'), []);
+  const handleDonePairing = useCallback(() => setActiveTab('speak'), []);
+  const handleOpenSidebar = useCallback(() => setSidebarOpen(true), []);
+  const handleCloseSidebar = useCallback(() => setSidebarOpen(false), []);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
-        <AmbientBackdrop />
+    <MobileShell
+      activeTab={activeTab}
+      sidebarOpen={sidebarOpen}
+      pairing={pairing}
+      syncMode={syncMode}
+      autoSend={autoSend}
+      onSelectTab={setActiveTab}
+      onOpenPair={handleOpenPair}
+      onOpenSidebar={handleOpenSidebar}
+      onCloseSidebar={handleCloseSidebar}
+      onSyncModeChange={handleSyncModeChange}
+      onAutoSendChange={handleAutoSendChange}
+    >
+      {activeTab === 'speak' && (
+        <SpeakScreen
+          pairing={pairing}
+          syncMode={syncMode}
+          autoSend={autoSend}
+          onOpenPair={handleOpenPair}
+          onTranscriptSent={refreshHistory}
+        />
+      )}
 
-        <div className="relative min-h-[100dvh] w-full max-w-[430px] mx-auto flex flex-col gap-3 px-3 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
-          <MobileHeader
-            pairing={pairing}
-            onOpenPair={() => setActiveTab('pair')}
-            onOpenSidebar={() => setSidebarOpen(true)}
-          />
-
-          {activeTab === 'speak' && (
-            <SpeakScreen
-              pairing={pairing}
-              syncMode={syncMode}
-              autoSend={autoSend}
-              onOpenPair={() => setActiveTab('pair')}
-              onTranscriptSent={refreshHistory}
-            />
-          )}
-
+      {activeTab !== 'speak' && (
+        <Suspense fallback={null}>
           {activeTab === 'pair' && (
             <PairingScreen
               pairing={pairing}
               onPairingChange={setPairing}
-              onDone={() => setActiveTab('speak')}
+              onDone={handleDonePairing}
             />
           )}
 
@@ -83,26 +73,12 @@ export function App() {
               syncMode={syncMode}
               pairing={pairing}
               onDeleteItem={handleDeleteHistoryItem}
-              onOpenPair={() => setActiveTab('pair')}
+              onOpenPair={handleOpenPair}
             />
           )}
-        </div>
-
-        <BottomDock activeTab={activeTab} onSelectTab={setActiveTab} />
-
-        <MobileSidebar
-          open={sidebarOpen}
-          activeTab={activeTab}
-          pairing={pairing}
-          syncMode={syncMode}
-          autoSend={autoSend}
-          onClose={() => setSidebarOpen(false)}
-          onNavigate={setActiveTab}
-          onSyncModeChange={handleSyncModeChange}
-          onAutoSendChange={handleAutoSendChange}
-        />
-      </div>
-    </MotionConfig>
+        </Suspense>
+      )}
+    </MobileShell>
   );
 }
 

@@ -1,3 +1,5 @@
+// [lib] Relay, pairing, local storage, and audio capture bridge
+
 import {
   INITIAL_MOBILE_HISTORY,
   MOCK_LIVE_STREAM,
@@ -13,6 +15,13 @@ const STORAGE_KEYS = {
   history: 'pattersync.mobile.history',
 } as const;
 
+const DEFAULT_DESKTOP_NAME = 'Windows Desktop';
+const DEFAULT_PAIRING_CODE = '482915';
+const MAX_HISTORY_ITEMS = 20;
+
+export const LEVEL_BAR_COUNT = 14;
+export const IDLE_AUDIO_LEVELS: readonly number[] = Array(LEVEL_BAR_COUNT).fill(0.22);
+
 export interface PairingState {
   connected: boolean;
   desktopName: string;
@@ -24,46 +33,54 @@ export interface StreamCallbacks {
   onTranscript: (entry: MobileTranscript) => void;
 }
 
-export function getPairingState(): PairingState {
+function readStorage(key: string): string | null {
   try {
-    const connected = localStorage.getItem(STORAGE_KEYS.paired) !== 'false';
-    const pairingCode = localStorage.getItem(STORAGE_KEYS.pairingCode) ?? '482915';
-    return {
-      connected,
-      desktopName: 'Windows Desktop',
-      pairingCode,
-    };
+    return localStorage.getItem(key);
   } catch {
-    return {
-      connected: true,
-      desktopName: 'Windows Desktop',
-      pairingCode: '482915',
-    };
+    return null;
   }
 }
 
-export async function connectRelay(code: string): Promise<PairingState> {
-  const cleanCode = code.replace(/\D/g, '').slice(0, 6) || '482915';
+function writeStorage(key: string, value: string): void {
   try {
-    localStorage.setItem(STORAGE_KEYS.paired, 'true');
-    localStorage.setItem(STORAGE_KEYS.pairingCode, cleanCode);
+    localStorage.setItem(key, value);
   } catch {
-    // Ignore storage errors
+    // Ignore storage quota or private-browsing failures
   }
+}
+
+export function normalizePairingCode(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, 6);
+}
+
+export function getTranscriptText(entry: MobileTranscript, syncMode: SyncMode): string {
+  return syncMode === 'karthika' ? entry.karthika : entry.unicode;
+}
+
+export function getPairingState(): PairingState {
+  return {
+    connected: readStorage(STORAGE_KEYS.paired) !== 'false',
+    desktopName: DEFAULT_DESKTOP_NAME,
+    pairingCode: readStorage(STORAGE_KEYS.pairingCode) ?? DEFAULT_PAIRING_CODE,
+  };
+}
+
+export async function connectRelay(code: string): Promise<PairingState> {
+  const cleanCode = normalizePairingCode(code) || DEFAULT_PAIRING_CODE;
+  writeStorage(STORAGE_KEYS.paired, 'true');
+  writeStorage(STORAGE_KEYS.pairingCode, cleanCode);
+
   return {
     connected: true,
-    desktopName: 'Windows Desktop',
+    desktopName: DEFAULT_DESKTOP_NAME,
     pairingCode: cleanCode,
   };
 }
 
 export async function disconnectRelay(): Promise<PairingState> {
   const current = getPairingState();
-  try {
-    localStorage.setItem(STORAGE_KEYS.paired, 'false');
-  } catch {
-    // Ignore storage errors
-  }
+  writeStorage(STORAGE_KEYS.paired, 'false');
+
   return {
     ...current,
     connected: false,
@@ -71,15 +88,16 @@ export async function disconnectRelay(): Promise<PairingState> {
 }
 
 /**
- * Starts mock mic capture & live Malayalam transcript simulation.
- * Replace internals with WebRTC / WebSocket PCM audio streaming later.
+ * Starts mock mic capture and live Malayalam transcript simulation.
+ * Replace internals with WebRTC/WebSocket PCM audio streaming later.
  */
 export function startMicCapture(callbacks: StreamCallbacks): () => void {
   let step = 0;
 
   const levelTimer = window.setInterval(() => {
-    const levels = Array.from({ length: 12 }, (_, idx) => {
-      const wave = Math.sin(Date.now() / 140 + idx * 0.65);
+    const now = Date.now();
+    const levels = Array.from({ length: LEVEL_BAR_COUNT }, (_, idx) => {
+      const wave = Math.sin(now / 140 + idx * 0.65);
       return Math.max(0.18, Math.min(1, 0.48 + wave * 0.34 + Math.random() * 0.18));
     });
     callbacks.onLevel(levels);
@@ -93,7 +111,7 @@ export function startMicCapture(callbacks: StreamCallbacks): () => void {
   return () => {
     window.clearInterval(levelTimer);
     window.clearInterval(phraseTimer);
-    callbacks.onLevel(Array(12).fill(0.15));
+    callbacks.onLevel([...IDLE_AUDIO_LEVELS]);
   };
 }
 
@@ -101,50 +119,34 @@ export async function sendTranscriptToDesktop(entry: MobileTranscript): Promise<
   const history = getMobileHistory();
   const deduped = [entry, ...history.filter((item) => item.unicode !== entry.unicode)].slice(
     0,
-    20,
+    MAX_HISTORY_ITEMS,
   );
   saveMobileHistory(deduped);
   return true;
 }
 
 export function getSyncMode(): SyncMode {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.syncMode);
-    return raw === 'karthika' ? 'karthika' : 'unicode';
-  } catch {
-    return 'unicode';
-  }
+  return readStorage(STORAGE_KEYS.syncMode) === 'karthika' ? 'karthika' : 'unicode';
 }
 
 export function setSyncMode(mode: SyncMode): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.syncMode, mode);
-  } catch {
-    // Ignore storage errors
-  }
+  writeStorage(STORAGE_KEYS.syncMode, mode);
 }
 
 export function getAutoSend(): boolean {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.autoSend);
-    return raw === null ? true : raw === 'true';
-  } catch {
-    return true;
-  }
+  const raw = readStorage(STORAGE_KEYS.autoSend);
+  return raw === null ? true : raw === 'true';
 }
 
 export function setAutoSend(enabled: boolean): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.autoSend, String(enabled));
-  } catch {
-    // Ignore storage errors
-  }
+  writeStorage(STORAGE_KEYS.autoSend, String(enabled));
 }
 
 export function getMobileHistory(): MobileTranscript[] {
+  const raw = readStorage(STORAGE_KEYS.history);
+  if (!raw) return INITIAL_MOBILE_HISTORY;
+
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.history);
-    if (!raw) return INITIAL_MOBILE_HISTORY;
     const parsed = JSON.parse(raw) as MobileTranscript[];
     return Array.isArray(parsed) ? parsed : INITIAL_MOBILE_HISTORY;
   } catch {
@@ -153,11 +155,7 @@ export function getMobileHistory(): MobileTranscript[] {
 }
 
 export function saveMobileHistory(items: MobileTranscript[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(items));
-  } catch {
-    // Ignore storage errors
-  }
+  writeStorage(STORAGE_KEYS.history, JSON.stringify(items));
 }
 
 export function deleteMobileHistoryItem(id: string): MobileTranscript[] {
