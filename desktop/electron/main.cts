@@ -1,0 +1,176 @@
+// [electron] Main process entry managing frameless window lifecycle, deep links, and IPC
+
+import { app, BrowserWindow, clipboard, ipcMain, shell } from 'electron';
+import path from 'node:path';
+
+const CUSTOM_PROTOCOL = 'pattersync';
+const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['https:', 'http:']);
+
+const IPC_CHANNELS = {
+  windowMinimize: 'window:minimize',
+  windowMaximize: 'window:maximize',
+  windowClose: 'window:close',
+  clipboardWriteText: 'clipboard:write-text',
+  shellOpenExternal: 'shell:open-external',
+  authDeepLink: 'auth:deep-link',
+} as const;
+
+let mainWindow: BrowserWindow | null = null;
+let pendingDeepLink: string | null = null;
+
+function extractDeepLink(argv: string[]): string | null {
+  const match = argv.find((arg) => arg.startsWith(`${CUSTOM_PROTOCOL}://`));
+  return match ?? null;
+}
+
+function isSafeExternalUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return ALLOWED_EXTERNAL_PROTOCOLS.has(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
+function focusMainWindow(): void {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+}
+
+function dispatchDeepLink(url: string): void {
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+    focusMainWindow();
+    mainWindow.webContents.send(IPC_CHANNELS.authDeepLink, url);
+    pendingDeepLink = null;
+    return;
+  }
+  pendingDeepLink = url;
+}
+
+function registerProtocolClient(): void {
+  if (process.defaultApp && process.argv.length >= 2) {
+    app.setAsDefaultProtocolClient(CUSTOM_PROTOCOL, process.execPath, [
+      path.resolve(process.argv[1]),
+    ]);
+    return;
+  }
+  app.setAsDefaultProtocolClient(CUSTOM_PROTOCOL);
+}
+
+function registerIpcHandlers(): void {
+  ipcMain.on(IPC_CHANNELS.windowMinimize, () => {
+    mainWindow?.minimize();
+  });
+
+  ipcMain.on(IPC_CHANNELS.windowMaximize, () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMaximized()) {
+      mainWindow.unmaximize();
+    } else {
+      mainWindow.maximize();
+    }
+  });
+
+  ipcMain.on(IPC_CHANNELS.windowClose, () => {
+    mainWindow?.close();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.clipboardWriteText, (_event, text: unknown): boolean => {
+    if (typeof text !== 'string' || text.length === 0) return false;
+    clipboard.writeText(text);
+    return true;
+  });
+
+  ipcMain.handle(IPC_CHANNELS.shellOpenExternal, async (_event, url: unknown): Promise<void> => {
+    if (typeof url !== 'string' || !isSafeExternalUrl(url)) return;
+    await shell.openExternal(url);
+  });
+}
+
+function createMainWindow(): void {
+  const devServerUrl = process.env.VITE_DEV_SERVER_URL;
+
+  mainWindow = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 1024,
+    minHeight: 680,
+    frame: false,
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const } : {}),
+    backgroundColor: '#f8fafc',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    mainWindow?.show();
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isSafeExternalUrl(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const allowedPrefix = devServerUrl ? new URL(devServerUrl).origin : 'file://';
+    if (!url.startsWith(allowedPrefix)) {
+      event.preventDefault();
+      if (isSafeExternalUrl(url)) void shell.openExternal(url);
+    }
+  });
+
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (pendingDeepLink) {
+      dispatchDeepLink(pendingDeepLink);
+    }
+  });
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+
+  if (devServerUrl) {
+    void mainWindow.loadURL(devServerUrl);
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+  }
+}
+
+const initialDeepLink = extractDeepLink(process.argv);
+if (initialDeepLink) pendingDeepLink = initialDeepLink;
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (_event, commandLine) => {
+    focusMainWindow();
+    const deepLink = extractDeepLink(commandLine);
+    if (deepLink) dispatchDeepLink(deepLink);
+  });
+
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    if (url.startsWith(`${CUSTOM_PROTOCOL}://`)) dispatchDeepLink(url);
+  });
+
+  void app.whenReady().then(() => {
+    registerProtocolClient();
+    registerIpcHandlers();
+    createMainWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
+    });
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+}

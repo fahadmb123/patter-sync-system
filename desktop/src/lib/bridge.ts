@@ -15,16 +15,38 @@ const DEFAULT_PAIRING_PIN = '482915';
 const MAX_HISTORY_ITEMS = 50;
 
 interface ElectronBridge {
+  isElectron?: boolean;
   minimize?: () => void;
   maximize?: () => void;
   close?: () => void;
   copyText?: (text: string) => Promise<boolean> | void;
+  openExternal?: (url: string) => Promise<void>;
+  onAuthCallback?: (callback: (callbackUrl: string) => void) => () => void;
 }
 
 declare global {
   interface Window {
     electronAPI?: ElectronBridge;
   }
+}
+
+export function isElectronRuntime(): boolean {
+  return Boolean(window.electronAPI?.isElectron);
+}
+
+export async function openExternalUrl(url: string): Promise<void> {
+  if (window.electronAPI?.openExternal) {
+    await window.electronAPI.openExternal(url);
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+export function subscribeAuthCallback(callback: (callbackUrl: string) => void): () => void {
+  if (window.electronAPI?.onAuthCallback) {
+    return window.electronAPI.onAuthCallback(callback);
+  }
+  return () => {};
 }
 
 function readStorage(key: string): string | null {

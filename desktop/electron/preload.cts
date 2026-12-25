@@ -1,0 +1,30 @@
+// [electron] Sandboxed preload exposing a typed IPC bridge onto window.electronAPI
+
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+
+const IPC_CHANNELS = {
+  windowMinimize: 'window:minimize',
+  windowMaximize: 'window:maximize',
+  windowClose: 'window:close',
+  clipboardWriteText: 'clipboard:write-text',
+  shellOpenExternal: 'shell:open-external',
+  authDeepLink: 'auth:deep-link',
+} as const;
+
+contextBridge.exposeInMainWorld('electronAPI', {
+  isElectron: true,
+  minimize: (): void => ipcRenderer.send(IPC_CHANNELS.windowMinimize),
+  maximize: (): void => ipcRenderer.send(IPC_CHANNELS.windowMaximize),
+  close: (): void => ipcRenderer.send(IPC_CHANNELS.windowClose),
+  copyText: (text: string): Promise<boolean> =>
+    ipcRenderer.invoke(IPC_CHANNELS.clipboardWriteText, text),
+  openExternal: (url: string): Promise<void> =>
+    ipcRenderer.invoke(IPC_CHANNELS.shellOpenExternal, url),
+  onAuthCallback: (callback: (callbackUrl: string) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, callbackUrl: string): void => {
+      callback(callbackUrl);
+    };
+    ipcRenderer.on(IPC_CHANNELS.authDeepLink, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.authDeepLink, listener);
+  },
+});
