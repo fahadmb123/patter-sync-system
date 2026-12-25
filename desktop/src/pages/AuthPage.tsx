@@ -15,7 +15,7 @@ export function AuthPage({ onContinue }: AuthPageProps) {
   }
 
   return (
-    <main className="relative z-10 min-h-screen w-full flex items-center justify-center p-gutter-xl">
+    <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-12 pb-gutter-xl px-gutter-xl">
       <section className="w-full max-w-[940px] rounded-2xl glass-tier-2 grid grid-cols-1 md:grid-cols-2 overflow-hidden">
         <div className="relative p-card-pad flex flex-col justify-between min-h-[500px] bg-surface/[0.22] border-b md:border-b-0 md:border-r border-surface/75 overflow-hidden">
           <div className="relative z-10 inline-flex items-center gap-gutter-sm">

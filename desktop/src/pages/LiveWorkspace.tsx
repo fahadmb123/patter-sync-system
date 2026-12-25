@@ -38,8 +38,8 @@ export function LiveWorkspace() {
   }
 
   return (
-    <main className="relative z-10 flex-1 flex flex-col items-center justify-center gap-gutter-lg py-gutter-md px-gutter-lg">
-      <article className="w-full max-w-4xl min-h-[500px] rounded-xl glass-tier-2 p-card-pad flex flex-col justify-between gap-gutter-xl">
+    <main className="relative z-10 flex-1 flex flex-col items-center justify-center gap-gutter-lg pt-gutter-sm pb-gutter-lg px-gutter-lg">
+      <article className="w-full max-w-4xl min-h-[380px] xl:min-h-[460px] rounded-xl glass-tier-2 p-card-pad flex flex-col justify-between gap-gutter-xl">
         <div className="flex items-center justify-between gap-gutter-md">
           <h1 className="font-headline text-headline-md text-on-surface">Live</h1>
           <div className="inline-flex items-center gap-gutter-sm px-3.5 py-1.5 rounded-full glass-tier-3">
@@ -49,17 +49,17 @@ export function LiveWorkspace() {
         </div>
 
         <div className="flex-1 flex flex-col items-start justify-center py-gutter-lg">
-          <p className="font-malayalam text-malayalam-hero text-on-surface text-pretty max-w-3xl min-h-[54px]">
+          <p className="font-malayalam text-malayalam-hero leading-[1.75] py-1 text-on-surface text-pretty max-w-3xl min-h-[60px]">
             {unicodeText}
           </p>
 
           {showLegacyPreview && (
-            <div className="mt-gutter-md glass-tier-3 px-gutter-md py-gutter-sm rounded-DEFAULT flex flex-col gap-1">
+            <div className="mt-gutter-md max-w-full glass-tier-3 px-gutter-md py-gutter-sm rounded-DEFAULT flex flex-col gap-1">
               <span className="font-body text-label-sm text-on-surface-variant">
                 ML-TT Karthika encoded buffer ready for Word 2007
               </span>
               {karthikaText && (
-                <code className="font-mono text-mono-sm text-on-surface">
+                <code className="font-mono text-mono-sm text-on-surface break-words">
                   {karthikaText}
                 </code>
               )}
@@ -113,7 +113,11 @@ export function LiveWorkspace() {
           aria-label="Preview ML-TT"
           aria-pressed={showLegacyPreview}
           title="Preview"
-          className="inline-flex items-center justify-center w-12 h-12 rounded-full glass-tier-3 text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
+          className={`inline-flex items-center justify-center w-12 h-12 rounded-full transition-colors duration-state-change ${
+            showLegacyPreview
+              ? 'bg-surface/90 text-primary border border-surface shadow-sm'
+              : 'glass-tier-3 text-on-surface-variant hover:text-on-surface'
+          }`}
         >
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
             visibility
@@ -121,7 +125,7 @@ export function LiveWorkspace() {
         </button>
       </div>
 
-      <p className="font-body text-label-sm text-on-surface-variant">
+      <p className="font-body text-label-sm text-on-surface-variant pb-gutter-xs">
         Phone Mic &nbsp;&bull;&nbsp;{' '}
         <span className="tabular-nums">
           {wordCount} {wordCount === 1 ? 'word' : 'words'}

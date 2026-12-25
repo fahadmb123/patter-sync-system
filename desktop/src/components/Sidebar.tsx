@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 export type AppRoute = 'live' | 'history' | 'settings';
 
 interface SidebarProps {
@@ -13,10 +15,18 @@ const NAV_ITEMS: { route: AppRoute; label: string; icon: string }[] = [
 ];
 
 export function Sidebar({ activeRoute, onNavigate, onSyncPhone }: SidebarProps) {
+  const [syncing, setSyncing] = useState(false);
+
+  function handleSync() {
+    setSyncing(true);
+    onSyncPhone?.();
+    setTimeout(() => setSyncing(false), 900);
+  }
+
   return (
     <aside
       aria-label="Sidebar navigation"
-      className="relative z-20 w-[248px] shrink-0 rounded-xl glass-tier-1 p-gutter-md flex flex-col justify-between min-h-[calc(100vh-32px)]"
+      className="sticky top-11 self-start z-20 w-[248px] shrink-0 rounded-xl glass-tier-1 p-gutter-md flex flex-col justify-between min-h-[calc(100vh-60px)]"
     >
       <div className="flex flex-col gap-gutter-xl">
         <button
@@ -79,11 +89,14 @@ export function Sidebar({ activeRoute, onNavigate, onSyncPhone }: SidebarProps) 
           </div>
           <button
             type="button"
-            onClick={onSyncPhone}
+            onClick={handleSync}
             aria-label="Sync device"
             className="inline-flex items-center justify-center w-8 h-8 rounded-full glass-tier-3 text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
           >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            <span
+              className={`material-symbols-outlined text-[16px] ${syncing ? 'animate-spin text-primary' : ''}`}
+              aria-hidden="true"
+            >
               sync
             </span>
           </button>

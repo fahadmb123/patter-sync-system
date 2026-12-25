@@ -31,7 +31,7 @@ export function HistoryPage() {
   }
 
   return (
-    <main className="relative z-10 flex-1 flex flex-col items-center py-gutter-md px-gutter-lg">
+    <main className="relative z-10 flex-1 flex flex-col items-center pt-gutter-sm pb-gutter-lg px-gutter-lg">
       <div className="w-full max-w-4xl flex flex-col gap-gutter-lg">
         <div className="flex flex-wrap items-center justify-between gap-gutter-md">
           <h1 className="font-headline text-headline-lg text-on-surface">History</h1>
@@ -78,10 +78,10 @@ export function HistoryPage() {
                 className="group w-full rounded-xl glass-tier-2 p-gutter-xl flex flex-col gap-gutter-md"
               >
                 <header className="flex items-start justify-between gap-gutter-md">
-                  <h2 className="font-malayalam text-malayalam-card text-on-surface">
+                  <h2 className="font-malayalam text-malayalam-card leading-[1.75] py-0.5 text-on-surface">
                     {entry.unicode}
                   </h2>
-                  <span className="font-body text-label-sm text-on-surface-variant whitespace-nowrap tabular-nums">
+                  <span className="font-body text-label-sm text-on-surface-variant whitespace-nowrap tabular-nums pt-1">
                     {entry.timestamp}
                   </span>
                 </header>
@@ -91,7 +91,7 @@ export function HistoryPage() {
                     type="button"
                     onClick={() => handleDelete(entry.id)}
                     aria-label="Delete item"
-                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-opacity duration-state-change"
+                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus:opacity-100 inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-opacity duration-state-change"
                   >
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                       delete
