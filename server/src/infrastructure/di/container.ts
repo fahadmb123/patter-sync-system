@@ -7,7 +7,7 @@ import { envConfig } from '../../config/env.config';
 import { ErrorMiddleware } from '../../presentation/middleware/error/error.middleware';
 import { DI_TOKENS } from '../../shared/constants/di-tokens';
 import { createPrismaClient } from '../database/prisma.client';
-import { WinstonLogger } from '../logging/winston.logger';
+import { PinoLogger } from '../logging/pino.logger';
 import { BcryptPasswordHasher } from '../services/bcrypt-password-hasher.service';
 
 export function configureParentContainer(
@@ -25,7 +25,7 @@ export function configureParentContainer(
   }
 
   if (!target.isRegistered(DI_TOKENS.Logger)) {
-    target.registerSingleton<ILogger>(DI_TOKENS.Logger, WinstonLogger);
+    target.registerSingleton<ILogger>(DI_TOKENS.Logger, PinoLogger);
   }
 
   if (!target.isRegistered(DI_TOKENS.PrismaClient)) {

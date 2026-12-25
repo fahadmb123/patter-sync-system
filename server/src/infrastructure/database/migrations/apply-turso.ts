@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@libsql/client';
 import { resolveLibSqlConfig } from '../../../config/env.config';
-import { appLogger } from '../../logging/winston.logger';
+import { appLogger } from '../../logging/pino.logger';
 
 async function applyMigrationsToTurso(): Promise<void> {
   const target = resolveLibSqlConfig();
