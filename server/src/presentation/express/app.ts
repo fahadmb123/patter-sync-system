@@ -25,7 +25,7 @@ export function createApp(): Express {
   );
   app.use(express.json({ limit: '1mb' }));
 
-  app.use('/health', createHealthRouter());
+  app.use('/health', createHealthRouter(parentContainer));
   app.use('/api/auth', createAuthRouter(authContainer));
 
   app.use((req, res) => {

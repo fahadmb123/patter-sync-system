@@ -5,6 +5,7 @@ export const DI_TOKENS = {
   PrismaClient: Symbol.for('PrismaClient'),
   PasswordHasher: Symbol.for('IPasswordHasher'),
   ErrorMiddleware: Symbol.for('ErrorMiddleware'),
+  HealthController: Symbol.for('HealthController'),
   AuthRepository: Symbol.for('IAuthRepository'),
   SignUpUseCase: Symbol.for('SignUpUseCase'),
   SignInUseCase: Symbol.for('SignInUseCase'),

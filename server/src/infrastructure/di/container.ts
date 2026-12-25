@@ -4,6 +4,7 @@ import { container, instanceCachingFactory, type DependencyContainer } from 'tsy
 import type { ILogger } from '../../application/interfaces/services/logger.interface';
 import type { IPasswordHasher } from '../../application/interfaces/services/password-hasher.interface';
 import { envConfig } from '../../config/env.config';
+import { HealthController } from '../../presentation/controllers/health/health.controller';
 import { ErrorMiddleware } from '../../presentation/middleware/error/error.middleware';
 import { DI_TOKENS } from '../../shared/constants/di-tokens';
 import { createPrismaClient } from '../database/prisma.client';
@@ -47,6 +48,13 @@ export function configureParentContainer(
     target.registerSingleton<ErrorMiddleware>(
       DI_TOKENS.ErrorMiddleware,
       ErrorMiddleware,
+    );
+  }
+
+  if (!target.isRegistered(DI_TOKENS.HealthController)) {
+    target.registerSingleton<HealthController>(
+      DI_TOKENS.HealthController,
+      HealthController,
     );
   }
 

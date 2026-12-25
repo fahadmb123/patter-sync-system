@@ -1,15 +1,18 @@
 import type { Request, Response } from 'express';
-import { HTTP_STATUS } from '../../../shared/constants/http-status';
-import { sendApiResponse } from '../../responses/api-response';
+import { injectable } from 'tsyringe';
+import { AUTH_SUCCESS_MESSAGES } from '../../../shared/constants/messages/success/auth.success-messages';
+import { BaseController } from '../base.controller';
 
-export function handleHealthCheck(_req: Request, res: Response): void {
-  sendApiResponse(res, {
-    statusCode: HTTP_STATUS.OK,
-    success: true,
-    message: 'PatterSync server is healthy.',
-    data: {
-      service: 'pattersync-server',
-      timestamp: new Date().toISOString(),
-    },
-  });
+@injectable()
+export class HealthController extends BaseController {
+  protected executeImpl(_req: Request, res: Response): void {
+    this.ok(
+      res,
+      {
+        service: 'pattersync-server',
+        timestamp: new Date().toISOString(),
+      },
+      AUTH_SUCCESS_MESSAGES.HEALTH_OK,
+    );
+  }
 }

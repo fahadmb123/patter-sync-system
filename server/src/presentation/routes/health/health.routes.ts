@@ -1,8 +1,16 @@
 import { Router } from 'express';
-import { handleHealthCheck } from '../../controllers/health/health.controller';
+import type { DependencyContainer } from 'tsyringe';
+import { parentContainer } from '../../../infrastructure/di/container';
+import { DI_TOKENS } from '../../../shared/constants/di-tokens';
+import { HealthController } from '../../controllers/health/health.controller';
 
-export function createHealthRouter(): Router {
+export function createHealthRouter(
+  container: DependencyContainer = parentContainer,
+): Router {
   const router = Router();
-  router.get('/', handleHealthCheck);
+  const healthController = container.resolve<HealthController>(
+    DI_TOKENS.HealthController,
+  );
+  router.get('/', healthController.handle);
   return router;
 }
