@@ -83,29 +83,29 @@ export function AuthPage({
           </a>
         </header>
 
-        {/* Centered Overlapping Dual-Glass Stage */}
+        {/* Centered Overlapping Dual-Glass Stage: Left Shorter Gradient Panel -> Right Taller Frosted Card */}
         <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
           <motion.div
             key={view}
-            initial={{ opacity: 0, y: 12, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 28 }}
-            className="w-full max-w-[820px] grid grid-cols-1 md:grid-cols-12 items-stretch"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="w-full max-w-[840px] flex flex-col md:flex-row items-center justify-center"
           >
-            {/* Recessed Shorter Gradient Panel on Left */}
-            <div className="auth-bloom-panel md:col-span-7 md:row-start-1 md:my-7 rounded-[26px] pt-8 pb-12 px-6 md:py-12 md:pl-10 md:pr-44 flex flex-col justify-center items-center text-center gap-3 text-on-primary">
+            {/* Left Recessed Gradient Card (shorter vertically, overlaps smoothly behind right card) */}
+            <div className="auth-bloom-panel w-full md:w-[53%] md:min-h-[365px] rounded-[26px] pt-8 pb-12 px-6 md:py-12 md:pl-8 md:pr-20 flex flex-col justify-center items-center text-center gap-3 text-on-primary">
               <h1 className="font-headline font-black text-3xl sm:text-[34px] sm:leading-[40px] tracking-[-0.025em] text-on-primary drop-shadow-sm text-balance">
                 {copy.welcomeTitle}
               </h1>
-              <p className="font-body font-medium text-body-md text-on-primary/90 text-pretty max-w-[240px] leading-relaxed">
+              <p className="font-body font-medium text-body-md text-on-primary/90 text-pretty max-w-[250px] leading-relaxed">
                 {copy.welcomeSubtitle}
               </p>
             </div>
 
-            {/* Taller Overlapping Pure-Frost Glass Card on Right */}
+            {/* Right Elevated Translucent Frosted-Glass Form Card */}
             <section
               aria-label="Account authentication form"
-              className="auth-glass-card md:col-span-7 md:col-start-6 md:row-start-1 -mt-6 md:mt-0 md:min-h-[435px] relative z-10 rounded-[26px] p-6 sm:p-9 lg:px-11 lg:py-9 flex flex-col justify-center"
+              className="auth-glass-card w-full md:w-[53%] md:min-h-[435px] -mt-6 md:mt-0 md:-ml-14 relative z-10 rounded-[26px] p-6 sm:p-9 lg:px-11 lg:py-9 flex flex-col justify-center"
             >
               {signedInEmail && view === 'signin' && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm">

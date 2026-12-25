@@ -87,7 +87,7 @@ export function SignInView({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5">
-        <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+        <label className="inline-flex items-center gap-2 cursor-pointer select-none whitespace-nowrap">
           <input
             type="checkbox"
             checked={rememberMe}
@@ -102,14 +102,19 @@ export function SignInView({
         <button
           type="button"
           onClick={onForgotPassword}
-          className="font-body font-semibold text-label-sm text-on-surface hover:text-primary transition-colors duration-state-change"
+          className="font-body font-semibold text-label-sm text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
         >
           Forgot password?
         </button>
       </div>
 
       <div className="flex justify-center pt-1">
-        <ActionButton type="submit" variant="glow" size="md" className="px-10 py-3 uppercase">
+        <ActionButton
+          type="submit"
+          variant="glow"
+          size="md"
+          className="px-10 py-2.5 uppercase whitespace-nowrap"
+        >
           Sign In
         </ActionButton>
       </div>

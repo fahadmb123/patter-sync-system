@@ -41,12 +41,3 @@ export const AUTH_VIEW_COPY: Record<
 export function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
-
-export function maskEmail(value: string): string {
-  const trimmed = value.trim();
-  const atIndex = trimmed.indexOf('@');
-  if (atIndex <= 1) return trimmed || 'your email';
-  const local = trimmed.slice(0, atIndex);
-  const domain = trimmed.slice(atIndex);
-  return `${local.slice(0, 2)}${'*'.repeat(Math.max(2, local.length - 2))}${domain}`;
-}

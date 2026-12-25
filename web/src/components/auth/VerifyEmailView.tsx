@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ActionButton, MaterialIcon, OtpCodeInput } from '../ui';
 import { AuthFormHeader } from './AuthFormHeader';
-import { maskEmail } from './authTypes';
 
 interface VerifyEmailViewProps {
   email: string;
@@ -64,7 +63,7 @@ export function VerifyEmailView({
     <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
       <AuthFormHeader
         title="Verify Email"
-        subtitle={`Enter the 6-digit code sent to ${maskEmail(email)}`}
+        subtitle="Enter the 6-digit verification code sent to your email"
       />
 
       <div className="auth-pill-input rounded-full px-4 py-2 flex items-center gap-3">
