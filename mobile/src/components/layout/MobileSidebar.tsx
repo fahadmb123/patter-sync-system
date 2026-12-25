@@ -71,15 +71,15 @@ export const MobileSidebar = memo(function MobileSidebar({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex justify-end bg-secondary/25 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex justify-end items-stretch overflow-x-hidden bg-secondary/25 backdrop-blur-sm pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] pl-6 pr-3"
           onClick={onClose}
         >
           <m.aside
-            initial={{ x: '100%' }}
+            initial={{ x: '110%' }}
             animate={{ x: 0 }}
-            exit={{ x: '100%' }}
+            exit={{ x: '110%' }}
             transition={{ type: 'spring', stiffness: 310, damping: 32 }}
-            className={`h-[100dvh] w-[84vw] max-w-[320px] rounded-l-[28px] ${GLASS_VARIANT_CLASSES['tier-1']} flex flex-col pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] px-4`}
+            className={`h-full max-h-full w-full max-w-[312px] rounded-[28px] ${GLASS_VARIANT_CLASSES['tier-1']} flex flex-col p-4`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Fixed Top Bar */}
