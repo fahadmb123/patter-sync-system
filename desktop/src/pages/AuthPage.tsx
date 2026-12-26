@@ -1,114 +1,111 @@
-// [pages] Desktop sign-in & local-first entry screen reusing TextInput, SegmentedControl, BrandLogo
+// [pages] Minimal locked browser-redirect authentication gate
 
 import { m } from 'framer-motion';
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActionButton,
   BrandLogo,
   GlassCard,
-  SegmentedControl,
-  TextInput,
+  MaterialIcon,
 } from '../components/ui';
-import { AUTH_MODE_OPTIONS, type AuthMode } from '../data/desktopConfig';
+import { bridge } from '../lib/bridge';
 
 interface AuthPageProps {
-  onContinue: () => void;
+  onOpenBrowserLogin?: () => Promise<unknown> | void;
 }
 
 /**
- * Clean desktop entry card allowing credential sign-in or instant local-first workspace access.
+ * Minimal locked desktop gate initiating browser sign-in and displaying waiting/retry controls.
  */
-export function AuthPage({ onContinue }: AuthPageProps) {
-  const [mode, setMode] = useState<AuthMode>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+export function AuthPage({ onOpenBrowserLogin }: AuthPageProps) {
+  const [waitingForBrowser, setWaitingForBrowser] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    onContinue();
-  }
+  const launchBrowserLogin = useCallback(() => {
+    setWaitingForBrowser(true);
+    if (onOpenBrowserLogin) {
+      void onOpenBrowserLogin();
+      return;
+    }
+    void bridge.openBrowserLogin();
+  }, [onOpenBrowserLogin]);
+
+  const handleCancel = useCallback(() => {
+    setWaitingForBrowser(false);
+  }, []);
 
   return (
-    <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-20 2xl:pt-[88px] pb-gutter-xl px-4 sm:px-gutter-lg 2xl:px-12">
+    <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-20 2xl:pt-[88px] pb-gutter-xl px-4 sm:px-gutter-lg">
       <m.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, ease: 'easeOut' }}
-        className="w-full max-w-[920px] xl:max-w-[980px] 2xl:max-w-[1140px] 3xl:max-w-[1260px]"
+        className="w-full max-w-[440px] sm:max-w-[460px] 2xl:max-w-[500px]"
       >
         <GlassCard
           as="section"
           variant="tier-2"
-          className="w-full rounded-2xl 2xl:rounded-[34px] grid grid-cols-1 md:grid-cols-2 overflow-hidden"
+          aria-label="PatterSync browser sign-in"
+          className="w-full rounded-2xl 2xl:rounded-[34px] p-8 sm:p-10 2xl:p-12 flex flex-col items-center text-center gap-6"
         >
-          <div className="relative p-gutter-xl sm:p-card-pad 2xl:p-12 flex flex-col justify-between min-h-[260px] md:min-h-[460px] 2xl:min-h-[540px] 3xl:min-h-[600px] bg-surface/[0.22] border-b md:border-b-0 md:border-r border-surface/75 overflow-hidden">
-            <BrandLogo />
-
-            <div className="relative z-10 my-auto py-gutter-lg">
-              <h1 className="font-headline font-bold text-3xl sm:text-display-lg 2xl:text-[52px] 2xl:leading-[58px] text-on-surface text-balance">
-                Voice to Script.
-              </h1>
-            </div>
-
-            <div aria-hidden="true" className="relative z-10 w-full pt-gutter-sm">
-              <svg className="w-full h-20 text-primary" viewBox="0 0 360 96" fill="none">
-                <path
-                  d="M0 64C48 24 96 88 144 48C192 8 240 80 288 44C320 20 344 42 360 52V96H0V64Z"
-                  fill="currentColor"
-                  fillOpacity="0.12"
-                />
-                <path
-                  d="M0 54C56 16 112 80 168 42C224 4 280 72 360 34"
-                  stroke="currentColor"
-                  strokeOpacity="0.45"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
+          <div className="flex flex-col items-center gap-3">
+            <BrandLogo size="lg" />
+            <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant text-balance">
+              Sign in to sync your phone and desktop
+            </p>
           </div>
 
-          <div className="p-gutter-xl sm:p-card-pad 2xl:p-12 flex flex-col justify-center gap-gutter-lg">
-            <SegmentedControl
-              fullWidth
-              options={AUTH_MODE_OPTIONS}
-              value={mode}
-              onChange={setMode}
-              ariaLabel="Authentication mode"
-            />
+          <div className="w-full flex flex-col items-center gap-3">
+            {!waitingForBrowser ? (
+              <>
+                <ActionButton
+                  variant="primary"
+                  size="lg"
+                  className="w-full"
+                  icon={<MaterialIcon name="open_in_new" className="text-[18px]" />}
+                  onClick={launchBrowserLogin}
+                >
+                  Sign in with Browser
+                </ActionButton>
+                <p className="font-body text-label-sm text-on-surface-variant/85 leading-relaxed">
+                  Opens PatterSync in your default browser and returns here automatically.
+                </p>
+              </>
+            ) : (
+              <>
+                <ActionButton
+                  variant="primary"
+                  size="lg"
+                  disabled
+                  className="w-full disabled:opacity-90"
+                  icon={
+                    <span
+                      className="w-4 h-4 rounded-full border-2 border-on-primary/35 border-t-on-primary animate-spin shrink-0"
+                      aria-hidden="true"
+                    />
+                  }
+                >
+                  Waiting for browser sign-in…
+                </ActionButton>
 
-            <form className="flex flex-col gap-gutter-md" onSubmit={handleSubmit}>
-              <TextInput
-                label="Email"
-                type="email"
-                value={email}
-                onChange={setEmail}
-                placeholder="you@example.com"
-                autoComplete="email"
-              />
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                  <ActionButton variant="glass" size="xs" onClick={handleCancel}>
+                    Cancel
+                  </ActionButton>
 
-              <TextInput
-                label="Password"
-                type="password"
-                value={password}
-                onChange={setPassword}
-                placeholder="••••••••"
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              />
+                  <button
+                    type="button"
+                    onClick={launchBrowserLogin}
+                    className="font-body text-label-sm font-semibold text-primary hover:text-primary-hover underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm transition-colors duration-state-change"
+                  >
+                    Retry opening browser
+                  </button>
+                </div>
 
-              <ActionButton type="submit" variant="primary" size="lg" className="w-full mt-1">
-                {mode === 'signin' ? 'Sign In' : 'Create Account'}
-              </ActionButton>
-
-              <ActionButton
-                variant="glass"
-                size="md"
-                className="w-full"
-                onClick={onContinue}
-              >
-                Continue in Local-Only Mode
-              </ActionButton>
-            </form>
+                <p className="font-body text-label-sm text-on-surface-variant/85 leading-relaxed">
+                  Finish signing in within your browser window to unlock PatterSync Desktop.
+                </p>
+              </>
+            )}
           </div>
         </GlassCard>
       </m.div>

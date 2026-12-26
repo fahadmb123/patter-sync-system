@@ -97,8 +97,21 @@ export function App() {
     };
   }, []);
 
-  const handleSignIn = useCallback(() => {
-    setAuthStatus('authenticated');
+  const handleOpenBrowserLogin = useCallback(async () => {
+    await bridge.openBrowserLogin();
+  }, []);
+
+  useEffect(() => {
+    return bridge.subscribeAuthCallback((callbackUrl) => {
+      try {
+        const parsed = new URL(callbackUrl);
+        if (parsed.protocol === 'pattersync:') {
+          console.info('[PatterSync] Received deep-link auth callback:', parsed.pathname);
+        }
+      } catch {
+        // Ignore invalid deep-link payloads
+      }
+    });
   }, []);
 
   const handleLogOut = useCallback(() => {
@@ -130,7 +143,7 @@ export function App() {
             <AmbientBackdrop />
             <WindowTitleBar />
             <Suspense fallback={null}>
-              <AuthPage onContinue={handleSignIn} />
+              <AuthPage onOpenBrowserLogin={handleOpenBrowserLogin} />
             </Suspense>
           </div>
         </MotionConfig>

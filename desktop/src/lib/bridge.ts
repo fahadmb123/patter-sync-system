@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
 const DEFAULT_API_KEY = 'ps-stt-key-982348293482';
 const DEFAULT_PAIRING_PIN = '482915';
 const MAX_HISTORY_ITEMS = 50;
+const DEFAULT_WEB_APP_URL = 'http://localhost:5175';
 
 interface ElectronBridge {
   isElectron?: boolean;
@@ -45,6 +46,23 @@ export async function openExternalUrl(url: string): Promise<void> {
     return;
   }
   window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function getWebLoginUrl(): string {
+  const webBase = (import.meta.env.VITE_WEB_APP_URL ?? DEFAULT_WEB_APP_URL).replace(/\/+$/, '');
+  return `${webBase}/login?source=desktop`;
+}
+
+export async function openBrowserLogin(): Promise<string> {
+  const loginUrl = getWebLoginUrl();
+
+  if (window.electronAPI?.openExternal) {
+    await window.electronAPI.openExternal(loginUrl);
+    return loginUrl;
+  }
+
+  console.info('[PatterSync] Simulated browser sign-in launch:', loginUrl);
+  return loginUrl;
 }
 
 export function subscribeAuthCallback(callback: (callbackUrl: string) => void): () => void {
@@ -241,6 +259,7 @@ export const bridge = {
   windowMaximize,
   windowClose,
   openExternalUrl,
+  openBrowserLogin,
   subscribeAuthCallback,
   saveRefreshToken,
   getRefreshToken,

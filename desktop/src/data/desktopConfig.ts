@@ -6,7 +6,6 @@ export type AppRoute = 'live' | 'history' | 'settings';
 export type WorkspaceViewMode = 'split' | 'unicode' | 'karthika' | 'live';
 export type HistoryFilter = 'with-karthika' | 'all';
 export type CopyModeOption = 'karthika' | 'unicode';
-export type AuthMode = 'signin' | 'signup';
 
 export const DESKTOP_NAV_ITEMS: readonly { route: AppRoute; label: string; icon: string }[] = [
   { route: 'live', label: 'Live Relay', icon: 'mic' },
@@ -29,11 +28,6 @@ export const HISTORY_VIEW_OPTIONS: readonly SegmentOption<HistoryFilter>[] = [
 export const DEFAULT_OUTPUT_OPTIONS: readonly SegmentOption<CopyModeOption>[] = [
   { id: 'karthika', label: 'ML-TT Karthika (Word 2007)' },
   { id: 'unicode', label: 'Malayalam Unicode' },
-];
-
-export const AUTH_MODE_OPTIONS: readonly SegmentOption<AuthMode>[] = [
-  { id: 'signin', label: 'Sign In' },
-  { id: 'signup', label: 'Create Account' },
 ];
 
 export function formatPairingPin(pin: string): string {
