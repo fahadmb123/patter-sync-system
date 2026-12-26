@@ -80,20 +80,14 @@ export function SettingsPage({
             variant="tier-2"
             className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
           >
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               <PaneHeader
                 title="Android Device Pairing"
                 badge={<StatusBadge label="Phone Linked" tone="emerald" />}
               />
-
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="font-body text-label-sm text-on-surface">
-                  Account: <strong>fahad@pattersync.app</strong>
-                </span>
-                <ActionButton variant="glass" size="xs" onClick={onLogOut}>
-                  Log Out
-                </ActionButton>
-              </div>
+              <span className="font-body text-label-sm text-on-surface-variant">
+                Use this 6-digit PIN in PatterSync Mobile to start relaying live audio.
+              </span>
             </div>
 
             <PairingPinCard pairingPin={pairingPin} onRegenerate={handleRegeneratePin} />
@@ -151,6 +145,35 @@ export function SettingsPage({
                 label="Auto-copy transcripts"
               />
             </div>
+          </GlassCard>
+
+          <GlassCard
+            as="article"
+            variant="tier-2"
+            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-wrap items-center justify-between gap-4"
+          >
+            <div className="flex flex-col gap-1.5">
+              <PaneHeader
+                title="Account & Session"
+                badge={
+                  <span className="inline-flex items-center gap-1 text-on-emerald-container bg-emerald-container px-2.5 py-0.5 rounded-full font-body font-semibold text-[11px]">
+                    Active Session
+                  </span>
+                }
+              />
+              <span className="font-body text-label-sm text-on-surface-variant">
+                Signed in as <strong className="text-on-surface">fahad@pattersync.app</strong>
+              </span>
+            </div>
+
+            <ActionButton
+              variant="danger-hover"
+              size="md"
+              icon={<MaterialIcon name="logout" className="text-[16px]" />}
+              onClick={onLogOut}
+            >
+              Sign Out
+            </ActionButton>
           </GlassCard>
 
           <GlassCard

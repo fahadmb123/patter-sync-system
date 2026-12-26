@@ -70,3 +70,19 @@ export async function refreshDesktopSession(
     return { ok: false, unauthorized: false };
   }
 }
+
+export async function logoutDesktopSession(refreshToken: string | null): Promise<void> {
+  try {
+    await fetch(`${API_BASE_URL}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-type': 'desktop',
+      },
+      body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
+    });
+  } catch {
+    // Proceed with local token removal even when offline
+  }
+}

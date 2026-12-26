@@ -9,7 +9,11 @@ import {
   WindowTitleBar,
 } from './components/layout';
 import { useDesktopAppState } from './hooks';
-import { refreshDesktopSession, setInMemoryAccessToken } from './lib/authApi';
+import {
+  logoutDesktopSession,
+  refreshDesktopSession,
+  setInMemoryAccessToken,
+} from './lib/authApi';
 import { bridge } from './lib/bridge';
 import { LiveWorkspace } from './pages/LiveWorkspace';
 
@@ -115,10 +119,14 @@ export function App() {
   }, []);
 
   const handleLogOut = useCallback(() => {
-    void bridge.clearRefreshToken();
-    setAccessToken(null);
-    setAuthStatus('unauthenticated');
-    setActiveRoute('live');
+    void (async () => {
+      const storedRefreshToken = await bridge.getRefreshToken();
+      await logoutDesktopSession(storedRefreshToken);
+      await bridge.clearRefreshToken();
+      setAccessToken(null);
+      setAuthStatus('unauthenticated');
+      setActiveRoute('live');
+    })();
   }, [setActiveRoute]);
 
   if (authStatus === 'checking') {
