@@ -1,5 +1,3 @@
-// [layout] Scroll-reactive navbar morphing from flush header to floating glass pill
-
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useState } from 'react';
 import { NAV_LINKS, SITE_LINKS } from '../../data';
@@ -18,7 +16,6 @@ interface NavLinksProps {
   onItemClick?: () => void;
 }
 
-/** Shared navigation link list rendered in both desktop header and mobile drawer. */
 function NavLinkList({ variant, onItemClick }: NavLinksProps) {
   const linkClass =
     variant === 'desktop'
@@ -67,9 +64,6 @@ interface NavbarProps {
   onSignOut?: () => void;
 }
 
-/**
- * Scroll-reactive top navigation bar that morphs from a flush header into a floating pill.
- */
 export function Navbar({ signedInEmail, onOpenAuth, onSignOut }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { scrolled, barWidth, padX, mobileMenuWidth } = useNavbarScroll();

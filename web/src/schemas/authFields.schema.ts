@@ -1,5 +1,3 @@
-// [schemas] Shared Zod field schemas and reusable password-confirmation refinement
-
 import { z } from 'zod';
 
 export const fullNameFieldSchema = z
@@ -30,9 +28,6 @@ export const otpCodeFieldSchema = z
   .trim()
   .regex(/^\d{6}$/, 'Please enter all 6 numeric verification digits.');
 
-/**
- * Shared password/confirmPassword cross-field matcher pinning mismatch errors strictly to confirmPassword.
- */
 export function validatePasswordsMatch(
   data: { password: string; confirmPassword: string },
   ctx: z.RefinementCtx,

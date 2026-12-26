@@ -1,5 +1,3 @@
-// [ui] Reusable inline SVG icons and Material Symbols wrapper
-
 interface IconProps {
   className?: string;
 }
@@ -9,7 +7,6 @@ interface MaterialIconProps {
   className?: string;
 }
 
-/** Brand waveform SVG mark used across header, preview, and cards. */
 export function BrandMarkIcon({ className = 'w-4 h-4' }: IconProps) {
   return (
     <svg
@@ -27,7 +24,6 @@ export function BrandMarkIcon({ className = 'w-4 h-4' }: IconProps) {
   );
 }
 
-/** GitHub Octocat icon. */
 export function GitHubIcon({ className = 'w-4 h-4' }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -40,7 +36,6 @@ export function GitHubIcon({ className = 'w-4 h-4' }: IconProps) {
   );
 }
 
-/** Windows four-pane logo icon. */
 export function WindowsIcon({ className = 'w-4 h-4' }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -49,7 +44,6 @@ export function WindowsIcon({ className = 'w-4 h-4' }: IconProps) {
   );
 }
 
-/** Accessible Material Symbols icon span. */
 export function MaterialIcon({ name, className = 'text-[18px]' }: MaterialIconProps) {
   return (
     <span className={`material-symbols-outlined ${className}`} aria-hidden="true">

@@ -1,5 +1,3 @@
-// [hooks] Reusable React Hook Form wrapper preconfigured with Zod field-wise validation
-
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   useForm,
@@ -8,9 +6,6 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 
-/**
- * Shared RHF helper standardizing `onTouched` field validation and immediate `onChange` feedback.
- */
 export function useAuthForm<TValues extends FieldValues>(
   schema: Parameters<typeof zodResolver>[0],
   defaultValues: DefaultValues<TValues>,

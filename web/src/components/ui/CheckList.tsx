@@ -1,5 +1,3 @@
-// [ui] Reusable feature checklist with check_circle icons
-
 import { MaterialIcon } from './Icons';
 
 interface CheckListProps {
@@ -8,9 +6,6 @@ interface CheckListProps {
   className?: string;
 }
 
-/**
- * Bulleted feature checklist using Material check_circle icons.
- */
 export function CheckList({
   items,
   accent = 'primary',

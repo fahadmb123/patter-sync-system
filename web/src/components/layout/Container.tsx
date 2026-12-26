@@ -1,5 +1,3 @@
-// [layout] Responsive width container scaling from mobile to 30-inch displays
-
 import type { ReactNode } from 'react';
 
 export type ContainerWidth = 'wide' | 'preview';
@@ -15,9 +13,6 @@ const WIDTH_CLASSES: Record<ContainerWidth, string> = {
   preview: 'max-w-5xl 2xl:max-w-6xl',
 };
 
-/**
- * Shared responsive container keeping horizontal gutters aligned across breakpoints.
- */
 export function Container({
   width = 'wide',
   className = '',

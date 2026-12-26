@@ -1,11 +1,6 @@
-// [lib] Shared helper mapping API fieldErrors and error details onto React Hook Form fields
-
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { ApiRequestError } from './apiClient';
 
-/**
- * Applies field-specific API errors to matching RHF fields and returns a banner fallback otherwise.
- */
 export function resolveApiFormError<TValues extends FieldValues>(
   error: unknown,
   allowedFields: ReadonlySet<keyof TValues>,

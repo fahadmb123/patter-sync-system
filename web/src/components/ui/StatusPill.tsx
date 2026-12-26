@@ -1,5 +1,3 @@
-// [ui] Reusable status indicator pill with optional pulse dot
-
 import { GlassCard } from './GlassCard';
 
 export type StatusTone = 'emerald' | 'primary';
@@ -12,9 +10,6 @@ interface StatusPillProps {
   className?: string;
 }
 
-/**
- * Compact glass status pill or emerald confirmation badge.
- */
 export function StatusPill({
   label,
   tone = 'emerald',

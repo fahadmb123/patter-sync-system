@@ -1,5 +1,3 @@
-// [sections] Android mic showcase section using shared SplitSection layout
-
 import { useEffect, useState } from 'react';
 import { MOBILE_STREAM_PHRASES } from '../../data';
 import { SplitSection } from '../layout';
@@ -16,9 +14,6 @@ const ANDROID_HIGHLIGHTS = [
   },
 ];
 
-/**
- * Showcases the PatterSync Android mic client with an interactive mobile preview.
- */
 export function MobileShowcaseSection() {
   const [recording, setRecording] = useState(true);
   const [phraseIndex, setPhraseIndex] = useState(0);

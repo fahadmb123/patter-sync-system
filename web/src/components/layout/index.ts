@@ -1,5 +1,3 @@
-// [layout] Barrel exports for web/src/components/layout
-
 export { AmbientBackdrop } from './AmbientBackdrop';
 export { AuthLayout } from './AuthLayout';
 export { Container, type ContainerWidth } from './Container';

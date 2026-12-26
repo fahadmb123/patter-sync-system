@@ -1,5 +1,3 @@
-// [sections] Interactive desktop workspace preview showcasing Live, History, and ML-TT Karthika
-
 import { useState } from 'react';
 import { MALAYALAM_SAMPLES } from '../../data';
 import { useCopyFeedback } from '../../hooks';
@@ -16,9 +14,6 @@ const PREVIEW_NAV_TABS = [
   { id: 'history', label: 'History', icon: 'schedule', sampleIdx: 1 },
 ] as const;
 
-/**
- * Interactive liquid-glass desktop preview card for the hero band.
- */
 export function DesktopPreviewCard() {
   const [sampleIndex, setSampleIndex] = useState(0);
   const [showKarthika, setShowKarthika] = useState(false);

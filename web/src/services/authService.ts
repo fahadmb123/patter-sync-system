@@ -1,5 +1,3 @@
-// [services] Authentication API transport calling PatterSync server cookie-auth endpoints
-
 import { ApiRequestError, apiGet, apiPost } from '../lib/apiClient';
 import type {
   ForgotPasswordFormValues,

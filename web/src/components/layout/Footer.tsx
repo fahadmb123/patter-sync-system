@@ -1,5 +1,3 @@
-// [layout] Site footer anchored to shared responsive container
-
 import { Container } from './Container';
 
 export function Footer() {

@@ -1,5 +1,3 @@
-// [data] Site-wide navigation links, external URLs, and hero metrics
-
 export interface NavLinkItem {
   href: string;
   label: string;

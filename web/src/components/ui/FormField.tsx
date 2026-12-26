@@ -1,5 +1,3 @@
-// [ui] Reusable React Hook Form compatible liquid-glass pill input field
-
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { MaterialIcon } from './Icons';
 
@@ -13,9 +11,6 @@ interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'ty
   error?: string | null;
 }
 
-/**
- * Shared frosted-pill input forwarding `ref` and HTML props cleanly for `react-hook-form`.
- */
 export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function FormField(
   {
     label,

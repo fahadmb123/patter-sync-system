@@ -1,5 +1,3 @@
-// [sections] Full-width sapphire CTA banner using shared Section layout
-
 import { LATEST_ARTIFACTS, SITE_LINKS } from '../../data';
 import { Section } from '../layout';
 import { ActionButton } from '../ui';
@@ -8,9 +6,6 @@ interface CtaBannerSectionProps {
   onDownload: (artifact: string) => void;
 }
 
-/**
- * Full-width sapphire-gradient call-to-action banner before the Release Center.
- */
 export function CtaBannerSection({ onDownload }: CtaBannerSectionProps) {
   return (
     <Section spacing="compact">

@@ -1,5 +1,3 @@
-// [ui] Reusable PatterSync logo lockup across navbar and previews
-
 import { BrandMarkIcon } from './Icons';
 
 interface BrandLogoProps {
@@ -8,9 +6,6 @@ interface BrandLogoProps {
   className?: string;
 }
 
-/**
- * Renders the PatterSync waveform badge paired with its bold wordmark.
- */
 export function BrandLogo({
   size = 'md',
   rounded = 'full',

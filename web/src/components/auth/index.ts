@@ -1,5 +1,3 @@
-// [auth] Barrel exports for web/src/components/auth
-
 export { AUTH_VIEW_META, type AuthView, type AuthViewMeta } from './authTypes';
 export { ForgotPasswordForm } from './ForgotPasswordForm';
 export { ResetPasswordForm } from './ResetPasswordForm';

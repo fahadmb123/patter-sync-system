@@ -1,5 +1,3 @@
-// [sections] Release table displaying latest downloadable build and archived versions
-
 import { RELEASE_HISTORY_ROWS, SITE_LINKS, type ReleaseHistoryRow } from '../../data';
 import { ActionButton, GlassCard, MaterialIcon } from '../ui';
 
@@ -62,9 +60,6 @@ function ReleaseDownloadActions({
   );
 }
 
-/**
- * Displays the three latest releases in a responsive table; downloads are enabled only for the latest version.
- */
 export function ReleaseTable({ onDownload }: ReleaseTableProps) {
   return (
     <GlassCard variant="tier-2" className="w-full rounded-2xl overflow-hidden text-left">
@@ -88,7 +83,6 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
         </a>
       </div>
 
-      {/* Desktop / Tablet Table View */}
       <div className="hidden lg:block overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
@@ -176,7 +170,6 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
         </table>
       </div>
 
-      {/* Mobile / Tablet Stacked View */}
       <div className="lg:hidden divide-y divide-outline/40">
         {RELEASE_HISTORY_ROWS.map((row) => (
           <div

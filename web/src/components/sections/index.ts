@@ -1,5 +1,3 @@
-// [sections] Barrel exports for web/src/components/sections
-
 export { CtaBannerSection } from './CtaBannerSection';
 export { DesktopKarthikaSection } from './DesktopKarthikaSection';
 export { DesktopPreviewCard } from './DesktopPreviewCard';

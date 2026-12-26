@@ -1,5 +1,3 @@
-// [ui] Barrel exports for web/src/components/ui
-
 export { ActionButton, type ActionSize, type ActionVariant } from './ActionButton';
 export { BrandLogo } from './BrandLogo';
 export { CheckList } from './CheckList';

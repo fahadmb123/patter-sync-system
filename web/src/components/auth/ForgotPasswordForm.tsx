@@ -1,5 +1,3 @@
-// [auth] Forgot Password request form rendered inside AuthLayout
-
 import { useAuthForm, useForgotPasswordMutation } from '../../hooks';
 import {
   forgotPasswordSchema,
@@ -15,9 +13,6 @@ interface ForgotPasswordFormProps {
   onCodeSent: () => void;
 }
 
-/**
- * Recovery email request form sending a 6-digit verification code via TanStack Query.
- */
 export function ForgotPasswordForm({
   email,
   onEmailChange,

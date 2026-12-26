@@ -1,10 +1,5 @@
-// [hooks] Generic timed state hook shared by clipboard and download notices
-
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/**
- * Stores a transient value that automatically resets to null after `timeoutMs`.
- */
 export function useTransientState<T>(timeoutMs: number) {
   const [value, setValue] = useState<T | null>(null);
   const timerRef = useRef<number | null>(null);

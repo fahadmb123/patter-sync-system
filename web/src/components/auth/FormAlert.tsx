@@ -1,5 +1,3 @@
-// [auth] Shared success/error alert banner used across auth and recovery views
-
 import { MaterialIcon } from '../ui';
 
 interface FormAlertProps {
@@ -7,9 +5,6 @@ interface FormAlertProps {
   message: string;
 }
 
-/**
- * Accessible alert banner rendering Fluent Bloom emerald confirmation or error styling.
- */
 export function FormAlert({ variant = 'success', message }: FormAlertProps) {
   const toneClass =
     variant === 'success'
