@@ -40,7 +40,7 @@ export function App() {
         <MotionConfig reducedMotion="user">
           <div className="relative min-h-screen w-full overflow-x-hidden">
             <AmbientBackdrop />
-            <WindowTitleBar pairingPin={pairingPin} />
+            <WindowTitleBar />
             <Suspense fallback={null}>
               <AuthPage onContinue={handleSignIn} />
             </Suspense>

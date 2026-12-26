@@ -104,7 +104,7 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
       <GlassCard
         as="section"
         variant="tier-2"
-        aria-label="Gemini Live Malayalam speech stream"
+        aria-label="Live Malayalam speech stream"
         className="relative overflow-hidden rounded-xl p-5 sm:p-8 2xl:p-10 min-h-[380px] sm:min-h-[430px] xl:min-h-[480px] 2xl:min-h-[560px] flex flex-col justify-between gap-6"
       >
         {/* Bottom Atmospheric Gemini Aura Glow */}

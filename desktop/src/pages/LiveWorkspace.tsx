@@ -35,7 +35,7 @@ export function LiveWorkspace({
   onSelectEntry,
   onSaveToHistory,
 }: LiveWorkspaceProps) {
-  const [viewMode, setViewMode] = useState<WorkspaceViewMode>('split');
+  const [viewMode, setViewMode] = useState<WorkspaceViewMode>('live');
 
   const {
     listening,

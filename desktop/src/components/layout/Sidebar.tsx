@@ -8,7 +8,7 @@ import {
   type AppRoute,
 } from '../../data/desktopConfig';
 import { useTransientState } from '../../hooks';
-import { BrandLogo, GlassCard, IconButton, MaterialIcon } from '../ui';
+import { GlassCard, IconButton, MaterialIcon } from '../ui';
 
 interface SidebarProps {
   activeRoute: AppRoute;
@@ -40,18 +40,9 @@ export const Sidebar = memo(function Sidebar({
       as="aside"
       variant="tier-1"
       aria-label="Sidebar navigation"
-      className="sticky top-11 2xl:top-12 self-start z-20 w-[68px] lg:w-[224px] xl:w-[248px] 2xl:w-[272px] 3xl:w-[296px] shrink-0 rounded-xl p-2.5 lg:p-4 2xl:p-5 flex flex-col justify-between min-h-[calc(100vh-58px)] 2xl:min-h-[calc(100vh-72px)] transition-[width] duration-state-change"
+      className="sticky top-20 2xl:top-[88px] self-start z-20 w-[68px] lg:w-[224px] xl:w-[248px] 2xl:w-[272px] 3xl:w-[296px] shrink-0 rounded-xl p-2.5 lg:p-4 2xl:p-5 flex flex-col justify-between min-h-[calc(100vh-96px)] 2xl:min-h-[calc(100vh-108px)] transition-[width] duration-state-change"
     >
-      <div className="flex flex-col gap-5 xl:gap-gutter-lg 2xl:gap-8">
-        <button
-          type="button"
-          onClick={() => onNavigate('live')}
-          className="inline-flex items-center justify-center lg:justify-start px-1 py-1 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg text-left"
-        >
-          <BrandLogo className="hidden lg:inline-flex" />
-          <BrandLogo collapsed className="lg:hidden" />
-        </button>
-
+      <div className="flex flex-col">
         <nav aria-label="Workspace" className="flex flex-col gap-1.5 2xl:gap-2">
           {DESKTOP_NAV_ITEMS.map((item) => {
             const isActive = activeRoute === item.route;

@@ -29,7 +29,7 @@ export function AuthPage({ onContinue }: AuthPageProps) {
   }
 
   return (
-    <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-12 pb-gutter-xl px-4 sm:px-gutter-lg 2xl:px-12">
+    <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-20 2xl:pt-[88px] pb-gutter-xl px-4 sm:px-gutter-lg 2xl:px-12">
       <m.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}

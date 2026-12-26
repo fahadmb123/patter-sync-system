@@ -15,10 +15,10 @@ export const DESKTOP_NAV_ITEMS: readonly { route: AppRoute; label: string; icon:
 ];
 
 export const WORKSPACE_VIEW_OPTIONS: readonly SegmentOption<WorkspaceViewMode>[] = [
+  { id: 'live', label: 'Live' },
   { id: 'split', label: 'Split View' },
   { id: 'unicode', label: 'Unicode' },
   { id: 'karthika', label: 'ML-TT' },
-  { id: 'live', label: 'Gemini Live' },
 ];
 
 export const HISTORY_VIEW_OPTIONS: readonly SegmentOption<HistoryFilter>[] = [

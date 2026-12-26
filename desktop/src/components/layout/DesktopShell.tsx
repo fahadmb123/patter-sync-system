@@ -32,12 +32,9 @@ export function DesktopShell({
       <MotionConfig reducedMotion="user">
         <div className="relative min-h-screen w-full overflow-x-hidden">
           <AmbientBackdrop />
-          <WindowTitleBar
-            pairingPin={pairingPin}
-            onOpenSettings={() => onNavigate('settings')}
-          />
+          <WindowTitleBar onNavigateHome={() => onNavigate('live')} />
 
-          <div className="relative min-h-screen w-full pt-11 2xl:pt-12 px-3 sm:px-gutter-md 2xl:px-5 pb-3.5 sm:pb-gutter-md 2xl:pb-5 flex gap-3 sm:gap-gutter-md 2xl:gap-5">
+          <div className="relative min-h-screen w-full pt-20 2xl:pt-[88px] px-3 sm:px-gutter-md 2xl:px-5 pb-3.5 sm:pb-gutter-md 2xl:pb-5 flex gap-3 sm:gap-gutter-md 2xl:gap-5">
             <Sidebar
               activeRoute={activeRoute}
               pairingPin={pairingPin}
