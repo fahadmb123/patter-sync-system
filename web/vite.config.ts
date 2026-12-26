@@ -1,5 +1,3 @@
-// [config] Vite dev proxy (logs target errors in terminal, returns clean 503 JSON to UI) and vendor chunking
-
 import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
 

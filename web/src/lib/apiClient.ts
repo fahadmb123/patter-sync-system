@@ -107,7 +107,15 @@ async function requestJson<TData>(
   }
 
   if (!response.ok || !payload || payload.success !== true) {
-    const errPayload = (payload ?? {}) as ApiErrorEnvelope;
+    if (!payload) {
+      throw new ApiRequestError(
+        'Our service is temporarily unavailable. Please try again shortly.',
+        response.status >= 500 ? response.status : 503,
+        'SERVICE_UNAVAILABLE',
+      );
+    }
+
+    const errPayload = payload as ApiErrorEnvelope;
     const fallbackMessage =
       response.status >= 500
         ? 'Our service is temporarily unavailable. Please try again shortly.'
