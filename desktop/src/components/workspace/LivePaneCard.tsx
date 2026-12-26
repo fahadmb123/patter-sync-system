@@ -34,13 +34,13 @@ export const LivePaneCard = memo(function LivePaneCard({
       initial={{ opacity: 0, scale: 0.985 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className={className}
+      className={`min-w-0 ${className}`.trim()}
     >
       <GlassCard
         as="section"
         variant="tier-2"
         aria-label={ariaLabel}
-        className="h-full rounded-xl p-5 xl:p-6 2xl:p-7 flex flex-col justify-between gap-4 min-h-[210px] sm:min-h-[240px] xl:min-h-[265px] 2xl:min-h-[290px]"
+        className="h-full rounded-xl p-4 sm:p-5 xl:p-6 2xl:p-7 flex flex-col justify-between gap-3 sm:gap-4 min-h-[180px] sm:min-h-[220px] xl:min-h-[250px] 2xl:min-h-[290px]"
       >
         <PaneHeader title={title} badge={badge} actions={headerActions} withDivider />
 

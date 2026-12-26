@@ -44,16 +44,19 @@ export const HistoryEntryCard = memo(function HistoryEntryCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.97 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
+      className="min-w-0"
     >
       <GlassCard
         as="article"
         variant="tier-2"
-        className="w-full h-full rounded-xl p-5 xl:p-6 flex flex-col justify-between gap-4"
+        className="w-full h-full min-w-0 rounded-xl p-4 sm:p-5 xl:p-6 flex flex-col justify-between gap-4"
       >
-        <div className="flex flex-col gap-gutter-md">
-          <header className="flex items-start justify-between gap-gutter-md">
-            <UnicodeTranscript text={entry.unicode} />
-            <span className="font-mono text-[12px] text-on-surface-variant whitespace-nowrap tabular-nums pt-1">
+        <div className="flex flex-col gap-gutter-md min-w-0">
+          <header className="flex items-start justify-between gap-gutter-md min-w-0">
+            <div className="min-w-0 flex-1 break-words">
+              <UnicodeTranscript text={entry.unicode} />
+            </div>
+            <span className="font-mono text-[12px] text-on-surface-variant whitespace-nowrap tabular-nums pt-1 shrink-0">
               {entry.timestamp}
             </span>
           </header>

@@ -44,10 +44,13 @@ export const Sidebar = memo(function Sidebar({
       as="aside"
       variant="tier-1"
       aria-label="Sidebar navigation"
-      className="sticky top-20 2xl:top-[88px] self-start z-20 w-[68px] lg:w-[224px] xl:w-[248px] 2xl:w-[272px] 3xl:w-[296px] shrink-0 rounded-xl p-2.5 lg:p-4 2xl:p-5 flex flex-col justify-between min-h-[calc(100vh-96px)] 2xl:min-h-[calc(100vh-108px)] transition-[width] duration-state-change"
+      className="relative z-20 w-full sm:w-[68px] lg:w-[224px] xl:w-[248px] 2xl:w-[272px] 3xl:w-[296px] sm:h-full min-h-0 shrink-0 overflow-hidden rounded-xl p-1.5 sm:p-2.5 lg:p-3.5 xl:p-4 2xl:p-5 [@media(max-height:600px)]:sm:p-2 flex flex-row sm:flex-col items-center sm:items-stretch justify-between gap-2 transition-[width] duration-state-change"
     >
-      <div className="flex flex-col">
-        <nav aria-label="Workspace" className="flex flex-col gap-1.5 2xl:gap-2">
+      <div className="flex-1 sm:flex-initial min-w-0">
+        <nav
+          aria-label="Workspace"
+          className="flex flex-row sm:flex-col items-center sm:items-stretch justify-around sm:justify-start gap-1 sm:gap-1.5 [@media(max-height:600px)]:sm:gap-1 2xl:gap-2"
+        >
           {DESKTOP_NAV_ITEMS.map((item) => {
             const isActive = activeRoute === item.route;
             return (
@@ -57,7 +60,7 @@ export const Sidebar = memo(function Sidebar({
                 onClick={() => onNavigate(item.route)}
                 aria-current={isActive ? 'page' : undefined}
                 title={item.label}
-                className={`relative flex items-center justify-center lg:justify-between gap-gutter-sm px-2.5 lg:px-3.5 xl:px-gutter-md py-2.5 2xl:py-3 rounded-md transition-colors duration-state-change text-left ${
+                className={`relative flex-1 sm:flex-initial flex items-center justify-center lg:justify-between gap-1.5 lg:gap-gutter-sm px-2.5 py-2 sm:py-2.5 [@media(max-height:600px)]:sm:py-1.5 lg:px-3.5 xl:px-gutter-md 2xl:py-3 rounded-md transition-colors duration-state-change text-left ${
                   isActive
                     ? 'text-primary'
                     : 'text-on-surface-variant hover:bg-surface/45 hover:text-on-surface'
@@ -70,9 +73,9 @@ export const Sidebar = memo(function Sidebar({
                     className="absolute inset-0 rounded-md bg-surface/[0.80] border border-surface/95 shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_14px_rgba(30,58,138,0.08)]"
                   />
                 )}
-                <span className="relative z-10 inline-flex items-center gap-3 min-w-0">
+                <span className="relative z-10 inline-flex items-center gap-2 lg:gap-3 min-w-0">
                   <MaterialIcon name={item.icon} className="text-[20px] 2xl:text-[22px] shrink-0" />
-                  <span className="hidden lg:inline font-body text-label-lg 2xl:text-[15px] truncate">
+                  <span className="hidden min-[420px]:inline sm:hidden lg:inline font-body text-label-sm lg:text-label-lg 2xl:text-[15px] truncate">
                     {item.label}
                   </span>
                 </span>
@@ -87,10 +90,10 @@ export const Sidebar = memo(function Sidebar({
         </nav>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex sm:flex-col items-center sm:items-stretch gap-2 [@media(max-height:600px)]:sm:gap-1.5 shrink-0">
         <GlassCard
           variant="tier-3"
-          className="rounded-md p-2 lg:p-3 2xl:p-3.5 flex flex-col lg:flex-row items-center justify-between gap-2"
+          className="rounded-md p-1.5 sm:p-2 lg:p-3 [@media(max-height:600px)]:sm:p-1.5 2xl:p-3.5 flex flex-row items-center justify-between gap-2"
         >
           <div className="hidden lg:flex flex-col min-w-0">
             <div className="inline-flex items-center gap-1.5">
@@ -102,7 +105,7 @@ export const Sidebar = memo(function Sidebar({
                 Phone Live
               </span>
             </div>
-            <span className="font-mono text-[11px] 2xl:text-xs text-on-surface-variant pl-3.5 tabular-nums">
+            <span className="font-mono text-[11px] 2xl:text-xs text-on-surface-variant pl-3.5 tabular-nums [@media(max-height:520px)]:hidden">
               PIN {formatPairingPin(pairingPin)}
             </span>
           </div>
@@ -116,8 +119,8 @@ export const Sidebar = memo(function Sidebar({
           />
         </GlassCard>
 
-        <div className="flex items-center justify-center lg:justify-start gap-gutter-sm px-1 lg:px-2 py-1">
-          <div className="w-8 h-8 2xl:w-9 2xl:h-9 rounded-full glass-tier-3 text-primary inline-flex items-center justify-center shrink-0">
+        <div className="hidden sm:flex items-center justify-center lg:justify-start gap-gutter-sm px-1 lg:px-2 py-0.5 lg:py-1 [@media(max-height:460px)]:hidden">
+          <div className="w-8 h-8 [@media(max-height:600px)]:w-7 [@media(max-height:600px)]:h-7 2xl:w-9 2xl:h-9 rounded-full glass-tier-3 text-primary inline-flex items-center justify-center shrink-0">
             <span className="font-body font-semibold text-label-sm">
               {(userName?.trim()[0] || userEmail?.trim()[0] || 'P').toUpperCase()}
             </span>
@@ -126,7 +129,7 @@ export const Sidebar = memo(function Sidebar({
             <span className="font-body font-semibold text-label-sm 2xl:text-[13px] text-on-surface truncate">
               {userName || 'PatterSync User'}
             </span>
-            <span className="font-body text-[11px] text-on-surface-variant truncate">
+            <span className="font-body text-[11px] text-on-surface-variant truncate [@media(max-height:560px)]:hidden">
               {userEmail || 'Synced Account'}
             </span>
           </div>

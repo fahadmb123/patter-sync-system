@@ -100,12 +100,13 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
       initial={{ opacity: 0, scale: 0.99 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="flex-1 min-h-0 flex flex-col"
     >
       <GlassCard
         as="section"
         variant="tier-2"
         aria-label="Live Malayalam speech stream"
-        className="relative overflow-hidden rounded-xl p-5 sm:p-8 2xl:p-10 min-h-[380px] sm:min-h-[430px] xl:min-h-[480px] 2xl:min-h-[560px] flex flex-col justify-between gap-6"
+        className="relative flex-1 overflow-hidden rounded-xl p-4 sm:p-6 xl:p-8 2xl:p-10 [@media(max-height:700px)]:p-4 min-h-[300px] sm:min-h-[340px] flex flex-col justify-between gap-3 sm:gap-5 [@media(max-height:700px)]:gap-2.5"
       >
         {/* Bottom Atmospheric Gemini Aura Glow */}
         <m.div
@@ -164,9 +165,9 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
         </div>
 
         {/* Center Voice Aura Orb + Live Malayalam Caption */}
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center gap-5 xl:gap-6 py-2">
-          <div className="flex flex-col items-center gap-3.5">
-            <div className="relative flex items-center justify-center w-28 h-28 sm:w-32 sm:h-32 2xl:w-36 2xl:h-36">
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center gap-3 sm:gap-5 xl:gap-6 [@media(max-height:700px)]:gap-2.5 py-1 sm:py-2">
+          <div className="flex flex-col items-center gap-2.5 sm:gap-3.5">
+            <div className="relative flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-36 2xl:h-36 [@media(max-height:700px)]:w-24 [@media(max-height:700px)]:h-24">
               <m.div
                 aria-hidden="true"
                 animate={
@@ -202,13 +203,13 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
                 onClick={onToggleListening}
                 aria-pressed={listening}
                 aria-label={listening ? 'Pause live relay' : 'Resume live relay'}
-                className={`relative z-10 w-20 h-20 sm:w-24 sm:h-24 2xl:w-28 2xl:h-28 rounded-full gemini-live-orb text-on-primary inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35 ${
+                className={`relative z-10 w-[72px] h-[72px] sm:w-24 sm:h-24 2xl:w-28 2xl:h-28 [@media(max-height:700px)]:w-[74px] [@media(max-height:700px)]:h-[74px] rounded-full gemini-live-orb text-on-primary inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35 ${
                   listening ? '' : 'opacity-75 grayscale-[30%]'
                 }`}
               >
                 <MaterialIcon
                   name={listening ? 'graphic_eq' : 'mic_off'}
-                  className="text-[36px] 2xl:text-[42px]"
+                  className="text-[30px] sm:text-[36px] 2xl:text-[42px] [@media(max-height:700px)]:text-[30px]"
                 />
               </m.button>
             </div>
@@ -217,7 +218,7 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
           </div>
 
           {/* Animated Large Malayalam Captions */}
-          <div className="w-full max-w-4xl 2xl:max-w-5xl min-h-[90px] sm:min-h-[112px] flex flex-col items-center justify-center gap-3 px-2">
+          <div className="w-full max-w-4xl 2xl:max-w-5xl min-h-[72px] sm:min-h-[96px] flex flex-col items-center justify-center gap-2.5 sm:gap-3 px-2">
             <AnimatePresence mode="wait" initial={false}>
               <m.div
                 key={cleared ? 'live-empty' : phraseId}
@@ -225,10 +226,10 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="flex flex-col items-center gap-3 w-full"
+                className="flex flex-col items-center gap-2.5 sm:gap-3 w-full"
               >
                 {unicodeText ? (
-                  <p className="font-malayalam font-semibold text-[26px] sm:text-[32px] xl:text-[38px] 2xl:text-[44px] leading-[1.7] py-1 text-on-surface text-pretty">
+                  <p className="font-malayalam font-semibold text-[22px] sm:text-[28px] lg:text-[32px] xl:text-[38px] 2xl:text-[44px] leading-[1.65] py-0.5 text-on-surface text-pretty break-words max-w-full">
                     {unicodeText}
                   </p>
                 ) : (

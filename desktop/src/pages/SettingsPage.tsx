@@ -72,8 +72,8 @@ export function SettingsPage({
   }, [onPinRegenerated]);
 
   return (
-    <main className="relative z-10 flex-1 min-w-0 flex flex-col py-1.5 sm:py-gutter-sm px-1 sm:px-2">
-      <div className="w-full max-w-5xl 2xl:max-w-[1440px] flex flex-col gap-4 xl:gap-5">
+    <main className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden desktop-scroll flex flex-col py-1 sm:py-gutter-sm pb-4 sm:pb-gutter-lg px-0.5 sm:px-2">
+      <div className="w-full max-w-6xl 2xl:max-w-[1440px] flex flex-col gap-4 xl:gap-5">
         <PageHeader title="Settings & Pairing" />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
@@ -110,15 +110,17 @@ export function SettingsPage({
               }
             />
 
-            <div className="flex items-center gap-2">
-              <TextInput
-                label="Speech-to-Text API Key"
-                hideLabel
-                type="password"
-                mono
-                value={apiKey}
-                onChange={setApiKey}
-              />
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <div className="flex-1 min-w-[180px]">
+                <TextInput
+                  label="Speech-to-Text API Key"
+                  hideLabel
+                  type="password"
+                  mono
+                  value={apiKey}
+                  onChange={setApiKey}
+                />
+              </div>
               <ActionButton variant="primary" size="md" onClick={handleSaveKey}>
                 {savedKey ? 'Saved!' : 'Save'}
               </ActionButton>

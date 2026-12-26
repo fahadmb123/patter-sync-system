@@ -78,21 +78,30 @@ function registerProtocolClient(): void {
 }
 
 function registerIpcHandlers(): void {
-  ipcMain.on(IPC_CHANNELS.windowMinimize, () => {
-    mainWindow?.minimize();
-  });
-
-  ipcMain.on(IPC_CHANNELS.windowMaximize, () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMaximized()) {
-      mainWindow.unmaximize();
-    } else {
-      mainWindow.maximize();
+  ipcMain.on(IPC_CHANNELS.windowMinimize, (event) => {
+    const target = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+    if (target && !target.isDestroyed()) {
+      target.minimize();
     }
   });
 
-  ipcMain.on(IPC_CHANNELS.windowClose, () => {
-    mainWindow?.close();
+  ipcMain.on(IPC_CHANNELS.windowMaximize, (event) => {
+    const target = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+    if (!target || target.isDestroyed()) return;
+    if (target.isFullScreen()) {
+      target.setFullScreen(false);
+    } else if (target.isMaximized()) {
+      target.unmaximize();
+    } else {
+      target.maximize();
+    }
+  });
+
+  ipcMain.on(IPC_CHANNELS.windowClose, (event) => {
+    const target = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+    if (target && !target.isDestroyed()) {
+      target.close();
+    }
   });
 
   ipcMain.handle(IPC_CHANNELS.clipboardWriteText, (_event, text: unknown): boolean => {
@@ -164,9 +173,13 @@ function createMainWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1360,
     height: 860,
-    minWidth: 1024,
-    minHeight: 680,
+    minWidth: 520,
+    minHeight: 520,
     frame: false,
+    resizable: true,
+    minimizable: true,
+    maximizable: true,
+    closable: true,
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const } : {}),
     backgroundColor: '#f8fafc',
     show: false,

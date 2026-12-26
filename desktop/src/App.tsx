@@ -263,7 +263,7 @@ export function App() {
     return (
       <LazyMotion features={domMax} strict>
         <MotionConfig reducedMotion="user">
-          <div className="relative min-h-screen w-full overflow-x-hidden">
+          <div className="relative h-screen w-full overflow-hidden flex flex-col">
             <AmbientBackdrop />
             <WindowTitleBar />
             <AuthSplash />
@@ -277,7 +277,7 @@ export function App() {
     return (
       <LazyMotion features={domMax} strict>
         <MotionConfig reducedMotion="user">
-          <div className="relative min-h-screen w-full overflow-x-hidden">
+          <div className="relative h-screen w-full overflow-hidden flex flex-col">
             <AmbientBackdrop />
             <WindowTitleBar />
             <Suspense fallback={null}>

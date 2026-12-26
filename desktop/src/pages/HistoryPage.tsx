@@ -64,7 +64,7 @@ export function HistoryPage({
   );
 
   return (
-    <main className="relative z-10 flex-1 min-w-0 flex flex-col pt-1.5 sm:pt-gutter-sm pb-gutter-lg px-1 sm:px-2">
+    <main className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden desktop-scroll flex flex-col pt-1 sm:pt-gutter-sm pb-4 sm:pb-gutter-lg px-0.5 sm:px-2">
       <div className="w-full flex flex-col gap-4 xl:gap-5">
         <PageHeader
           title="History"
@@ -107,7 +107,7 @@ export function HistoryPage({
             value={query}
             onChange={setQuery}
             placeholder="Search Malayalam transcripts..."
-            className="flex-1 min-w-[220px] max-w-md"
+            className="flex-1 min-w-0 sm:min-w-[220px] max-w-full sm:max-w-md"
           />
 
           {entries.length > 0 && (
@@ -129,7 +129,7 @@ export function HistoryPage({
           {visibleEntries.length === 0 ? (
             <GlassCard
               variant="tier-2"
-              className="2xl:col-span-2 rounded-xl p-gutter-xl text-center flex flex-col items-center gap-2"
+              className="xl:col-span-2 3xl:col-span-3 rounded-xl p-gutter-xl text-center flex flex-col items-center gap-2"
             >
               <MaterialIcon name="history_toggle_off" className="text-[32px] text-on-surface-variant" />
               <p className="font-headline text-title-md text-on-surface">

@@ -9,11 +9,12 @@ import { BrandLogo, GlassCard } from '../ui';
  */
 export const AuthSplash = memo(function AuthSplash() {
   return (
-    <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-20 2xl:pt-[88px] pb-gutter-xl px-4">
+    <main className="relative z-10 flex-1 min-h-0 w-full overflow-y-auto desktop-scroll flex flex-col items-center pt-16 sm:pt-20 2xl:pt-[88px] pb-6 sm:pb-gutter-xl px-4">
       <m.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
+        className="my-auto"
       >
         <GlassCard
           as="section"

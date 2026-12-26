@@ -33,8 +33,8 @@ export function SegmentedControl<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={`${
-        fullWidth ? 'flex w-full' : 'inline-flex'
-      } items-center p-1 rounded-full glass-tier-3 gap-1`}
+        fullWidth ? 'flex w-full' : 'inline-flex max-w-full overflow-x-auto no-scrollbar'
+      } items-center p-1 rounded-full glass-tier-3 gap-0.5 sm:gap-1`}
     >
       {options.map((option) => {
         const active = value === option.id;
@@ -46,8 +46,8 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(option.id)}
             className={`relative ${
-              fullWidth ? 'flex-1' : ''
-            } px-3.5 py-1.5 rounded-full font-body font-semibold text-label-sm whitespace-nowrap transition-colors duration-state-change ${
+              fullWidth ? 'flex-1' : 'shrink-0'
+            } px-2.5 sm:px-3.5 py-1.5 rounded-full font-body font-semibold text-xs sm:text-label-sm whitespace-nowrap transition-colors duration-state-change ${
               active
                 ? 'text-on-primary'
                 : 'text-on-surface-variant hover:text-on-surface'

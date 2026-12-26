@@ -66,8 +66,8 @@ export function LiveWorkspace({
   const showKarthika = viewMode === 'split' || viewMode === 'karthika';
 
   return (
-    <main className="relative z-10 flex-1 min-w-0 flex flex-col py-1.5 sm:py-gutter-sm px-1 sm:px-2">
-      <div className="w-full flex flex-col justify-start gap-4 xl:gap-5">
+    <main className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden desktop-scroll flex flex-col py-1 sm:py-gutter-sm px-0.5 sm:px-2">
+      <div className="w-full flex-1 min-h-0 flex flex-col justify-start gap-3 sm:gap-4 xl:gap-5">
         <PageHeader
           title="Live Relay"
           actions={
@@ -115,7 +115,7 @@ export function LiveWorkspace({
         ) : (
           <>
             <div
-              className={`grid gap-3.5 sm:gap-gutter-md ${
+              className={`flex-1 grid gap-3 sm:gap-gutter-md ${
                 viewMode === 'split' ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1'
               }`}
             >
