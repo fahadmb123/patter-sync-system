@@ -21,7 +21,7 @@ interface ElectronBridge {
   maximize?: () => void;
   close?: () => void;
   copyText?: (text: string) => Promise<boolean> | void;
-  openExternal?: (url: string) => Promise<void>;
+  openExternal?: (url: string) => Promise<boolean | void>;
   onAuthCallback?: (callback: (callbackUrl: string) => void) => () => void;
   saveRefreshToken?: (token: string) => Promise<void>;
   getRefreshToken?: () => Promise<string | null>;
@@ -40,12 +40,17 @@ export function isElectronRuntime(): boolean {
   return Boolean(window.electronAPI?.isElectron);
 }
 
-export async function openExternalUrl(url: string): Promise<void> {
+export async function openExternalUrl(url: string): Promise<boolean> {
   if (window.electronAPI?.openExternal) {
-    await window.electronAPI.openExternal(url);
-    return;
+    try {
+      const opened = await window.electronAPI.openExternal(url);
+      if (opened !== false) return true;
+    } catch {
+      // Fallback to window.open when IPC handler is unavailable
+    }
   }
-  window.open(url, '_blank', 'noopener,noreferrer');
+
+  return window.open(url, '_blank', 'noopener,noreferrer') !== null;
 }
 
 function getWebLoginUrl(): string {
@@ -55,13 +60,7 @@ function getWebLoginUrl(): string {
 
 export async function openBrowserLogin(): Promise<string> {
   const loginUrl = getWebLoginUrl();
-
-  if (window.electronAPI?.openExternal) {
-    await window.electronAPI.openExternal(loginUrl);
-    return loginUrl;
-  }
-
-  console.info('[PatterSync] Simulated browser sign-in launch:', loginUrl);
+  await openExternalUrl(loginUrl);
   return loginUrl;
 }
 

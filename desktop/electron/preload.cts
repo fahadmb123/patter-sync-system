@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   close: (): void => ipcRenderer.send(IPC_CHANNELS.windowClose),
   copyText: (text: string): Promise<boolean> =>
     ipcRenderer.invoke(IPC_CHANNELS.clipboardWriteText, text),
-  openExternal: (url: string): Promise<void> =>
+  openExternal: (url: string): Promise<boolean> =>
     ipcRenderer.invoke(IPC_CHANNELS.shellOpenExternal, url),
   onAuthCallback: (callback: (callbackUrl: string) => void): (() => void) => {
     const listener = (_event: IpcRendererEvent, callbackUrl: string): void => {

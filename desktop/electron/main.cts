@@ -91,9 +91,10 @@ function registerIpcHandlers(): void {
     return true;
   });
 
-  ipcMain.handle(IPC_CHANNELS.shellOpenExternal, async (_event, url: unknown): Promise<void> => {
-    if (typeof url !== 'string' || !isSafeExternalUrl(url)) return;
+  ipcMain.handle(IPC_CHANNELS.shellOpenExternal, async (_event, url: unknown): Promise<boolean> => {
+    if (typeof url !== 'string' || !isSafeExternalUrl(url)) return false;
     await shell.openExternal(url);
+    return true;
   });
 
   ipcMain.handle(IPC_CHANNELS.authSaveRefreshToken, async (_event, token: unknown): Promise<void> => {
