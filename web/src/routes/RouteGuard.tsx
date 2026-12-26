@@ -19,6 +19,7 @@ export function resolveRouteGuardDecision(
   isAuthenticated: boolean,
   isSessionLoading: boolean,
   recoveryState: RecoveryGuardState,
+  isDesktopHandoff = false,
 ): GuardDecision {
   if (definition.access !== 'public' && isSessionLoading) {
     return { status: 'loading' };
@@ -29,6 +30,11 @@ export function resolveRouteGuardDecision(
   }
 
   if (definition.access === 'guest-only' && isAuthenticated) {
+    if (isDesktopHandoff) {
+      return definition.path === '/login'
+        ? { status: 'allow' }
+        : { status: 'redirect', to: '/login' };
+    }
     return { status: 'redirect', to: definition.redirectAuthenticatedTo ?? '/' };
   }
 
@@ -75,6 +81,7 @@ interface RouteGuardProps {
   definition: RouteDefinition;
   isAuthenticated: boolean;
   isSessionLoading: boolean;
+  isDesktopHandoff?: boolean;
   recoveryState: RecoveryGuardState;
   onRedirect: (to: AppRoute, options?: NavigateOptions) => void;
   children: ReactNode;
@@ -84,6 +91,7 @@ export function RouteGuard({
   definition,
   isAuthenticated,
   isSessionLoading,
+  isDesktopHandoff = false,
   recoveryState,
   onRedirect,
   children,
@@ -93,6 +101,7 @@ export function RouteGuard({
     isAuthenticated,
     isSessionLoading,
     recoveryState,
+    isDesktopHandoff,
   );
 
   if (decision.status === 'loading') return <SessionGuardScreen />;

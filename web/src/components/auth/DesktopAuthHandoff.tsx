@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useState } from 'react';
+import { createDesktopHandoffCode } from '../../services';
+import { AuthLayout } from '../layout';
+import { ActionButton, MaterialIcon } from '../ui';
+import { FormAlert } from './FormAlert';
+
+interface DesktopAuthHandoffProps {
+  email: string;
+  onBackHome: () => void;
+  onSignOut: () => void;
+}
+
+let inFlightCodeRequest: Promise<string> | null = null;
+
+function requestDesktopCodeOnce(): Promise<string> {
+  if (inFlightCodeRequest) return inFlightCodeRequest;
+
+  inFlightCodeRequest = createDesktopHandoffCode().finally(() => {
+    inFlightCodeRequest = null;
+  });
+
+  return inFlightCodeRequest;
+}
+
+function buildDeepLinkUrl(code: string): string {
+  return `pattersync://auth?code=${encodeURIComponent(code)}`;
+}
+
+export function DesktopAuthHandoff({
+  email,
+  onBackHome,
+  onSignOut,
+}: DesktopAuthHandoffProps) {
+  const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
+  const [isAuthorizing, setIsAuthorizing] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const issueAndLaunch = useCallback(async (forceFresh = false) => {
+    setIsAuthorizing(true);
+    setErrorMessage(null);
+
+    try {
+      const code = forceFresh
+        ? await createDesktopHandoffCode()
+        : await requestDesktopCodeOnce();
+      const targetUrl = buildDeepLinkUrl(code);
+      setDeepLinkUrl(targetUrl);
+      window.location.assign(targetUrl);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to authorize PatterSync Desktop.',
+      );
+    } finally {
+      setIsAuthorizing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void issueAndLaunch(false);
+  }, [issueAndLaunch]);
+
+  return (
+    <AuthLayout
+      viewKey="desktop-handoff"
+      welcomeTitle="Connect Desktop"
+      welcomeSubtitle="Your browser session is active. Returning you to PatterSync Desktop."
+      formTitle={isAuthorizing ? 'Authorizing Desktop' : 'Ready for Desktop'}
+      formSubtitle={
+        errorMessage
+          ? 'Authorize PatterSync Desktop to complete sign-in'
+          : 'Click below if PatterSync Desktop does not open automatically'
+      }
+      onBackHome={onBackHome}
+    >
+      <div className="flex flex-col gap-4">
+        <div className="auth-pill-input rounded-full px-4 py-2.5 flex items-center gap-3">
+          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-container text-on-emerald-container shrink-0">
+            <MaterialIcon name="verified_user" className="text-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-body font-bold text-label-sm text-on-surface truncate">
+              {email}
+            </p>
+            <p className="font-body font-medium text-label-sm text-on-surface-variant">
+              Signed in via browser session
+            </p>
+          </div>
+        </div>
+
+        {errorMessage && <FormAlert variant="error" message={errorMessage} />}
+
+        <div className="flex justify-center pt-1">
+          {deepLinkUrl ? (
+            <ActionButton
+              variant="glow"
+              size="md"
+              className="px-10 py-2.5 uppercase whitespace-nowrap"
+              icon={<MaterialIcon name="open_in_new" className="text-[16px]" />}
+              onClick={() => window.location.assign(deepLinkUrl)}
+            >
+              Open PatterSync Desktop
+            </ActionButton>
+          ) : (
+            <ActionButton
+              variant="glow"
+              size="md"
+              disabled={isAuthorizing}
+              className="px-10 py-2.5 uppercase whitespace-nowrap"
+              onClick={() => void issueAndLaunch(true)}
+            >
+              {isAuthorizing ? 'Authorizing...' : 'Try Again'}
+            </ActionButton>
+          )}
+        </div>
+
+        <div className="flex items-center justify-center gap-3 font-body text-label-sm pt-1">
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="font-bold text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+          >
+            Use another account
+          </button>
+          <span className="text-on-surface-variant/60" aria-hidden="true">
+            &bull;
+          </span>
+          <button
+            type="button"
+            onClick={() => void issueAndLaunch(true)}
+            disabled={isAuthorizing}
+            className="font-bold text-on-surface hover:text-primary disabled:opacity-50 transition-colors duration-state-change"
+          >
+            Retry handoff
+          </button>
+        </div>
+      </div>
+    </AuthLayout>
+  );
+}

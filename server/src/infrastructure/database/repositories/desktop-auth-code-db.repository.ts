@@ -1,0 +1,43 @@
+import type { PrismaClient } from '@prisma/client';
+import { inject, injectable } from 'tsyringe';
+import { ApplicationError } from '../../../application/errors/application.error';
+import type { ILogger } from '../../../application/interfaces/services/logger.interface';
+import { DesktopAuthCodeMapper } from '../../../application/mappers/desktop-auth-code.mapper';
+import type { DesktopAuthCodeEntity } from '../../../domain/entities/desktop-auth-code/desktop-auth-code.entity';
+import type { IDesktopAuthCodeRepository } from '../../../domain/repositories/data-repository-interfaces/desktop-auth-code.repository.interface';
+import { DI_TOKENS } from '../../../shared/constants/di-tokens';
+import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
+import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/auth.error-messages';
+
+@injectable()
+export class DesktopAuthCodeDbRepository implements IDesktopAuthCodeRepository {
+  constructor(
+    @inject(DI_TOKENS.PrismaClient) private readonly prisma: PrismaClient,
+    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+  ) {}
+
+  public async create(entry: DesktopAuthCodeEntity): Promise<DesktopAuthCodeEntity> {
+    try {
+      const created = await this.prisma.desktopAuthCode.create({ data: DesktopAuthCodeMapper.toPersistence(entry) });
+
+      return DesktopAuthCodeMapper.toDomain(created);
+    } catch (error) {
+      this.logger.error('Failed to persist desktop handoff code', { userId: entry.userId, error: error instanceof Error ? error.message : String(error) });
+
+      ApplicationError.internal(AUTH_ERROR_MESSAGES.DATABASE_UNAVAILABLE, AUTH_ERROR_CODES.DATABASE_ERROR);
+    }
+  }
+
+  public async consumeValidByCodeHash(codeHash: string, now: Date = new Date()): Promise<DesktopAuthCodeEntity | null> {
+    const updated = await this.prisma.desktopAuthCode.updateMany({
+      where: { codeHash, consumedAt: null, expiresAt: { gt: now } },
+      data: { consumedAt: now },
+    });
+
+    if (updated.count !== 1) return null;
+
+    const record = await this.prisma.desktopAuthCode.findUnique({ where: { codeHash } });
+
+    return record ? DesktopAuthCodeMapper.toDomain(record) : null;
+  }
+}

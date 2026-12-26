@@ -1,7 +1,7 @@
-// [app] Desktop root with 3-state startup Auth Gate, memory access token, and lazy routes
+// [app] Desktop root with 3-state Auth Gate, deep-link code exchange, and lazy routes
 
 import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AmbientBackdrop,
   AuthSplash,
@@ -10,9 +10,11 @@ import {
 } from './components/layout';
 import { useDesktopAppState } from './hooks';
 import {
+  exchangeDesktopAuthCode,
   logoutDesktopSession,
   refreshDesktopSession,
   setInMemoryAccessToken,
+  type DesktopAuthUser,
 } from './lib/authApi';
 import { bridge } from './lib/bridge';
 import { LiveWorkspace } from './pages/LiveWorkspace';
@@ -20,7 +22,7 @@ import { LiveWorkspace } from './pages/LiveWorkspace';
 type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
 
 type StartupAuthOutcome =
-  | { status: 'authenticated'; accessToken: string }
+  | { status: 'authenticated'; accessToken: string; user?: DesktopAuthUser }
   | { status: 'unauthenticated' };
 
 let startupAuthPromise: Promise<StartupAuthOutcome> | null = null;
@@ -37,7 +39,11 @@ function restoreSessionOnStartup(): Promise<StartupAuthOutcome> {
     const refreshResult = await refreshDesktopSession(storedRefreshToken);
     if (refreshResult.ok) {
       await bridge.saveRefreshToken(refreshResult.refreshToken);
-      return { status: 'authenticated', accessToken: refreshResult.accessToken };
+      return {
+        status: 'authenticated',
+        accessToken: refreshResult.accessToken,
+        user: refreshResult.user,
+      };
     }
 
     await bridge.clearRefreshToken();
@@ -62,6 +68,11 @@ const SettingsPage = lazy(() =>
 export function App() {
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [sessionUser, setSessionUser] = useState<DesktopAuthUser | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isCompletingAuth, setIsCompletingAuth] = useState(false);
+
+  const handledCodesRef = useRef<Set<string>>(new Set());
 
   const {
     activeRoute,
@@ -88,11 +99,13 @@ export function App() {
       if (!mounted) return;
       if (outcome.status === 'authenticated') {
         setAccessToken(outcome.accessToken);
+        setSessionUser(outcome.user ?? null);
         setAuthStatus('authenticated');
         return;
       }
 
       setAccessToken(null);
+      setSessionUser(null);
       setAuthStatus('unauthenticated');
     });
 
@@ -102,20 +115,55 @@ export function App() {
   }, []);
 
   const handleOpenBrowserLogin = useCallback(async () => {
+    setAuthError(null);
     await bridge.openBrowserLogin();
   }, []);
 
   useEffect(() => {
-    return bridge.subscribeAuthCallback((callbackUrl) => {
-      try {
-        const parsed = new URL(callbackUrl);
-        if (parsed.protocol === 'pattersync:') {
-          console.info('[PatterSync] Received deep-link auth callback:', parsed.pathname);
+    let mounted = true;
+
+    const unsubscribe = bridge.subscribeAuthCallback((callbackUrl) => {
+      void (async () => {
+        let code: string | null = null;
+        try {
+          const parsed = new URL(callbackUrl);
+          if (parsed.protocol !== 'pattersync:') return;
+          code = parsed.searchParams.get('code')?.trim() ?? null;
+        } catch {
+          return;
         }
-      } catch {
-        // Ignore invalid deep-link payloads
-      }
+
+        if (!code || handledCodesRef.current.has(code)) return;
+        handledCodesRef.current.add(code);
+
+        if (mounted) {
+          setIsCompletingAuth(true);
+          setAuthError(null);
+        }
+
+        const exchange = await exchangeDesktopAuthCode(code);
+        if (!mounted) return;
+
+        setIsCompletingAuth(false);
+
+        if (!exchange.ok) {
+          setAuthError(exchange.message);
+          return;
+        }
+
+        await bridge.saveRefreshToken(exchange.refreshToken);
+        if (!mounted) return;
+
+        setAccessToken(exchange.accessToken);
+        setSessionUser(exchange.user);
+        setAuthStatus('authenticated');
+      })();
     });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
   }, []);
 
   const handleLogOut = useCallback(() => {
@@ -124,6 +172,8 @@ export function App() {
       await logoutDesktopSession(storedRefreshToken);
       await bridge.clearRefreshToken();
       setAccessToken(null);
+      setSessionUser(null);
+      setAuthError(null);
       setAuthStatus('unauthenticated');
       setActiveRoute('live');
     })();
@@ -151,7 +201,11 @@ export function App() {
             <AmbientBackdrop />
             <WindowTitleBar />
             <Suspense fallback={null}>
-              <AuthPage onOpenBrowserLogin={handleOpenBrowserLogin} />
+              <AuthPage
+                errorMessage={authError}
+                isCompletingAuth={isCompletingAuth}
+                onOpenBrowserLogin={handleOpenBrowserLogin}
+              />
             </Suspense>
           </div>
         </MotionConfig>
@@ -164,6 +218,8 @@ export function App() {
       activeRoute={activeRoute}
       pairingPin={pairingPin}
       historyCount={history.length}
+      userName={sessionUser?.fullName}
+      userEmail={sessionUser?.email}
       onNavigate={setActiveRoute}
     >
       {activeRoute === 'live' && (
@@ -188,6 +244,7 @@ export function App() {
           {activeRoute === 'settings' && (
             <SettingsPage
               pairingPin={pairingPin}
+              userEmail={sessionUser?.email}
               onPinRegenerated={setPairingPin}
               onLogOut={handleLogOut}
             />

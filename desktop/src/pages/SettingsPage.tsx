@@ -30,6 +30,7 @@ import {
 
 interface SettingsPageProps {
   pairingPin: string;
+  userEmail?: string;
   onPinRegenerated: (nextPin: string) => void;
   onLogOut: () => void;
 }
@@ -39,6 +40,7 @@ interface SettingsPageProps {
  */
 export function SettingsPage({
   pairingPin,
+  userEmail,
   onPinRegenerated,
   onLogOut,
 }: SettingsPageProps) {
@@ -162,7 +164,8 @@ export function SettingsPage({
                 }
               />
               <span className="font-body text-label-sm text-on-surface-variant">
-                Signed in as <strong className="text-on-surface">fahad@pattersync.app</strong>
+                Signed in as{' '}
+                <strong className="text-on-surface">{userEmail || 'Synced Account'}</strong>
               </span>
             </div>
 

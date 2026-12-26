@@ -17,11 +17,19 @@ export class LogoutController extends BaseController {
   }
 
   protected async executeImpl(req: Request, res: Response): Promise<void> {
-    const refreshToken = this.getCookie(req, AUTH_REFRESH_COOKIE_NAME);
+    const cookieToken = this.getCookie(req, AUTH_REFRESH_COOKIE_NAME);
+
+    const bodyToken = typeof (req.body as { refreshToken?: unknown } | undefined)?.refreshToken === 'string'
+      ? (req.body as { refreshToken: string }).refreshToken.trim()
+      : undefined;
+
+    const refreshToken = cookieToken ?? bodyToken;
 
     const response = await this.logoutUseCase.execute({ refreshToken });
 
-    this.clearAuthCookies(res);
+    if (cookieToken || req.headers['x-client-type'] !== 'desktop') {
+      this.clearAuthCookies(res);
+    }
 
     this.sendResponse(res, response);
   }

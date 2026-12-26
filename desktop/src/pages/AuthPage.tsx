@@ -1,7 +1,7 @@
 // [pages] Minimal locked browser-redirect authentication gate
 
 import { m } from 'framer-motion';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActionButton,
   BrandLogo,
@@ -11,14 +11,26 @@ import {
 import { bridge } from '../lib/bridge';
 
 interface AuthPageProps {
+  errorMessage?: string | null;
+  isCompletingAuth?: boolean;
   onOpenBrowserLogin?: () => Promise<unknown> | void;
 }
 
 /**
  * Minimal locked desktop gate initiating browser sign-in and displaying waiting/retry controls.
  */
-export function AuthPage({ onOpenBrowserLogin }: AuthPageProps) {
+export function AuthPage({
+  errorMessage,
+  isCompletingAuth = false,
+  onOpenBrowserLogin,
+}: AuthPageProps) {
   const [waitingForBrowser, setWaitingForBrowser] = useState(false);
+
+  useEffect(() => {
+    if (errorMessage) {
+      setWaitingForBrowser(false);
+    }
+  }, [errorMessage]);
 
   const launchBrowserLogin = useCallback(() => {
     setWaitingForBrowser(true);
@@ -32,6 +44,8 @@ export function AuthPage({ onOpenBrowserLogin }: AuthPageProps) {
   const handleCancel = useCallback(() => {
     setWaitingForBrowser(false);
   }, []);
+
+  const showWaiting = waitingForBrowser || isCompletingAuth;
 
   return (
     <main className="relative z-10 min-h-screen w-full flex items-center justify-center pt-20 2xl:pt-[88px] pb-gutter-xl px-4 sm:px-gutter-lg">
@@ -54,8 +68,17 @@ export function AuthPage({ onOpenBrowserLogin }: AuthPageProps) {
             </p>
           </div>
 
+          {errorMessage && (
+            <div
+              role="alert"
+              className="w-full rounded-xl bg-error-container text-on-error-container px-4 py-2.5 font-body text-label-sm font-medium"
+            >
+              {errorMessage}
+            </div>
+          )}
+
           <div className="w-full flex flex-col items-center gap-3">
-            {!waitingForBrowser ? (
+            {!showWaiting ? (
               <>
                 <ActionButton
                   variant="primary"
@@ -84,25 +107,29 @@ export function AuthPage({ onOpenBrowserLogin }: AuthPageProps) {
                     />
                   }
                 >
-                  Waiting for browser sign-in…
+                  {isCompletingAuth ? 'Completing sign-in…' : 'Waiting for browser sign-in…'}
                 </ActionButton>
 
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                  <ActionButton variant="glass" size="xs" onClick={handleCancel}>
-                    Cancel
-                  </ActionButton>
+                {!isCompletingAuth && (
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <ActionButton variant="glass" size="xs" onClick={handleCancel}>
+                      Cancel
+                    </ActionButton>
 
-                  <button
-                    type="button"
-                    onClick={launchBrowserLogin}
-                    className="font-body text-label-sm font-semibold text-primary hover:text-primary-hover underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm transition-colors duration-state-change"
-                  >
-                    Retry opening browser
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={launchBrowserLogin}
+                      className="font-body text-label-sm font-semibold text-primary hover:text-primary-hover underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm transition-colors duration-state-change"
+                    >
+                      Retry opening browser
+                    </button>
+                  </div>
+                )}
 
                 <p className="font-body text-label-sm text-on-surface-variant/85 leading-relaxed">
-                  Finish signing in within your browser window to unlock PatterSync Desktop.
+                  {isCompletingAuth
+                    ? 'Verifying browser authorization code with PatterSync server.'
+                    : 'Finish signing in within your browser window to unlock PatterSync Desktop.'}
                 </p>
               </>
             )}

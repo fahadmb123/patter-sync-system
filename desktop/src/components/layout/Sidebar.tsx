@@ -14,6 +14,8 @@ interface SidebarProps {
   activeRoute: AppRoute;
   pairingPin: string;
   historyCount: number;
+  userName?: string;
+  userEmail?: string;
   onNavigate: (route: AppRoute) => void;
   onSyncPhone?: () => void;
 }
@@ -25,6 +27,8 @@ export const Sidebar = memo(function Sidebar({
   activeRoute,
   pairingPin,
   historyCount,
+  userName,
+  userEmail,
   onNavigate,
   onSyncPhone,
 }: SidebarProps) {
@@ -114,14 +118,16 @@ export const Sidebar = memo(function Sidebar({
 
         <div className="flex items-center justify-center lg:justify-start gap-gutter-sm px-1 lg:px-2 py-1">
           <div className="w-8 h-8 2xl:w-9 2xl:h-9 rounded-full glass-tier-3 text-primary inline-flex items-center justify-center shrink-0">
-            <span className="font-body font-semibold text-label-sm">F</span>
+            <span className="font-body font-semibold text-label-sm">
+              {(userName?.trim()[0] || userEmail?.trim()[0] || 'P').toUpperCase()}
+            </span>
           </div>
           <div className="hidden lg:flex flex-col min-w-0 leading-tight">
             <span className="font-body font-semibold text-label-sm 2xl:text-[13px] text-on-surface truncate">
-              Fahad
+              {userName || 'PatterSync User'}
             </span>
             <span className="font-body text-[11px] text-on-surface-variant truncate">
-              Local Profile
+              {userEmail || 'Synced Account'}
             </span>
           </div>
         </div>

@@ -11,6 +11,8 @@ interface DesktopShellProps {
   activeRoute: AppRoute;
   pairingPin: string;
   historyCount: number;
+  userName?: string;
+  userEmail?: string;
   onNavigate: (route: AppRoute) => void;
   onSyncPhone?: () => void;
   children: ReactNode;
@@ -23,6 +25,8 @@ export function DesktopShell({
   activeRoute,
   pairingPin,
   historyCount,
+  userName,
+  userEmail,
   onNavigate,
   onSyncPhone,
   children,
@@ -39,6 +43,8 @@ export function DesktopShell({
               activeRoute={activeRoute}
               pairingPin={pairingPin}
               historyCount={historyCount}
+              userName={userName}
+              userEmail={userEmail}
               onNavigate={onNavigate}
               onSyncPhone={onSyncPhone}
             />

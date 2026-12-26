@@ -17,16 +17,36 @@ export class RefreshTokenController extends BaseController {
   }
 
   protected async executeImpl(req: Request, res: Response): Promise<void> {
-    const refreshToken = this.getCookie(req, AUTH_REFRESH_COOKIE_NAME) ?? '';
+    const cookieToken = this.getCookie(req, AUTH_REFRESH_COOKIE_NAME);
+
+    const bodyToken = typeof (req.body as { refreshToken?: unknown } | undefined)?.refreshToken === 'string'
+      ? (req.body as { refreshToken: string }).refreshToken.trim()
+      : undefined;
+
+    const refreshToken = cookieToken ?? bodyToken ?? '';
+
+    const isDesktopClient = req.headers['x-client-type'] === 'desktop' || (!cookieToken && Boolean(bodyToken));
 
     try {
       const result = await this.refreshTokenUseCase.execute({ refreshToken });
 
-      this.setAuthCookies(res, result.accessToken, result.refreshToken);
+      if (!isDesktopClient) {
+        this.setAuthCookies(res, result.accessToken, result.refreshToken);
 
-      this.sendResponse(res, result.response);
+        this.sendResponse(res, result.response);
+        return;
+      }
+
+      this.sendResponse(res, {
+        ...result.response,
+        data: {
+          ...result.response.data,
+          accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
+        },
+      });
     } catch (error) {
-      this.clearAuthCookies(res);
+      if (!isDesktopClient) this.clearAuthCookies(res);
 
       throw error;
     }

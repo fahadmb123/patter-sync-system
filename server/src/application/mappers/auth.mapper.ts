@@ -5,7 +5,9 @@ import { HTTP_STATUS, type HttpStatusCode } from '../../shared/constants/http-st
 import { AUTH_SUCCESS_MESSAGES } from '../../shared/constants/messages/success/auth.success-messages';
 import type { ISignUpRequestDTO } from '../dtos/auth/request/sign-up.request.dto';
 import type { IAuthUserDTO } from '../dtos/auth/response/auth-response-code.interface';
+import type { ICreateDesktopCodeResponseDTO } from '../dtos/auth/response/create-desktop-code.response.dto';
 import type { ICurrentUserResponseDTO } from '../dtos/auth/response/current-user.response.dto';
+import type { IExchangeDesktopCodeResponseDTO } from '../dtos/auth/response/exchange-desktop-code.response.dto';
 import type { ILogoutResponseDTO } from '../dtos/auth/response/logout.response.dto';
 import type { IRefreshTokenResponseDTO } from '../dtos/auth/response/refresh-token.response.dto';
 import type { ISignInResponseDTO } from '../dtos/auth/response/sign-in.response.dto';
@@ -81,10 +83,42 @@ export class AuthMapper {
 
   public static toRefreshTokenResponseDTO(
     entity: UserEntity,
+    tokens?: { accessToken: string; refreshToken: string },
     message: string = AUTH_SUCCESS_MESSAGES.TOKEN_REFRESHED,
     statusCode: HttpStatusCode = HTTP_STATUS.OK,
   ): IRefreshTokenResponseDTO {
-    return AuthMapper.toUserEnvelope(entity, message, statusCode);
+    return {
+      statusCode,
+      success: true,
+      message,
+      data: {
+        user: AuthMapper.toDTO(entity),
+        ...(tokens ? { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken } : {}),
+      },
+    };
+  }
+
+  public static toCreateDesktopCodeResponseDTO(
+    code: string,
+    message: string = AUTH_SUCCESS_MESSAGES.DESKTOP_CODE_CREATED,
+    statusCode: HttpStatusCode = HTTP_STATUS.CREATED,
+  ): ICreateDesktopCodeResponseDTO {
+    return { statusCode, success: true, message, data: { code } };
+  }
+
+  public static toExchangeDesktopCodeResponseDTO(
+    entity: UserEntity,
+    accessToken: string,
+    refreshToken: string,
+    message: string = AUTH_SUCCESS_MESSAGES.DESKTOP_EXCHANGE_SUCCESS,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): IExchangeDesktopCodeResponseDTO {
+    return {
+      statusCode,
+      success: true,
+      message,
+      data: { user: AuthMapper.toDTO(entity), accessToken, refreshToken },
+    };
   }
 
   public static toLogoutResponseDTO(

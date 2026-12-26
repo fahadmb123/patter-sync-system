@@ -2,6 +2,8 @@ import type { IAuthResponseCode, IAuthUserDTO } from './auth-response-code.inter
 
 export interface IRefreshTokenResponseData {
   user: IAuthUserDTO;
+  accessToken?: string;
+  refreshToken?: string;
 }
 
 export interface IRefreshTokenResponseDTO extends IAuthResponseCode<IRefreshTokenResponseData> {}

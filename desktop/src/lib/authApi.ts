@@ -1,4 +1,4 @@
-// [lib] Desktop session refresh HTTP client and in-memory access token state
+// [lib] Desktop auth exchange, refresh, and logout HTTP client with in-memory access token state
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ??
@@ -15,10 +15,20 @@ export function getInMemoryAccessToken(): string | null {
   return inMemoryAccessToken;
 }
 
+export interface DesktopAuthUser {
+  id: string;
+  fullName: string;
+  email: string;
+  role: 'USER' | 'ADMIN';
+  isEmailVerified: boolean;
+  createdAt: string;
+}
+
 export interface RefreshSessionSuccess {
   ok: true;
   accessToken: string;
   refreshToken: string;
+  user?: DesktopAuthUser;
 }
 
 export interface RefreshSessionFailure {
@@ -28,10 +38,16 @@ export interface RefreshSessionFailure {
 
 export type RefreshSessionResult = RefreshSessionSuccess | RefreshSessionFailure;
 
-interface RefreshResponseBody {
+export type ExchangeCodeResult =
+  | { ok: true; accessToken: string; refreshToken: string; user: DesktopAuthUser }
+  | { ok: false; message: string };
+
+interface TokenResponseBody {
+  message?: unknown;
   data?: {
     accessToken?: unknown;
     refreshToken?: unknown;
+    user?: DesktopAuthUser;
   };
 }
 
@@ -53,7 +69,7 @@ export async function refreshDesktopSession(
       return { ok: false, unauthorized: response.status === 401 };
     }
 
-    const payload = (await response.json()) as RefreshResponseBody;
+    const payload = (await response.json()) as TokenResponseBody;
     const accessToken = payload?.data?.accessToken;
     const nextRefreshToken = payload?.data?.refreshToken;
 
@@ -65,9 +81,52 @@ export async function refreshDesktopSession(
       ok: true,
       accessToken,
       refreshToken: nextRefreshToken,
+      user: payload?.data?.user,
     };
   } catch {
     return { ok: false, unauthorized: false };
+  }
+}
+
+export async function exchangeDesktopAuthCode(code: string): Promise<ExchangeCodeResult> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/desktop-exchange`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-type': 'desktop',
+      },
+      body: JSON.stringify({ code }),
+    });
+
+    const payload = (await response.json().catch(() => null)) as TokenResponseBody | null;
+
+    if (!response.ok) {
+      const errorMessage =
+        typeof payload?.message === 'string'
+          ? payload.message
+          : 'Unable to complete desktop sign-in. Please try again.';
+      return { ok: false, message: errorMessage };
+    }
+
+    const accessToken = payload?.data?.accessToken;
+    const refreshToken = payload?.data?.refreshToken;
+    const user = payload?.data?.user;
+
+    if (typeof accessToken !== 'string' || typeof refreshToken !== 'string' || !user) {
+      return {
+        ok: false,
+        message: 'Unexpected response while authorizing PatterSync Desktop.',
+      };
+    }
+
+    return { ok: true, accessToken, refreshToken, user };
+  } catch {
+    return {
+      ok: false,
+      message: 'Unable to reach PatterSync server. Make sure the backend is running.',
+    };
   }
 }
 

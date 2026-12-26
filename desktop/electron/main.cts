@@ -15,6 +15,7 @@ const IPC_CHANNELS = {
   clipboardWriteText: 'clipboard:write-text',
   shellOpenExternal: 'shell:open-external',
   authDeepLink: 'auth:deep-link',
+  authConsumePendingDeepLink: 'auth:consume-pending-deep-link',
   authSaveRefreshToken: 'auth:save-refresh-token',
   authGetRefreshToken: 'auth:get-refresh-token',
   authClearRefreshToken: 'auth:clear-refresh-token',
@@ -22,6 +23,7 @@ const IPC_CHANNELS = {
 
 let mainWindow: BrowserWindow | null = null;
 let pendingDeepLink: string | null = null;
+let rendererAuthListenerReady = false;
 
 function getSessionFilePath(): string {
   return path.join(app.getPath('userData'), SESSION_FILENAME);
@@ -48,13 +50,21 @@ function focusMainWindow(): void {
 }
 
 function dispatchDeepLink(url: string): void {
-  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+  if (
+    rendererAuthListenerReady &&
+    mainWindow &&
+    !mainWindow.isDestroyed() &&
+    !mainWindow.webContents.isLoading()
+  ) {
     focusMainWindow();
     mainWindow.webContents.send(IPC_CHANNELS.authDeepLink, url);
     pendingDeepLink = null;
     return;
   }
   pendingDeepLink = url;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    focusMainWindow();
+  }
 }
 
 function registerProtocolClient(): void {
@@ -139,6 +149,13 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.authClearRefreshToken, async (): Promise<void> => {
     await fs.rm(getSessionFilePath(), { force: true });
   });
+
+  ipcMain.handle(IPC_CHANNELS.authConsumePendingDeepLink, (): string | null => {
+    rendererAuthListenerReady = true;
+    const nextUrl = pendingDeepLink;
+    pendingDeepLink = null;
+    return nextUrl;
+  });
 }
 
 function createMainWindow(): void {
@@ -185,6 +202,7 @@ function createMainWindow(): void {
   });
 
   mainWindow.on('closed', () => {
+    rendererAuthListenerReady = false;
     mainWindow = null;
   });
 

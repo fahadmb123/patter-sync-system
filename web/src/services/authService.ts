@@ -72,6 +72,11 @@ export async function signOutUser(): Promise<void> {
   await apiPost<null>('/api/auth/logout');
 }
 
+export async function createDesktopHandoffCode(): Promise<string> {
+  const response = await apiPost<{ code: string }>('/api/auth/desktop-code');
+  return response.data.code;
+}
+
 export async function sendPasswordResetOtp(
   payload: ForgotPasswordFormValues,
 ): Promise<{ email: string }> {

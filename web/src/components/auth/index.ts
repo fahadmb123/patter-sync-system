@@ -1,4 +1,5 @@
 export { AUTH_VIEW_META, type AuthView, type AuthViewMeta } from './authTypes';
+export { DesktopAuthHandoff } from './DesktopAuthHandoff';
 export { ForgotPasswordForm } from './ForgotPasswordForm';
 export { ResetPasswordForm } from './ResetPasswordForm';
 export { SignInForm } from './SignInForm';

@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { DesktopAuthHandoff } from '../components/auth';
 import { useAuthSessionQuery, useSignOutMutation } from '../hooks';
 import { LandingPage } from '../pages/LandingPage';
 import { RouteGuard, type RecoveryGuardState } from './RouteGuard';
@@ -7,7 +8,7 @@ import { useAppRoute } from './useAppRoute';
 const AuthPage = lazy(() => import('../pages/AuthPage'));
 
 export function AppRouter() {
-  const { definition, navigate } = useAppRoute();
+  const { definition, isDesktopHandoff, navigate } = useAppRoute();
   const sessionQuery = useAuthSessionQuery();
   const signOutMutation = useSignOutMutation();
 
@@ -36,8 +37,10 @@ export function AppRouter() {
   const handleAuthenticated = useCallback(() => {
     setAuthNotice(null);
     setIsOtpVerified(false);
-    navigate('/', { replace: true });
-  }, [navigate]);
+    if (!isDesktopHandoff) {
+      navigate('/', { replace: true });
+    }
+  }, [isDesktopHandoff, navigate]);
 
   const handleRegistered = useCallback(
     (registeredEmail: string) => {
@@ -68,15 +71,24 @@ export function AppRouter() {
   const handleClearNotice = useCallback(() => setAuthNotice(null), []);
   const handleSignOut = useCallback(() => signOutMutation.mutate(), [signOutMutation]);
 
+  const showDesktopHandoff = isAuthenticated && isDesktopHandoff && definition.path === '/login';
+
   return (
     <RouteGuard
       definition={definition}
       isAuthenticated={isAuthenticated}
       isSessionLoading={sessionQuery.isPending}
+      isDesktopHandoff={isDesktopHandoff}
       recoveryState={recoveryState}
       onRedirect={navigate}
     >
-      {definition.authView ? (
+      {showDesktopHandoff && signedInEmail ? (
+        <DesktopAuthHandoff
+          email={signedInEmail}
+          onBackHome={() => navigate('/', { replace: true })}
+          onSignOut={handleSignOut}
+        />
+      ) : definition.authView ? (
         <Suspense fallback={null}>
           <AuthPage
             view={definition.authView}

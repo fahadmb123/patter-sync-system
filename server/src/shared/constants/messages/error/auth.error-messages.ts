@@ -5,6 +5,7 @@ export const AUTH_ERROR_MESSAGES = {
   INVALID_OR_EXPIRED_TOKEN: 'Your session has expired. Please sign in again.',
   REFRESH_TOKEN_REQUIRED: 'Refresh token is missing or invalid. Please sign in again.',
   REFRESH_TOKEN_REUSED: 'Session security alert: refresh token reuse detected. Please sign in again.',
+  INVALID_DESKTOP_CODE: 'Desktop sign-in link has expired or already been used. Please try again.',
   USER_NOT_FOUND: 'No account found with the provided email address.',
   PASSWORD_MISMATCH: 'Passwords do not match.',
   FULL_NAME_REQUIRED: 'Full name must be at least 2 characters.',
@@ -32,6 +33,8 @@ export const AUTH_VALIDATION_RULES = {
   MAX_FULL_NAME_LENGTH: 80,
   MIN_PASSWORD_LENGTH: 6,
   MAX_PASSWORD_LENGTH: 128,
+  MIN_DESKTOP_CODE_LENGTH: 16,
+  DESKTOP_CODE_TTL_MS: 120_000,
 } as const;
 
 export const AUTH_LOG_MESSAGES = {
@@ -43,5 +46,8 @@ export const AUTH_LOG_MESSAGES = {
   SIGN_IN_COMPLETED: 'Auth sign-in completed',
   REFRESH_COMPLETED: 'Auth token refresh completed',
   REFRESH_REUSE_DETECTED: 'Auth refresh token reuse detected; revoking all user sessions',
+  DESKTOP_CODE_CREATED: 'Desktop handoff code created',
+  DESKTOP_CODE_EXCHANGED: 'Desktop handoff code exchanged',
+  DESKTOP_CODE_REJECTED: 'Desktop handoff code rejected',
   LOGOUT_COMPLETED: 'Auth logout completed',
 } as const;

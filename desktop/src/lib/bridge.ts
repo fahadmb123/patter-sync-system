@@ -23,6 +23,7 @@ interface ElectronBridge {
   copyText?: (text: string) => Promise<boolean> | void;
   openExternal?: (url: string) => Promise<boolean | void>;
   onAuthCallback?: (callback: (callbackUrl: string) => void) => () => void;
+  consumePendingAuthCallback?: () => Promise<string | null>;
   saveRefreshToken?: (token: string) => Promise<void>;
   getRefreshToken?: () => Promise<string | null>;
   clearRefreshToken?: () => Promise<void>;
@@ -65,10 +66,16 @@ export async function openBrowserLogin(): Promise<string> {
 }
 
 export function subscribeAuthCallback(callback: (callbackUrl: string) => void): () => void {
-  if (window.electronAPI?.onAuthCallback) {
-    return window.electronAPI.onAuthCallback(callback);
+  if (!window.electronAPI?.onAuthCallback) {
+    return () => {};
   }
-  return () => {};
+
+  const unsubscribe = window.electronAPI.onAuthCallback(callback);
+  void window.electronAPI.consumePendingAuthCallback?.().then((pendingUrl) => {
+    if (pendingUrl) callback(pendingUrl);
+  });
+
+  return unsubscribe;
 }
 
 export async function saveRefreshToken(token: string): Promise<void> {
