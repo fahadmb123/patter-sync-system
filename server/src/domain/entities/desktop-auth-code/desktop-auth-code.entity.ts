@@ -2,6 +2,8 @@ export interface DesktopAuthCodeProps {
   id: string;
   userId: string;
   codeHash: string;
+  stateHash: string | null;
+  codeChallenge: string | null;
   expiresAt: Date;
   consumedAt: Date | null;
   createdAt: Date;
@@ -11,6 +13,8 @@ export interface CreateDesktopAuthCodeInput {
   id: string;
   userId: string;
   codeHash: string;
+  stateHash?: string | null;
+  codeChallenge?: string | null;
   expiresAt: Date;
 }
 
@@ -26,6 +30,8 @@ export class DesktopAuthCodeEntity {
       id: input.id,
       userId: input.userId,
       codeHash: input.codeHash,
+      stateHash: input.stateHash ?? null,
+      codeChallenge: input.codeChallenge ?? null,
       expiresAt: input.expiresAt,
       consumedAt: null,
       createdAt: new Date(),
@@ -39,6 +45,10 @@ export class DesktopAuthCodeEntity {
   public get userId(): string { return this.props.userId; }
 
   public get codeHash(): string { return this.props.codeHash; }
+
+  public get stateHash(): string | null { return this.props.stateHash; }
+
+  public get codeChallenge(): string | null { return this.props.codeChallenge; }
 
   public get expiresAt(): Date { return this.props.expiresAt; }
 

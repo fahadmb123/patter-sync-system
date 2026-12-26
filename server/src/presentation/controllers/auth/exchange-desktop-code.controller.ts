@@ -19,8 +19,8 @@ export class ExchangeDesktopAuthCodeController extends BaseController {
   }
 
   protected async executeImpl(req: Request, res: Response): Promise<void> {
-    const { code } = this.getBody<IExchangeDesktopCodeRequestDTO>(req);
+    const { code, state, codeVerifier } = this.getBody<IExchangeDesktopCodeRequestDTO>(req);
 
-    this.sendResponse(res, await this.exchangeDesktopAuthCodeUseCase.execute({ code }));
+    this.sendResponse(res, await this.exchangeDesktopAuthCodeUseCase.execute({ code, state, codeVerifier }));
   }
 }

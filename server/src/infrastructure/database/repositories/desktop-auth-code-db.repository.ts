@@ -28,6 +28,12 @@ export class DesktopAuthCodeDbRepository implements IDesktopAuthCodeRepository {
     }
   }
 
+  public async findByStateHash(stateHash: string): Promise<DesktopAuthCodeEntity | null> {
+    const record = await this.prisma.desktopAuthCode.findUnique({ where: { stateHash } });
+
+    return record ? DesktopAuthCodeMapper.toDomain(record) : null;
+  }
+
   public async consumeValidByCodeHash(codeHash: string, now: Date = new Date()): Promise<DesktopAuthCodeEntity | null> {
     const updated = await this.prisma.desktopAuthCode.updateMany({
       where: { codeHash, consumedAt: null, expiresAt: { gt: now } },
@@ -37,6 +43,19 @@ export class DesktopAuthCodeDbRepository implements IDesktopAuthCodeRepository {
     if (updated.count !== 1) return null;
 
     const record = await this.prisma.desktopAuthCode.findUnique({ where: { codeHash } });
+
+    return record ? DesktopAuthCodeMapper.toDomain(record) : null;
+  }
+
+  public async consumeValidByStateHash(stateHash: string, now: Date = new Date()): Promise<DesktopAuthCodeEntity | null> {
+    const updated = await this.prisma.desktopAuthCode.updateMany({
+      where: { stateHash, consumedAt: null, expiresAt: { gt: now } },
+      data: { consumedAt: now },
+    });
+
+    if (updated.count !== 1) return null;
+
+    const record = await this.prisma.desktopAuthCode.findUnique({ where: { stateHash } });
 
     return record ? DesktopAuthCodeMapper.toDomain(record) : null;
   }

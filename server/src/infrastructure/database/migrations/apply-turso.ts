@@ -44,7 +44,13 @@ async function applyMigrationsToTurso(): Promise<void> {
 
       const sqlFile = path.join(migrationsRoot, migrationDir, 'migration.sql');
       const sql = readFileSync(sqlFile, 'utf8');
-      await client.executeMultiple(sql);
+      const statements = sql
+        .split(/;\s*(?:\r?\n|$)/)
+        .map((statement) => statement.trim())
+        .filter((statement) => statement.length > 0);
+      for (const statement of statements) {
+        await client.execute(statement);
+      }
       await client.execute({
         sql: 'INSERT INTO "_applied_migrations" ("name") VALUES (?)',
         args: [migrationDir],

@@ -41,9 +41,15 @@ export class CreateDesktopAuthCodeUseCase
 
     const codeHash = this.tokenService.hashToken(rawCode);
 
+    const stateHash = request.state?.trim() ? this.tokenService.hashToken(request.state.trim()) : null;
+
+    const codeChallenge = request.codeChallenge?.trim() || null;
+
     const expiresAt = new Date(Date.now() + AUTH_VALIDATION_RULES.DESKTOP_CODE_TTL_MS);
 
-    await this.desktopAuthCodeRepository.create(DesktopAuthCodeMapper.toDomain(user.id, codeHash, expiresAt));
+    await this.desktopAuthCodeRepository.create(
+      DesktopAuthCodeMapper.toDomain(user.id, codeHash, expiresAt, stateHash, codeChallenge),
+    );
 
     this.logger.info(AUTH_LOG_MESSAGES.DESKTOP_CODE_CREATED, { userId: user.id });
 

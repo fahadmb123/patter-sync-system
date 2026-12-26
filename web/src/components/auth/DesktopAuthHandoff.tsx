@@ -6,17 +6,23 @@ import { FormAlert } from './FormAlert';
 
 interface DesktopAuthHandoffProps {
   email: string;
+  handoffState?: string;
+  codeChallenge?: string;
   onBackHome: () => void;
   onSignOut: () => void;
 }
 
+let inFlightKey: string | null = null;
 let inFlightCodeRequest: Promise<string> | null = null;
 
-function requestDesktopCodeOnce(): Promise<string> {
-  if (inFlightCodeRequest) return inFlightCodeRequest;
+function requestDesktopCodeOnce(state?: string, codeChallenge?: string): Promise<string> {
+  const key = `${state ?? ''}:${codeChallenge ?? ''}`;
+  if (inFlightCodeRequest && inFlightKey === key) return inFlightCodeRequest;
 
-  inFlightCodeRequest = createDesktopHandoffCode().finally(() => {
+  inFlightKey = key;
+  inFlightCodeRequest = createDesktopHandoffCode({ state, codeChallenge }).finally(() => {
     inFlightCodeRequest = null;
+    inFlightKey = null;
   });
 
   return inFlightCodeRequest;
@@ -28,6 +34,8 @@ function buildDeepLinkUrl(code: string): string {
 
 export function DesktopAuthHandoff({
   email,
+  handoffState,
+  codeChallenge,
   onBackHome,
   onSignOut,
 }: DesktopAuthHandoffProps) {
@@ -35,27 +43,30 @@ export function DesktopAuthHandoff({
   const [isAuthorizing, setIsAuthorizing] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const issueAndLaunch = useCallback(async (forceFresh = false) => {
-    setIsAuthorizing(true);
-    setErrorMessage(null);
+  const issueAndLaunch = useCallback(
+    async (forceFresh = false) => {
+      setIsAuthorizing(true);
+      setErrorMessage(null);
 
-    try {
-      const code = forceFresh
-        ? await createDesktopHandoffCode()
-        : await requestDesktopCodeOnce();
-      const targetUrl = buildDeepLinkUrl(code);
-      setDeepLinkUrl(targetUrl);
-      window.location.assign(targetUrl);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Unable to authorize PatterSync Desktop.',
-      );
-    } finally {
-      setIsAuthorizing(false);
-    }
-  }, []);
+      try {
+        const code = forceFresh
+          ? await createDesktopHandoffCode({ state: handoffState, codeChallenge })
+          : await requestDesktopCodeOnce(handoffState, codeChallenge);
+        const targetUrl = buildDeepLinkUrl(code);
+        setDeepLinkUrl(targetUrl);
+        window.location.assign(targetUrl);
+      } catch (error) {
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'Unable to authorize PatterSync Desktop.',
+        );
+      } finally {
+        setIsAuthorizing(false);
+      }
+    },
+    [codeChallenge, handoffState],
+  );
 
   useEffect(() => {
     void issueAndLaunch(false);
@@ -65,12 +76,12 @@ export function DesktopAuthHandoff({
     <AuthLayout
       viewKey="desktop-handoff"
       welcomeTitle="Connect Desktop"
-      welcomeSubtitle="Your browser session is active. Returning you to PatterSync Desktop."
-      formTitle={isAuthorizing ? 'Authorizing Desktop' : 'Ready for Desktop'}
+      welcomeSubtitle="Your browser session is active. Signing into PatterSync Desktop automatically."
+      formTitle={isAuthorizing ? 'Authorizing Desktop' : 'Desktop Authorized'}
       formSubtitle={
         errorMessage
           ? 'Authorize PatterSync Desktop to complete sign-in'
-          : 'Click below if PatterSync Desktop does not open automatically'
+          : 'You can return to PatterSync Desktop or open it below'
       }
       onBackHome={onBackHome}
     >

@@ -8,7 +8,7 @@ import { useAppRoute } from './useAppRoute';
 const AuthPage = lazy(() => import('../pages/AuthPage'));
 
 export function AppRouter() {
-  const { definition, isDesktopHandoff, navigate } = useAppRoute();
+  const { definition, isDesktopHandoff, desktopHandoff, navigate } = useAppRoute();
   const sessionQuery = useAuthSessionQuery();
   const signOutMutation = useSignOutMutation();
 
@@ -85,6 +85,8 @@ export function AppRouter() {
       {showDesktopHandoff && signedInEmail ? (
         <DesktopAuthHandoff
           email={signedInEmail}
+          handoffState={desktopHandoff.state}
+          codeChallenge={desktopHandoff.codeChallenge}
           onBackHome={() => navigate('/', { replace: true })}
           onSignOut={handleSignOut}
         />

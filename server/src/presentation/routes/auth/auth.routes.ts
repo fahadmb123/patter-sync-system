@@ -12,6 +12,7 @@ import { SignInController } from '../../controllers/auth/sign-in.controller';
 import { SignUpController } from '../../controllers/auth/sign-up.controller';
 import { AuthMiddleware } from '../../middleware/auth/auth.middleware';
 import { validateBody } from '../../middleware/validation/validate-request.middleware';
+import { createDesktopCodeBodySchema } from '../../validators/auth/create-desktop-code.validator';
 import { exchangeDesktopCodeBodySchema } from '../../validators/auth/exchange-desktop-code.validator';
 import { signInBodySchema } from '../../validators/auth/sign-in.validator';
 import { signUpBodySchema } from '../../validators/auth/sign-up.validator';
@@ -41,7 +42,12 @@ export function createAuthRouter(container: DependencyContainer = authContainer)
 
   router.get(AUTH_ROUTES.ME, authMiddleware.handle, getCurrentUserController.handle);
 
-  router.post(AUTH_ROUTES.DESKTOP_CODE, authMiddleware.handle, createDesktopAuthCodeController.handle);
+  router.post(
+    AUTH_ROUTES.DESKTOP_CODE,
+    authMiddleware.handle,
+    validateBody(createDesktopCodeBodySchema),
+    createDesktopAuthCodeController.handle,
+  );
 
   router.post(
     AUTH_ROUTES.DESKTOP_EXCHANGE,

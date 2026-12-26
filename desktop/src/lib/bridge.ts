@@ -54,15 +54,49 @@ export async function openExternalUrl(url: string): Promise<boolean> {
   return window.open(url, '_blank', 'noopener,noreferrer') !== null;
 }
 
-function getWebLoginUrl(): string {
-  const webBase = (import.meta.env.VITE_WEB_APP_URL ?? DEFAULT_WEB_APP_URL).replace(/\/+$/, '');
-  return `${webBase}/login?source=desktop`;
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-export async function openBrowserLogin(): Promise<string> {
-  const loginUrl = getWebLoginUrl();
+async function createPkcePair(): Promise<{
+  state: string;
+  codeVerifier: string;
+  codeChallenge: string;
+}> {
+  const stateBytes = new Uint8Array(24);
+  const verifierBytes = new Uint8Array(32);
+  crypto.getRandomValues(stateBytes);
+  crypto.getRandomValues(verifierBytes);
+
+  const state = toBase64Url(stateBytes);
+  const codeVerifier = toBase64Url(verifierBytes);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier));
+  const codeChallenge = toBase64Url(new Uint8Array(digest));
+
+  return { state, codeVerifier, codeChallenge };
+}
+
+export interface BrowserLoginLaunchResult {
+  loginUrl: string;
+  state: string;
+  codeVerifier: string;
+}
+
+export async function openBrowserLogin(): Promise<BrowserLoginLaunchResult> {
+  const webBase = (import.meta.env.VITE_WEB_APP_URL ?? DEFAULT_WEB_APP_URL).replace(/\/+$/, '');
+  const { state, codeVerifier, codeChallenge } = await createPkcePair();
+  const params = new URLSearchParams({
+    source: 'desktop',
+    state,
+    challenge: codeChallenge,
+  });
+  const loginUrl = `${webBase}/login?${params.toString()}`;
   await openExternalUrl(loginUrl);
-  return loginUrl;
+  return { loginUrl, state, codeVerifier };
 }
 
 export function subscribeAuthCallback(callback: (callbackUrl: string) => void): () => void {

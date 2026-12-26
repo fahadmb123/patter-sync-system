@@ -25,4 +25,6 @@ export interface ITokenService {
   verifyRefreshToken(token: string): ITokenPayload;
 
   hashToken(token: string): string;
+
+  verifyPkceChallenge(codeVerifier: string, codeChallenge: string): boolean;
 }

@@ -72,8 +72,15 @@ export async function signOutUser(): Promise<void> {
   await apiPost<null>('/api/auth/logout');
 }
 
-export async function createDesktopHandoffCode(): Promise<string> {
-  const response = await apiPost<{ code: string }>('/api/auth/desktop-code');
+export interface DesktopHandoffPayload {
+  state?: string;
+  codeChallenge?: string;
+}
+
+export async function createDesktopHandoffCode(
+  payload?: DesktopHandoffPayload,
+): Promise<string> {
+  const response = await apiPost<{ code: string }>('/api/auth/desktop-code', payload ?? {});
   return response.data.code;
 }
 

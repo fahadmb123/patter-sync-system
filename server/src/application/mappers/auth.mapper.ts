@@ -117,8 +117,15 @@ export class AuthMapper {
       statusCode,
       success: true,
       message,
-      data: { user: AuthMapper.toDTO(entity), accessToken, refreshToken },
+      data: { status: 'AUTHORIZED', user: AuthMapper.toDTO(entity), accessToken, refreshToken },
     };
+  }
+
+  public static toDesktopAuthPendingResponseDTO(
+    message: string = AUTH_SUCCESS_MESSAGES.DESKTOP_AUTH_PENDING,
+    statusCode: HttpStatusCode = HTTP_STATUS.ACCEPTED,
+  ): IExchangeDesktopCodeResponseDTO {
+    return { statusCode, success: true, message, data: { status: 'PENDING' } };
   }
 
   public static toLogoutResponseDTO(

@@ -12,6 +12,7 @@ import { useDesktopAppState } from './hooks';
 import {
   exchangeDesktopAuthCode,
   logoutDesktopSession,
+  pollDesktopAuthSession,
   refreshDesktopSession,
   setInMemoryAccessToken,
   type DesktopAuthUser,
@@ -71,8 +72,13 @@ export function App() {
   const [sessionUser, setSessionUser] = useState<DesktopAuthUser | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isCompletingAuth, setIsCompletingAuth] = useState(false);
+  const [pendingPkce, setPendingPkce] = useState<{ state: string; codeVerifier: string } | null>(
+    null,
+  );
 
   const handledCodesRef = useRef<Set<string>>(new Set());
+  const pkceSessionRef = useRef<{ state: string; codeVerifier: string } | null>(null);
+  const authCompletedRef = useRef(false);
 
   const {
     activeRoute,
@@ -114,16 +120,86 @@ export function App() {
     };
   }, []);
 
+  const finalizeAuthenticatedSession = useCallback(
+    async (
+      nextAccessToken: string,
+      nextRefreshToken: string,
+      nextUser: DesktopAuthUser,
+    ): Promise<void> => {
+      authCompletedRef.current = true;
+      pkceSessionRef.current = null;
+      setPendingPkce(null);
+      await bridge.saveRefreshToken(nextRefreshToken);
+      setAccessToken(nextAccessToken);
+      setSessionUser(nextUser);
+      setAuthError(null);
+      setIsCompletingAuth(false);
+      setAuthStatus('authenticated');
+    },
+    [],
+  );
+
   const handleOpenBrowserLogin = useCallback(async () => {
+    authCompletedRef.current = false;
     setAuthError(null);
-    await bridge.openBrowserLogin();
+    const launch = await bridge.openBrowserLogin();
+    const nextPkce = { state: launch.state, codeVerifier: launch.codeVerifier };
+    pkceSessionRef.current = nextPkce;
+    setPendingPkce(nextPkce);
   }, []);
+
+  const handleCancelBrowserLogin = useCallback(() => {
+    pkceSessionRef.current = null;
+    setPendingPkce(null);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingPkce || authStatus !== 'unauthenticated') return;
+
+    let active = true;
+    let requestInFlight = false;
+
+    const timer = window.setInterval(() => {
+      if (!active || requestInFlight || authCompletedRef.current) return;
+      requestInFlight = true;
+
+      void pollDesktopAuthSession(pendingPkce.state, pendingPkce.codeVerifier)
+        .then(async (result) => {
+          if (!active || authCompletedRef.current) return;
+
+          if (result.status === 'authorized') {
+            await finalizeAuthenticatedSession(
+              result.accessToken,
+              result.refreshToken,
+              result.user,
+            );
+            return;
+          }
+
+          if (result.status === 'error') {
+            pkceSessionRef.current = null;
+            setPendingPkce(null);
+            setAuthError(result.message);
+          }
+        })
+        .finally(() => {
+          requestInFlight = false;
+        });
+    }, 1500);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [authStatus, finalizeAuthenticatedSession, pendingPkce]);
 
   useEffect(() => {
     let mounted = true;
 
     const unsubscribe = bridge.subscribeAuthCallback((callbackUrl) => {
       void (async () => {
+        if (authCompletedRef.current) return;
+
         let code: string | null = null;
         try {
           const parsed = new URL(callbackUrl);
@@ -141,22 +217,23 @@ export function App() {
           setAuthError(null);
         }
 
-        const exchange = await exchangeDesktopAuthCode(code);
-        if (!mounted) return;
-
-        setIsCompletingAuth(false);
+        const exchange = await exchangeDesktopAuthCode(
+          code,
+          pkceSessionRef.current?.codeVerifier,
+        );
+        if (!mounted || authCompletedRef.current) return;
 
         if (!exchange.ok) {
+          setIsCompletingAuth(false);
           setAuthError(exchange.message);
           return;
         }
 
-        await bridge.saveRefreshToken(exchange.refreshToken);
-        if (!mounted) return;
-
-        setAccessToken(exchange.accessToken);
-        setSessionUser(exchange.user);
-        setAuthStatus('authenticated');
+        await finalizeAuthenticatedSession(
+          exchange.accessToken,
+          exchange.refreshToken,
+          exchange.user,
+        );
       })();
     });
 
@@ -164,10 +241,13 @@ export function App() {
       mounted = false;
       unsubscribe();
     };
-  }, []);
+  }, [finalizeAuthenticatedSession]);
 
   const handleLogOut = useCallback(() => {
     void (async () => {
+      authCompletedRef.current = false;
+      pkceSessionRef.current = null;
+      setPendingPkce(null);
       const storedRefreshToken = await bridge.getRefreshToken();
       await logoutDesktopSession(storedRefreshToken);
       await bridge.clearRefreshToken();
@@ -205,6 +285,7 @@ export function App() {
                 errorMessage={authError}
                 isCompletingAuth={isCompletingAuth}
                 onOpenBrowserLogin={handleOpenBrowserLogin}
+                onCancelBrowserLogin={handleCancelBrowserLogin}
               />
             </Suspense>
           </div>

@@ -1,4 +1,5 @@
 import { inject, injectable } from 'tsyringe';
+import type { DesktopAuthCodeEntity } from '../../../domain/entities/desktop-auth-code/desktop-auth-code.entity';
 import type { IAuthRepository } from '../../../domain/repositories/data-repository-interfaces/auth.repository.interface';
 import type { IDesktopAuthCodeRepository } from '../../../domain/repositories/data-repository-interfaces/desktop-auth-code.repository.interface';
 import type { IRefreshTokenRepository } from '../../../domain/repositories/data-repository-interfaces/refresh-token.repository.interface';
@@ -28,12 +29,51 @@ export class ExchangeDesktopAuthCodeUseCase
   ) {}
 
   public async execute(request: IExchangeDesktopCodeRequestDTO): Promise<IExchangeDesktopCodeResponseDTO> {
-    const rawCode = request.code.trim();
+    const rawCode = request.code?.trim();
 
-    if (!rawCode) {
+    if (rawCode) {
+      const consumed = await this.consumeByCode(rawCode, request.codeVerifier?.trim());
+
+      return this.completeExchange(consumed);
+    }
+
+    const rawState = request.state?.trim();
+
+    const codeVerifier = request.codeVerifier?.trim();
+
+    if (!rawState || !codeVerifier) {
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_DESKTOP_CODE, AUTH_ERROR_CODES.INVALID_DESKTOP_CODE);
     }
 
+    const stateHash = this.tokenService.hashToken(rawState);
+
+    const existing = await this.desktopAuthCodeRepository.findByStateHash(stateHash);
+
+    if (!existing) return AuthMapper.toDesktopAuthPendingResponseDTO();
+
+    if (
+      existing.isConsumed() ||
+      existing.isExpired() ||
+      !existing.codeChallenge ||
+      !this.tokenService.verifyPkceChallenge(codeVerifier, existing.codeChallenge)
+    ) {
+      this.logger.warn(AUTH_LOG_MESSAGES.DESKTOP_CODE_REJECTED);
+
+      ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_DESKTOP_CODE, AUTH_ERROR_CODES.INVALID_DESKTOP_CODE);
+    }
+
+    const consumed = await this.desktopAuthCodeRepository.consumeValidByStateHash(stateHash);
+
+    if (!consumed) {
+      this.logger.warn(AUTH_LOG_MESSAGES.DESKTOP_CODE_REJECTED);
+
+      ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_DESKTOP_CODE, AUTH_ERROR_CODES.INVALID_DESKTOP_CODE);
+    }
+
+    return this.completeExchange(consumed);
+  }
+
+  private async consumeByCode(rawCode: string, codeVerifier?: string): Promise<DesktopAuthCodeEntity> {
     const codeHash = this.tokenService.hashToken(rawCode);
 
     const consumed = await this.desktopAuthCodeRepository.consumeValidByCodeHash(codeHash);
@@ -44,6 +84,16 @@ export class ExchangeDesktopAuthCodeUseCase
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_DESKTOP_CODE, AUTH_ERROR_CODES.INVALID_DESKTOP_CODE);
     }
 
+    if (consumed.codeChallenge && codeVerifier && !this.tokenService.verifyPkceChallenge(codeVerifier, consumed.codeChallenge)) {
+      this.logger.warn(AUTH_LOG_MESSAGES.DESKTOP_CODE_REJECTED);
+
+      ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_DESKTOP_CODE, AUTH_ERROR_CODES.INVALID_DESKTOP_CODE);
+    }
+
+    return consumed;
+  }
+
+  private async completeExchange(consumed: DesktopAuthCodeEntity): Promise<IExchangeDesktopCodeResponseDTO> {
     const user = await this.authRepository.findById(consumed.userId);
 
     if (!user) {

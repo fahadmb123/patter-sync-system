@@ -8,6 +8,7 @@ export const AUTH_SUCCESS_MESSAGES = {
   LOGOUT_SUCCESS: 'Signed out successfully.',
   SESSION_FETCHED: 'Authenticated session retrieved.',
   DESKTOP_CODE_CREATED: 'Desktop handoff code issued.',
+  DESKTOP_AUTH_PENDING: 'Waiting for browser authorization.',
   DESKTOP_EXCHANGE_SUCCESS: 'Desktop session authorized successfully.',
   OTP_SENT: 'Verification code sent to your email.',
   EMAIL_VERIFIED: 'Email address verified successfully.',

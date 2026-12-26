@@ -1,9 +1,10 @@
 import type { IAuthResponseCode, IAuthUserDTO } from './auth-response-code.interface';
 
 export interface IExchangeDesktopCodeResponseData {
-  user: IAuthUserDTO;
-  accessToken: string;
-  refreshToken: string;
+  status: 'AUTHORIZED' | 'PENDING';
+  user?: IAuthUserDTO;
+  accessToken?: string;
+  refreshToken?: string;
 }
 
 export interface IExchangeDesktopCodeResponseDTO

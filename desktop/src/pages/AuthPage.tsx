@@ -14,6 +14,7 @@ interface AuthPageProps {
   errorMessage?: string | null;
   isCompletingAuth?: boolean;
   onOpenBrowserLogin?: () => Promise<unknown> | void;
+  onCancelBrowserLogin?: () => void;
 }
 
 /**
@@ -23,6 +24,7 @@ export function AuthPage({
   errorMessage,
   isCompletingAuth = false,
   onOpenBrowserLogin,
+  onCancelBrowserLogin,
 }: AuthPageProps) {
   const [waitingForBrowser, setWaitingForBrowser] = useState(false);
 
@@ -43,7 +45,8 @@ export function AuthPage({
 
   const handleCancel = useCallback(() => {
     setWaitingForBrowser(false);
-  }, []);
+    onCancelBrowserLogin?.();
+  }, [onCancelBrowserLogin]);
 
   const showWaiting = waitingForBrowser || isCompletingAuth;
 

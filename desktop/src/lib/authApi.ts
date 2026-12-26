@@ -42,9 +42,15 @@ export type ExchangeCodeResult =
   | { ok: true; accessToken: string; refreshToken: string; user: DesktopAuthUser }
   | { ok: false; message: string };
 
+export type PollDesktopAuthResult =
+  | { status: 'pending' }
+  | { status: 'authorized'; accessToken: string; refreshToken: string; user: DesktopAuthUser }
+  | { status: 'error'; message: string };
+
 interface TokenResponseBody {
   message?: unknown;
   data?: {
+    status?: unknown;
     accessToken?: unknown;
     refreshToken?: unknown;
     user?: DesktopAuthUser;
@@ -88,7 +94,10 @@ export async function refreshDesktopSession(
   }
 }
 
-export async function exchangeDesktopAuthCode(code: string): Promise<ExchangeCodeResult> {
+export async function exchangeDesktopAuthCode(
+  code: string,
+  codeVerifier?: string,
+): Promise<ExchangeCodeResult> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/auth/desktop-exchange`, {
       method: 'POST',
@@ -97,7 +106,7 @@ export async function exchangeDesktopAuthCode(code: string): Promise<ExchangeCod
         'Content-Type': 'application/json',
         'x-client-type': 'desktop',
       },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code, ...(codeVerifier ? { codeVerifier } : {}) }),
     });
 
     const payload = (await response.json().catch(() => null)) as TokenResponseBody | null;
@@ -127,6 +136,49 @@ export async function exchangeDesktopAuthCode(code: string): Promise<ExchangeCod
       ok: false,
       message: 'Unable to reach PatterSync server. Make sure the backend is running.',
     };
+  }
+}
+
+export async function pollDesktopAuthSession(
+  state: string,
+  codeVerifier: string,
+): Promise<PollDesktopAuthResult> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/desktop-exchange`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-type': 'desktop',
+      },
+      body: JSON.stringify({ state, codeVerifier }),
+    });
+
+    const payload = (await response.json().catch(() => null)) as TokenResponseBody | null;
+
+    if (response.status === 202 || payload?.data?.status === 'PENDING') {
+      return { status: 'pending' };
+    }
+
+    if (!response.ok) {
+      const message =
+        typeof payload?.message === 'string'
+          ? payload.message
+          : 'Browser sign-in session expired. Please try again.';
+      return { status: 'error', message };
+    }
+
+    const accessToken = payload?.data?.accessToken;
+    const refreshToken = payload?.data?.refreshToken;
+    const user = payload?.data?.user;
+
+    if (typeof accessToken !== 'string' || typeof refreshToken !== 'string' || !user) {
+      return { status: 'pending' };
+    }
+
+    return { status: 'authorized', accessToken, refreshToken, user };
+  } catch {
+    return { status: 'pending' };
   }
 }
 

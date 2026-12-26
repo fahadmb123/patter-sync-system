@@ -11,6 +11,25 @@ export interface NavigateOptions {
   scrollTop?: boolean;
 }
 
+export interface DesktopHandoffQuery {
+  active: boolean;
+  state?: string;
+  codeChallenge?: string;
+}
+
+function readDesktopHandoffQuery(): DesktopHandoffQuery {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('source') !== 'desktop') {
+    return { active: false };
+  }
+
+  return {
+    active: true,
+    state: params.get('state')?.trim() || undefined,
+    codeChallenge: params.get('challenge')?.trim() || undefined,
+  };
+}
+
 function syncBrowserUrl(target: AppRoute, replace: boolean, preserveSearch: boolean): void {
   const nextUrl = preserveSearch ? `${target}${window.location.search}` : target;
   if (replace) {
@@ -20,13 +39,11 @@ function syncBrowserUrl(target: AppRoute, replace: boolean, preserveSearch: bool
   window.history.pushState(null, '', nextUrl);
 }
 
-function hasDesktopSourceQuery(): boolean {
-  return new URLSearchParams(window.location.search).get('source') === 'desktop';
-}
-
 export function useAppRoute() {
   const [route, setRoute] = useState<AppRoute>(() => resolveAppRoute(window.location.pathname).route);
-  const [isDesktopHandoff, setIsDesktopHandoff] = useState<boolean>(() => hasDesktopSourceQuery());
+  const [desktopHandoff, setDesktopHandoff] = useState<DesktopHandoffQuery>(() =>
+    readDesktopHandoffQuery(),
+  );
 
   useEffect(() => {
     const initial = resolveAppRoute(window.location.pathname);
@@ -36,7 +53,7 @@ export function useAppRoute() {
       const next = resolveAppRoute(window.location.pathname);
       if (next.normalized) syncBrowserUrl(next.route, true, true);
       setRoute(next.route);
-      setIsDesktopHandoff(hasDesktopSourceQuery());
+      setDesktopHandoff(readDesktopHandoffQuery());
     };
 
     window.addEventListener('popstate', onPopState);
@@ -52,11 +69,17 @@ export function useAppRoute() {
     }
 
     setRoute(target);
-    setIsDesktopHandoff(target !== '/' && hasDesktopSourceQuery());
+    setDesktopHandoff(target === '/' ? { active: false } : readDesktopHandoffQuery());
     if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const definition: RouteDefinition = ROUTE_DEFINITIONS[route];
 
-  return { route, definition, isDesktopHandoff, navigate };
+  return {
+    route,
+    definition,
+    isDesktopHandoff: desktopHandoff.active,
+    desktopHandoff,
+    navigate,
+  };
 }

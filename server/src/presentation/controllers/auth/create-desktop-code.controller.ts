@@ -18,9 +18,14 @@ export class CreateDesktopAuthCodeController extends BaseController {
     super();
   }
 
-  protected async executeImpl(_req: Request, res: Response): Promise<void> {
+  protected async executeImpl(req: Request, res: Response): Promise<void> {
     const authUser = this.getAuthenticatedUser(res);
 
-    this.sendResponse(res, await this.createDesktopAuthCodeUseCase.execute({ userId: authUser.sub }));
+    const { state, codeChallenge } = this.getBody<Omit<ICreateDesktopCodeRequestDTO, 'userId'>>(req);
+
+    this.sendResponse(
+      res,
+      await this.createDesktopAuthCodeUseCase.execute({ userId: authUser.sub, state, codeChallenge }),
+    );
   }
 }

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
 import { inject, injectable } from 'tsyringe';
 import { ApplicationError } from '../../application/errors/application.error';
@@ -48,6 +48,16 @@ export class JwtTokenService implements ITokenService {
   public verifyRefreshToken(token: string): ITokenPayload { return this.verifyWithSecret(token, this.refreshSecret, 'refresh'); }
 
   public hashToken(token: string): string { return createHash('sha256').update(token).digest('hex'); }
+
+  public verifyPkceChallenge(codeVerifier: string, codeChallenge: string): boolean {
+    const computed = createHash('sha256').update(codeVerifier).digest('base64url');
+
+    const a = Buffer.from(computed);
+
+    const b = Buffer.from(codeChallenge);
+
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
 
   private verifyWithSecret(token: string, secret: string, expectedType: TokenType): ITokenPayload {
     try {

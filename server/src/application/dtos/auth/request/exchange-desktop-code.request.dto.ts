@@ -1,3 +1,5 @@
 export interface IExchangeDesktopCodeRequestDTO {
-  code: string;
+  code?: string;
+  state?: string;
+  codeVerifier?: string;
 }
