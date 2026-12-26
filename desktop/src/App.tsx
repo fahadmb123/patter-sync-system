@@ -1,10 +1,49 @@
-// [app] Desktop companion root wired with centralized state hook and lazy routes
+// [app] Desktop root with 3-state startup Auth Gate, memory access token, and lazy routes
 
 import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
-import { Suspense, lazy } from 'react';
-import { AmbientBackdrop, DesktopShell, WindowTitleBar } from './components/layout';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import {
+  AmbientBackdrop,
+  AuthSplash,
+  DesktopShell,
+  WindowTitleBar,
+} from './components/layout';
 import { useDesktopAppState } from './hooks';
+import { refreshDesktopSession, setInMemoryAccessToken } from './lib/authApi';
+import { bridge } from './lib/bridge';
 import { LiveWorkspace } from './pages/LiveWorkspace';
+
+type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
+
+type StartupAuthOutcome =
+  | { status: 'authenticated'; accessToken: string }
+  | { status: 'unauthenticated' };
+
+let startupAuthPromise: Promise<StartupAuthOutcome> | null = null;
+
+function restoreSessionOnStartup(): Promise<StartupAuthOutcome> {
+  if (startupAuthPromise) return startupAuthPromise;
+
+  startupAuthPromise = (async (): Promise<StartupAuthOutcome> => {
+    const storedRefreshToken = await bridge.getRefreshToken();
+    if (!storedRefreshToken) {
+      return { status: 'unauthenticated' };
+    }
+
+    const refreshResult = await refreshDesktopSession(storedRefreshToken);
+    if (refreshResult.ok) {
+      await bridge.saveRefreshToken(refreshResult.refreshToken);
+      return { status: 'authenticated', accessToken: refreshResult.accessToken };
+    }
+
+    await bridge.clearRefreshToken();
+    return { status: 'unauthenticated' };
+  })().finally(() => {
+    startupAuthPromise = null;
+  });
+
+  return startupAuthPromise;
+}
 
 const AuthPage = lazy(() =>
   import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })),
@@ -17,8 +56,10 @@ const SettingsPage = lazy(() =>
 );
 
 export function App() {
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+
   const {
-    authenticated,
     activeRoute,
     pairingPin,
     activeEntry,
@@ -30,11 +71,58 @@ export function App() {
     handleDeleteHistoryItem,
     handleClearHistory,
     handleLoadToLive,
-    handleSignIn,
-    handleLogOut,
   } = useDesktopAppState();
 
-  if (!authenticated) {
+  useEffect(() => {
+    setInMemoryAccessToken(accessToken);
+  }, [accessToken]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    void restoreSessionOnStartup().then((outcome) => {
+      if (!mounted) return;
+      if (outcome.status === 'authenticated') {
+        setAccessToken(outcome.accessToken);
+        setAuthStatus('authenticated');
+        return;
+      }
+
+      setAccessToken(null);
+      setAuthStatus('unauthenticated');
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSignIn = useCallback(() => {
+    setAuthStatus('authenticated');
+  }, []);
+
+  const handleLogOut = useCallback(() => {
+    void bridge.clearRefreshToken();
+    setAccessToken(null);
+    setAuthStatus('unauthenticated');
+    setActiveRoute('live');
+  }, [setActiveRoute]);
+
+  if (authStatus === 'checking') {
+    return (
+      <LazyMotion features={domMax} strict>
+        <MotionConfig reducedMotion="user">
+          <div className="relative min-h-screen w-full overflow-x-hidden">
+            <AmbientBackdrop />
+            <WindowTitleBar />
+            <AuthSplash />
+          </div>
+        </MotionConfig>
+      </LazyMotion>
+    );
+  }
+
+  if (authStatus === 'unauthenticated') {
     return (
       <LazyMotion features={domMax} strict>
         <MotionConfig reducedMotion="user">

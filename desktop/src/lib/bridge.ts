@@ -22,6 +22,9 @@ interface ElectronBridge {
   copyText?: (text: string) => Promise<boolean> | void;
   openExternal?: (url: string) => Promise<void>;
   onAuthCallback?: (callback: (callbackUrl: string) => void) => () => void;
+  saveRefreshToken?: (token: string) => Promise<void>;
+  getRefreshToken?: () => Promise<string | null>;
+  clearRefreshToken?: () => Promise<void>;
 }
 
 declare global {
@@ -29,6 +32,8 @@ declare global {
     electronAPI?: ElectronBridge;
   }
 }
+
+let browserRefreshTokenFallback: string | null = null;
 
 export function isElectronRuntime(): boolean {
   return Boolean(window.electronAPI?.isElectron);
@@ -47,6 +52,42 @@ export function subscribeAuthCallback(callback: (callbackUrl: string) => void): 
     return window.electronAPI.onAuthCallback(callback);
   }
   return () => {};
+}
+
+export async function saveRefreshToken(token: string): Promise<void> {
+  const normalized = token.trim();
+  if (!normalized) return;
+
+  if (window.electronAPI?.saveRefreshToken) {
+    await window.electronAPI.saveRefreshToken(normalized);
+    return;
+  }
+
+  browserRefreshTokenFallback = normalized;
+}
+
+export async function getRefreshToken(): Promise<string | null> {
+  if (window.electronAPI?.getRefreshToken) {
+    try {
+      return await window.electronAPI.getRefreshToken();
+    } catch {
+      return null;
+    }
+  }
+
+  return browserRefreshTokenFallback;
+}
+
+export async function clearRefreshToken(): Promise<void> {
+  browserRefreshTokenFallback = null;
+
+  if (window.electronAPI?.clearRefreshToken) {
+    try {
+      await window.electronAPI.clearRefreshToken();
+    } catch {
+      // Ignore cleanup errors when removing missing or locked session files
+    }
+  }
 }
 
 function readStorage(key: string): string | null {
@@ -192,3 +233,16 @@ export function regeneratePairingPin(): string {
   writeStorage(STORAGE_KEYS.pairingPin, pin);
   return pin;
 }
+
+export const bridge = {
+  isElectronRuntime,
+  copyToClipboard,
+  windowMinimize,
+  windowMaximize,
+  windowClose,
+  openExternalUrl,
+  subscribeAuthCallback,
+  saveRefreshToken,
+  getRefreshToken,
+  clearRefreshToken,
+};

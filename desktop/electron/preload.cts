@@ -9,6 +9,9 @@ const IPC_CHANNELS = {
   clipboardWriteText: 'clipboard:write-text',
   shellOpenExternal: 'shell:open-external',
   authDeepLink: 'auth:deep-link',
+  authSaveRefreshToken: 'auth:save-refresh-token',
+  authGetRefreshToken: 'auth:get-refresh-token',
+  authClearRefreshToken: 'auth:clear-refresh-token',
 } as const;
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -27,4 +30,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(IPC_CHANNELS.authDeepLink, listener);
     return () => ipcRenderer.removeListener(IPC_CHANNELS.authDeepLink, listener);
   },
+  saveRefreshToken: (token: string): Promise<void> =>
+    ipcRenderer.invoke(IPC_CHANNELS.authSaveRefreshToken, token),
+  getRefreshToken: (): Promise<string | null> =>
+    ipcRenderer.invoke(IPC_CHANNELS.authGetRefreshToken),
+  clearRefreshToken: (): Promise<void> =>
+    ipcRenderer.invoke(IPC_CHANNELS.authClearRefreshToken),
 });
