@@ -1,12 +1,7 @@
-// [sections] Three-step cross-device workflow section using shared Section layout
-
 import { WORKFLOW_STEPS } from '../../data';
 import { Section } from '../layout';
 import { GlassCard, MaterialIcon, SectionHeader } from '../ui';
 
-/**
- * Three-step overview explaining pairing, Malayalam speech capture, and desktop pasting.
- */
 export function WorkflowSection() {
   return (
     <Section id="workflow" ariaLabelledBy="workflow-heading">

@@ -1,5 +1,3 @@
-// [hooks] Scroll hysteresis and responsive viewport width hook for Navbar
-
 import { useEffect, useState } from 'react';
 
 export interface NavbarGeometry {
@@ -52,9 +50,6 @@ function computeNavbarGeometry(
   };
 }
 
-/**
- * Tracks scroll hysteresis and responsive viewport geometry for the morphing navbar.
- */
 export function useNavbarScroll() {
   const [scrolled, setScrolled] = useState(() =>
     typeof window !== 'undefined' ? window.scrollY > 28 : false,

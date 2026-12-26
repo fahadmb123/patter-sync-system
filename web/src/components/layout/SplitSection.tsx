@@ -1,5 +1,3 @@
-// [layout] Reusable 12-column responsive two-pane feature layout
-
 import type { ReactNode } from 'react';
 import { Section, type SectionSurface } from './Section';
 
@@ -12,9 +10,6 @@ interface SplitSectionProps {
   reverseOnDesktop?: boolean;
 }
 
-/**
- * Two-column showcase layout that stacks on mobile and aligns side-by-side on desktop.
- */
 export function SplitSection({
   id,
   ariaLabelledBy,

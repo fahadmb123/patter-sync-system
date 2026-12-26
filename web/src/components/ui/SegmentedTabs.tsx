@@ -1,5 +1,3 @@
-// [ui] Reusable accessible segmented tab and pill group switcher
-
 export interface TabOption<T extends string> {
   id: T;
   label: string;
@@ -14,9 +12,6 @@ interface SegmentedTabsProps<T extends string> {
   fullWidth?: boolean;
 }
 
-/**
- * Reusable accessible segmented tab/pill switcher.
- */
 export function SegmentedTabs<T extends string>({
   options,
   value,

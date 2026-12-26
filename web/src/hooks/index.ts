@@ -1,6 +1,3 @@
-// [hooks] Barrel exports for web/src/hooks
-
-export { useAppRoute, type AppRoute } from './useAppRoute';
 export { useAuthForm } from './useAuthForm';
 export {
   AUTH_SESSION_QUERY_KEY,

@@ -1,11 +1,8 @@
-// [layout] Persistent dual-glass authentication layout keeping chrome mounted while only forms swap
-
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { BrandMarkIcon, MaterialIcon } from '../ui';
 
 interface AuthLayoutProps {
-  /** Key identifying the active auth step so only inner copy and form animate on change. */
   viewKey: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
@@ -16,10 +13,6 @@ interface AuthLayoutProps {
   children: ReactNode;
 }
 
-/**
- * Full-screen Fluent Bloom dual-glass shell shared across every authentication route.
- * Keeps the backdrop, header bar, welcome card, and frosted-glass card mounted continuously.
- */
 export function AuthLayout({
   viewKey,
   welcomeTitle,
@@ -38,7 +31,6 @@ export function AuthLayout({
           className="pointer-events-none fixed inset-0 film-grain opacity-70"
         />
 
-        {/* Persistent Top Brand Header & Home Return */}
         <header className="relative z-20 w-full max-w-[1360px] 2xl:max-w-[1640px] min-[1920px]:max-w-[1800px] mx-auto px-4 sm:px-8 2xl:px-12 pt-4 sm:pt-6 2xl:pt-8 flex items-center justify-between gap-2">
           <a
             href="/"
@@ -69,10 +61,8 @@ export function AuthLayout({
           </a>
         </header>
 
-        {/* Persistent Overlapping Dual-Glass Stage */}
         <main className="relative z-10 flex-1 flex items-center justify-center px-3.5 sm:px-6 lg:px-10 py-5 sm:py-10 2xl:py-14">
           <div className="w-full max-w-[440px] md:max-w-[840px] lg:max-w-[920px] xl:max-w-[1000px] 2xl:max-w-[1140px] min-[1920px]:max-w-[1260px] flex flex-col md:flex-row items-center justify-center">
-            {/* Persistent Left Bloom Gradient Panel — only copy cross-fades */}
             <div className="auth-bloom-panel w-full md:w-[53%] md:min-h-[365px] lg:min-h-[395px] xl:min-h-[435px] 2xl:min-h-[500px] min-[1920px]:min-h-[550px] rounded-[22px] sm:rounded-[26px] 2xl:rounded-[32px] pt-6 pb-10 px-5 sm:pt-8 sm:pb-12 md:py-12 md:pl-8 md:pr-20 xl:pr-24 2xl:pr-28 flex flex-col justify-center items-center text-center text-on-primary">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -93,7 +83,6 @@ export function AuthLayout({
               </AnimatePresence>
             </div>
 
-            {/* Persistent Right Frosted-Glass Card — only header + active form swap */}
             <section
               aria-label="Account authentication form"
               className="auth-glass-card w-full md:w-[53%] md:min-h-[435px] lg:min-h-[465px] xl:min-h-[515px] 2xl:min-h-[590px] min-[1920px]:min-h-[640px] -mt-5 sm:-mt-6 md:mt-0 md:-ml-14 xl:-ml-16 2xl:-ml-20 relative z-10 rounded-[22px] sm:rounded-[26px] 2xl:rounded-[32px] p-5 sm:p-9 lg:px-11 lg:py-9 xl:px-14 xl:py-11 2xl:px-16 2xl:py-14 flex flex-col justify-center"

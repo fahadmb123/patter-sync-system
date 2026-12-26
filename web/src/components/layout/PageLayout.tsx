@@ -1,5 +1,3 @@
-// [layout] Reusable top-level page shell for public landing sections
-
 import type { ReactNode } from 'react';
 import { AmbientBackdrop } from './AmbientBackdrop';
 import { Footer } from './Footer';
@@ -12,9 +10,6 @@ interface PageLayoutProps {
   children: ReactNode;
 }
 
-/**
- * Persistent web shell combining Bloom ambient orbs, morphing navbar, main stage, and footer.
- */
 export function PageLayout({
   signedInEmail,
   onOpenAuth,

@@ -1,5 +1,3 @@
-// [schemas] Barrel exports for web/src/schemas
-
 export * from './authFields.schema';
 export * from './forgotPassword.schema';
 export * from './resetPassword.schema';

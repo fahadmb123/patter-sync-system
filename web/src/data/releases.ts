@@ -1,5 +1,3 @@
-// [data] Single source of truth for Windows & Android release cards and changelog rows
-
 export interface PlatformReleaseCard {
   key: 'desktop' | 'android';
   platform: string;

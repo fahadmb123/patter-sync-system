@@ -1,5 +1,3 @@
-// [auth] Email OTP verification form rendered inside AuthLayout
-
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import {
@@ -18,9 +16,6 @@ interface VerifyEmailFormProps {
   onVerified: () => void;
 }
 
-/**
- * 6-digit OTP verification form with resend cooldown and RHF Controller binding.
- */
 export function VerifyEmailForm({
   email,
   onChangeEmail,
@@ -43,7 +38,7 @@ export function VerifyEmailForm({
 
   function onSubmit(values: VerifyEmailFormValues) {
     verifyOtpMutation.mutate(
-      { ...values, email: email || 'you@example.com' },
+      { ...values, email: email.trim() },
       {
         onSuccess: (res) => {
           if (res.verified) onVerified();
@@ -54,9 +49,8 @@ export function VerifyEmailForm({
 
   function handleResend() {
     if (!canResend || resendMutation.isPending) return;
-    const targetEmail = email.trim() || 'you@example.com';
     resendMutation.mutate(
-      { email: targetEmail },
+      { email: email.trim() },
       {
         onSuccess: () => {
           reset({ otp: '' });
@@ -110,7 +104,7 @@ export function VerifyEmailForm({
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-body font-bold text-label-sm text-on-surface truncate">
-            {email || 'you@example.com'}
+            {email}
           </p>
           <p className="font-body font-medium text-label-sm text-on-surface-variant">
             {resentNote ? 'New verification code sent' : 'Code valid for 10 minutes'}

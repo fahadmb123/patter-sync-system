@@ -1,5 +1,3 @@
-// [schemas] Zod field-wise validation schema for the Login form
-
 import { z } from 'zod';
 import { emailFieldSchema, passwordFieldSchema } from './authFields.schema';
 

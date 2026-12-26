@@ -1,5 +1,3 @@
-// [ui] Reusable section header with glass pill badge, headline, and subtitle
-
 import { MaterialIcon } from './Icons';
 
 interface SectionHeaderProps {
@@ -11,9 +9,6 @@ interface SectionHeaderProps {
   align?: 'left' | 'center';
 }
 
-/**
- * Reusable section header with glass pill badge, bold Inter display headline, and subtitle.
- */
 export function SectionHeader({
   id,
   badgeLabel,

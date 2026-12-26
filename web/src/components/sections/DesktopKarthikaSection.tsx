@@ -1,5 +1,3 @@
-// [sections] Windows companion and ML-TT Karthika converter section using SplitSection
-
 import { useState } from 'react';
 import { MALAYALAM_SAMPLES } from '../../data';
 import { useCopyFeedback } from '../../hooks';
@@ -32,9 +30,6 @@ const DESKTOP_BULLETS = [
   'BYOK speech API key support with zero mandatory cloud subscription',
 ];
 
-/**
- * Explains the Windows companion and live Unicode <-> ML-TT Karthika conversion for Word 2007.
- */
 export function DesktopKarthikaSection() {
   const [selectedId, setSelectedId] = useState(MALAYALAM_SAMPLES[0].id);
   const [mode, setMode] = useState<OutputMode>('karthika');

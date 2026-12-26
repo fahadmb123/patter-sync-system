@@ -1,5 +1,3 @@
-// [auth] Login form fields with RHF + Zod validation and cookie-based API sign-in
-
 import { useState } from 'react';
 import { useAuthForm, useSignInMutation } from '../../hooks';
 import { resolveApiFormError } from '../../lib/applyApiFormErrors';
@@ -18,9 +16,6 @@ interface SignInFormProps {
 
 const SIGN_IN_FIELDS: ReadonlySet<keyof SignInFormValues> = new Set(['email', 'password']);
 
-/**
- * Login form submitting credentials to POST /api/auth/signin (sets HTTP-only auth cookie).
- */
 export function SignInForm({
   email,
   onEmailChange,

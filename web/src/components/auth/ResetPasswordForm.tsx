@@ -1,5 +1,3 @@
-// [auth] Replacement password form rendered inside AuthLayout
-
 import { useAuthForm, useResetPasswordMutation } from '../../hooks';
 import {
   resetPasswordSchema,
@@ -14,9 +12,6 @@ interface ResetPasswordFormProps {
   onPasswordUpdated: () => void;
 }
 
-/**
- * Password replacement form validating new password and matching confirmation per field.
- */
 export function ResetPasswordForm({
   email,
   onBackToVerify,
@@ -35,7 +30,7 @@ export function ResetPasswordForm({
 
   function onSubmit(values: ResetPasswordFormValues) {
     resetMutation.mutate(
-      { ...values, email: email || 'you@example.com' },
+      { ...values, email: email.trim() },
       {
         onSuccess: (res) => {
           if (res.updated) onPasswordUpdated();

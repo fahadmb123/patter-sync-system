@@ -1,5 +1,3 @@
-// [data] Three-step cross-device PatterSync workflow definitions
-
 export interface WorkflowStep {
   number: string;
   icon: string;

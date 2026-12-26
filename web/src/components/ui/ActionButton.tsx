@@ -1,5 +1,3 @@
-// [ui] Reusable primary sapphire and frosted glass CTA button/link
-
 import type { ReactNode } from 'react';
 
 export type ActionVariant = 'primary' | 'glow' | 'glass' | 'surface' | 'banner-outline';
@@ -36,9 +34,6 @@ const SIZE_CLASSES: Record<ActionSize, string> = {
   lg: 'px-gutter-xl lg:px-10 2xl:px-12 py-3.5 sm:py-4 text-label-lg gap-gutter-sm',
 };
 
-/**
- * Unified button/link CTA component with consistent glass and sapphire variants.
- */
 export function ActionButton({
   variant = 'primary',
   size = 'md',

@@ -1,5 +1,3 @@
-// [auth] Unified authentication view identifiers and layout copy metadata
-
 export type AuthView =
   | 'signin'
   | 'signup'

@@ -1,5 +1,4 @@
-// [pages] Renders persistent AuthLayout and swaps only the active React form component per route
-
+import { useCallback } from 'react';
 import {
   AUTH_VIEW_META,
   ForgotPasswordForm,
@@ -10,109 +9,87 @@ import {
   type AuthView,
 } from '../components/auth';
 import { AuthLayout } from '../components/layout';
-import type { AppRoute } from '../hooks';
+import type { AppRoute, NavigateOptions } from '../routes';
 
 interface AuthPageProps {
   view: AuthView;
   email: string;
   notice: string | null;
-  signedInEmail: string | null;
   onEmailChange: (next: string) => void;
-  onNavigate: (route: AppRoute) => void;
+  onNavigate: (route: AppRoute, options?: NavigateOptions) => void;
   onClearNotice: () => void;
+  onCodeSent: () => void;
+  onOtpVerified: () => void;
   onPasswordUpdated: () => void;
   onRegistered: (email: string) => void;
   onAuthenticated: (email: string) => void;
-  onSignOut: () => void;
 }
 
-/**
- * Coordinates active auth route transitions inside a single persistent AuthLayout shell.
- * Only the form slot inside the right frosted-glass card changes across auth flows.
- */
 export function AuthPage({
   view,
   email,
   notice,
-  signedInEmail,
   onEmailChange,
   onNavigate,
   onClearNotice,
+  onCodeSent,
+  onOtpVerified,
   onPasswordUpdated,
   onRegistered,
   onAuthenticated,
-  onSignOut,
 }: AuthPageProps) {
   const meta = AUTH_VIEW_META[view];
 
-  function openRoute(route: AppRoute, clearNotice = false) {
-    if (clearNotice) onClearNotice();
-    onNavigate(route);
-  }
+  const openRoute = useCallback(
+    (route: AppRoute, clearNotice = false) => {
+      if (clearNotice) onClearNotice();
+      onNavigate(route);
+    },
+    [onClearNotice, onNavigate],
+  );
 
-  function renderActiveForm() {
-    switch (view) {
-      case 'signin':
-        return (
-          <SignInForm
-            email={email}
-            onEmailChange={onEmailChange}
-            notice={notice}
-            onForgotPassword={() => openRoute('/forgot-password', true)}
-            onSwitchToSignUp={() => openRoute('/signup', true)}
-            onSuccess={onAuthenticated}
-          />
-        );
-      case 'signup':
-        return (
-          <SignUpForm
-            email={email}
-            onEmailChange={onEmailChange}
-            onSwitchToSignIn={() => openRoute('/login', true)}
-            onSuccess={onRegistered}
-          />
-        );
-      case 'forgot-password':
-        return (
-          <ForgotPasswordForm
-            email={email}
-            onEmailChange={onEmailChange}
-            onBackToSignIn={() => openRoute('/login')}
-            onCodeSent={() => openRoute('/verify-email')}
-          />
-        );
-      case 'verify-email':
-        return (
-          <VerifyEmailForm
-            email={email}
-            onChangeEmail={() => openRoute('/forgot-password')}
-            onVerified={() => openRoute('/reset-password')}
-          />
-        );
-      case 'reset-password':
-        return (
-          <ResetPasswordForm
-            email={email}
-            onBackToVerify={() => openRoute('/verify-email')}
-            onPasswordUpdated={onPasswordUpdated}
-          />
-        );
-    }
-  }
-
-  const sessionBanner =
-    signedInEmail && view === 'signin' ? (
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-emerald-container text-on-emerald-container font-body font-bold text-label-sm">
-        <span className="truncate">Active: {signedInEmail}</span>
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="underline hover:opacity-80 shrink-0"
-        >
-          Sign out
-        </button>
-      </div>
-    ) : null;
+  const formByView: Record<AuthView, () => JSX.Element> = {
+    signin: () => (
+      <SignInForm
+        email={email}
+        onEmailChange={onEmailChange}
+        notice={notice}
+        onForgotPassword={() => openRoute('/forgot-password', true)}
+        onSwitchToSignUp={() => openRoute('/signup', true)}
+        onSuccess={onAuthenticated}
+      />
+    ),
+    signup: () => (
+      <SignUpForm
+        email={email}
+        onEmailChange={onEmailChange}
+        onSwitchToSignIn={() => openRoute('/login', true)}
+        onSuccess={onRegistered}
+      />
+    ),
+    'forgot-password': () => (
+      <ForgotPasswordForm
+        email={email}
+        onEmailChange={onEmailChange}
+        onBackToSignIn={() => openRoute('/login')}
+        onCodeSent={onCodeSent}
+      />
+    ),
+    'verify-email': () => (
+      <VerifyEmailForm
+        email={email}
+        onChangeEmail={() => openRoute('/forgot-password')}
+        onVerified={onOtpVerified}
+      />
+    ),
+    'reset-password': () => (
+      <ResetPasswordForm
+        email={email}
+        onBackToVerify={() => openRoute('/verify-email')}
+        onPasswordUpdated={onPasswordUpdated}
+      />
+    ),
+  };
 
   return (
     <AuthLayout
@@ -122,9 +99,8 @@ export function AuthPage({
       formTitle={meta.formTitle}
       formSubtitle={meta.formSubtitle}
       onBackHome={() => openRoute('/')}
-      topBanner={sessionBanner}
     >
-      {renderActiveForm()}
+      {formByView[view]()}
     </AuthLayout>
   );
 }

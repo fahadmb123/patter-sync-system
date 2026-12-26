@@ -1,5 +1,3 @@
-// [sections] Landing hero band with top architectural square grid and primary CTAs
-
 import { HERO_METRICS, LATEST_ARTIFACTS } from '../../data';
 import { Container, Section } from '../layout';
 import { ActionButton, GlassCard, MaterialIcon, WindowsIcon } from '../ui';
@@ -10,9 +8,6 @@ interface HeroSectionProps {
   onDownload: (artifact: string) => void;
 }
 
-/**
- * Top landing hero introducing PatterSync, download buttons, and interactive preview.
- */
 export function HeroSection({ downloadNote, onDownload }: HeroSectionProps) {
   return (
     <Section

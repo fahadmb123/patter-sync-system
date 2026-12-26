@@ -1,5 +1,3 @@
-// [auth] Sign Up form fields with RHF + Zod validation and live server API integration
-
 import { useState } from 'react';
 import { useAuthForm, useSignUpMutation } from '../../hooks';
 import { resolveApiFormError } from '../../lib/applyApiFormErrors';
@@ -21,9 +19,6 @@ const SIGN_UP_FIELDS: ReadonlySet<keyof SignUpFormValues> = new Set([
   'confirmPassword',
 ]);
 
-/**
- * Registration form validating fields client-side and submitting to POST /api/auth/signup.
- */
 export function SignUpForm({
   email,
   onEmailChange,

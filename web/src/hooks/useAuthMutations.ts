@@ -1,5 +1,3 @@
-// [hooks] TanStack Query auth session query and mutation hooks
-
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ForgotPasswordFormValues,
@@ -20,7 +18,6 @@ import {
 
 export const AUTH_SESSION_QUERY_KEY = ['auth', 'me'] as const;
 
-/** Hydrates active user session from HTTP-only auth cookie via GET /api/auth/me. */
 export function useAuthSessionQuery() {
   return useQuery({
     queryKey: AUTH_SESSION_QUERY_KEY,
@@ -28,7 +25,6 @@ export function useAuthSessionQuery() {
   });
 }
 
-/** TanStack mutation for signing in an existing user via HTTP-only cookie. */
 export function useSignInMutation() {
   const queryClient = useQueryClient();
 
@@ -41,20 +37,21 @@ export function useSignInMutation() {
   });
 }
 
-/** TanStack mutation for signing out and clearing the server HTTP-only session cookie. */
 export function useSignOutMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: ['auth', 'logout'],
     mutationFn: signOutUser,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: AUTH_SESSION_QUERY_KEY });
+    },
     onSuccess: () => {
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
     },
   });
 }
 
-/** TanStack mutation for creating a new PatterSync account. */
 export function useSignUpMutation() {
   return useMutation({
     mutationKey: ['auth', 'signup'],
@@ -62,7 +59,6 @@ export function useSignUpMutation() {
   });
 }
 
-/** TanStack mutation for dispatching a forgot-password email OTP code. */
 export function useForgotPasswordMutation() {
   return useMutation({
     mutationKey: ['auth', 'forgot-password'],
@@ -70,7 +66,6 @@ export function useForgotPasswordMutation() {
   });
 }
 
-/** TanStack mutation for verifying a forgot-password 6-digit email OTP code. */
 export function useVerifyEmailOtpMutation() {
   return useMutation({
     mutationKey: ['auth', 'verify-email-otp'],
@@ -79,7 +74,6 @@ export function useVerifyEmailOtpMutation() {
   });
 }
 
-/** TanStack mutation for updating password after OTP verification. */
 export function useResetPasswordMutation() {
   return useMutation({
     mutationKey: ['auth', 'reset-password'],

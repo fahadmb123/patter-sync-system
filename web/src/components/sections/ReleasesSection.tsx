@@ -1,5 +1,3 @@
-// [sections] Bottom Release Center with latest Windows/Android square cards and table
-
 import { LATEST_RELEASE_CARDS, SITE_LINKS } from '../../data';
 import { Section } from '../layout';
 import {
@@ -16,9 +14,6 @@ interface ReleasesSectionProps {
   onDownload: (artifact: string) => void;
 }
 
-/**
- * Bottom Release Center over the architectural square grid with latest Windows/Android cards and release table.
- */
 export function ReleasesSection({ onDownload }: ReleasesSectionProps) {
   return (
     <Section

@@ -1,5 +1,3 @@
-// [layout] Reusable section band supporting gradients and architectural square grids
-
 import type { ReactNode } from 'react';
 import { Container } from './Container';
 
@@ -36,9 +34,6 @@ const SPACING_CLASSES: Record<SectionSpacing, string> = {
   compact: 'pt-gutter-md pb-0',
 };
 
-/**
- * Reusable full-bleed section wrapper providing consistent vertical rhythm, backdrops, and container alignment.
- */
 export function Section({
   id,
   ariaLabelledBy,

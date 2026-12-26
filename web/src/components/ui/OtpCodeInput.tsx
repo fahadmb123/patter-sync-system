@@ -1,5 +1,3 @@
-// [ui] Accessible 6-digit OTP verification input compatible with RHF Controller and field errors
-
 import { memo, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 
 interface OtpCodeInputProps {
@@ -14,9 +12,6 @@ function normalizeDigits(raw: string): string {
   return raw.replace(/\D/g, '').slice(0, 6);
 }
 
-/**
- * Six-cell numeric OTP grid controlled via a single 6-char string for Zod + React Hook Form.
- */
 export const OtpCodeInput = memo(function OtpCodeInput({
   value,
   onChange,

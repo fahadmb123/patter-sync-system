@@ -1,5 +1,3 @@
-// [schemas] Zod field-wise validation schema for resetting password after verification
-
 import { z } from 'zod';
 import {
   confirmPasswordFieldSchema,

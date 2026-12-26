@@ -1,5 +1,3 @@
-// [schemas] Zod field-wise validation schema for the Sign Up form
-
 import { z } from 'zod';
 import {
   confirmPasswordFieldSchema,

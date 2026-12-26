@@ -1,5 +1,3 @@
-// [auth] Shared form shell unifying alerts, primary submit CTA, and footer navigation across auth forms
-
 import type { FormEventHandler, ReactNode } from 'react';
 import { ActionButton } from '../ui';
 import { FormAlert } from './FormAlert';
@@ -24,9 +22,6 @@ interface AuthFormShellProps {
   children: ReactNode;
 }
 
-/**
- * Wraps form fields inside AuthLayout with standardized feedback alerts, submit button, and footer switch link.
- */
 export function AuthFormShell({
   onSubmit,
   notice,
