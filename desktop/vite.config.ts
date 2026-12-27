@@ -1,5 +1,3 @@
-// [config] Vite build and API proxy configuration for PatterSync desktop
-
 import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -32,6 +30,11 @@ export default defineConfig({
     proxy: {
       '/api': createApiProxy(),
       '/health': createApiProxy(),
+      '/socket.io': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
   build: {

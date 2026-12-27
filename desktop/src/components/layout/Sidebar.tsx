@@ -1,5 +1,3 @@
-// [layout] Animated frosted-glass navigation sidebar using shared DESKTOP_NAV_ITEMS config
-
 import { m } from 'framer-motion';
 import { memo, useCallback } from 'react';
 import {
@@ -14,19 +12,20 @@ interface SidebarProps {
   activeRoute: AppRoute;
   pairingPin: string;
   historyCount: number;
+  isSocketConnected?: boolean;
+  isMobileActive?: boolean;
   userName?: string;
   userEmail?: string;
   onNavigate: (route: AppRoute) => void;
   onSyncPhone?: () => void;
 }
 
-/**
- * Sticky frosted-glass sidebar with Framer Motion sliding active pill and compact rail mode.
- */
 export const Sidebar = memo(function Sidebar({
   activeRoute,
   pairingPin,
   historyCount,
+  isSocketConnected = false,
+  isMobileActive = false,
   userName,
   userEmail,
   onNavigate,
@@ -98,11 +97,17 @@ export const Sidebar = memo(function Sidebar({
           <div className="hidden lg:flex flex-col min-w-0">
             <div className="inline-flex items-center gap-1.5">
               <span
-                className="w-2 h-2 rounded-full bg-emerald emerald-glow shrink-0"
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  isMobileActive
+                    ? 'bg-emerald emerald-glow animate-pulse'
+                    : isSocketConnected
+                      ? 'bg-emerald emerald-glow'
+                      : 'bg-outline'
+                }`}
                 aria-hidden="true"
               />
               <span className="font-body font-semibold text-label-sm 2xl:text-[13px] text-on-surface truncate">
-                Phone Live
+                {isMobileActive ? 'Listening...' : isSocketConnected ? 'Phone Live' : 'Connecting...'}
               </span>
             </div>
             <span className="font-mono text-[11px] 2xl:text-xs text-on-surface-variant pl-3.5 tabular-nums [@media(max-height:520px)]:hidden">

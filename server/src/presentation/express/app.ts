@@ -1,7 +1,7 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
-import { envConfig } from '../../config/env.config';
+import { createCorsOptions } from '../../config/cors.config';
 import { authContainer } from '../../infrastructure/di/auth/auth.di';
 import { parentContainer } from '../../infrastructure/di/container';
 import { DI_TOKENS } from '../../shared/constants/di-tokens';
@@ -16,10 +16,9 @@ import { createHealthRouter } from '../routes/health/health.routes';
 
 export function createApp(): Express {
   const app = express();
-  const allowedOrigins = envConfig.CORS_ORIGIN.split(',').map((origin) => origin.trim());
   const errorMiddleware = parentContainer.resolve<ErrorMiddleware>(DI_TOKENS.ErrorMiddleware);
 
-  app.use(cors({ origin: allowedOrigins, credentials: true }));
+  app.use(cors(createCorsOptions()));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 

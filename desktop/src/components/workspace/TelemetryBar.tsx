@@ -1,24 +1,24 @@
-// [workspace] Docked bottom relay status bar with auto-copy toggle and Quick Copy CTA
-
 import { memo } from 'react';
 import { ActionButton, GlassCard, MaterialIcon, ToggleSwitch } from '../ui';
+import type { TranscriptOutputEncoding } from '../../utils/mlttKarthikaConverter';
 
 interface TelemetryBarProps {
   autoCopy: boolean;
+  outputEncoding: TranscriptOutputEncoding;
   hasText: boolean;
   copied: boolean;
   onToggleAutoCopy: (enabled: boolean) => void;
+  onClear: () => void;
   onQuickCopy: () => void;
 }
 
-/**
- * Slim bottom action dock displaying Android relay link, auto-copy toggle, and primary copy CTA.
- */
 export const TelemetryBar = memo(function TelemetryBar({
   autoCopy,
+  outputEncoding,
   hasText,
   copied,
   onToggleAutoCopy,
+  onClear,
   onQuickCopy,
 }: TelemetryBarProps) {
   return (
@@ -44,13 +44,22 @@ export const TelemetryBar = memo(function TelemetryBar({
 
       <div className="flex items-center gap-2 ml-auto">
         <ActionButton
+          variant="glass"
+          size="sm"
+          disabled={!hasText}
+          icon={<MaterialIcon name="backspace" className="text-[16px]" />}
+          onClick={onClear}
+        >
+          Clear
+        </ActionButton>
+        <ActionButton
           variant="primary"
           size="sm"
           disabled={!hasText}
-          icon={<MaterialIcon name="bolt" className="text-[16px]" />}
+          icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
           onClick={onQuickCopy}
         >
-          {copied ? 'Copied!' : 'Quick Copy Active'}
+          {copied ? 'Copied!' : outputEncoding === 'karthika' ? 'Copy ML-TT' : 'Copy'}
         </ActionButton>
       </div>
     </GlassCard>
