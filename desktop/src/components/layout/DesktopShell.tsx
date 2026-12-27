@@ -1,5 +1,3 @@
-// [layout] Shared desktop shell wrapping LazyMotion, frameless title bar, sidebar, and transitions
-
 import { AnimatePresence, domMax, LazyMotion, m, MotionConfig } from 'framer-motion';
 import type { ReactNode } from 'react';
 import type { AppRoute } from '../../data/desktopConfig';
@@ -11,6 +9,8 @@ interface DesktopShellProps {
   activeRoute: AppRoute;
   pairingPin: string;
   historyCount: number;
+  isSocketConnected?: boolean;
+  isMobileActive?: boolean;
   userName?: string;
   userEmail?: string;
   onNavigate: (route: AppRoute) => void;
@@ -18,13 +18,12 @@ interface DesktopShellProps {
   children: ReactNode;
 }
 
-/**
- * Top-level desktop application frame with GPU-composited route transitions and LazyMotion.
- */
 export function DesktopShell({
   activeRoute,
   pairingPin,
   historyCount,
+  isSocketConnected = false,
+  isMobileActive = false,
   userName,
   userEmail,
   onNavigate,
@@ -43,6 +42,8 @@ export function DesktopShell({
               activeRoute={activeRoute}
               pairingPin={pairingPin}
               historyCount={historyCount}
+              isSocketConnected={isSocketConnected}
+              isMobileActive={isMobileActive}
               userName={userName}
               userEmail={userEmail}
               onNavigate={onNavigate}

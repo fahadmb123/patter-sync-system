@@ -1,6 +1,5 @@
-// [data] Shared navigation items, segmented tab configs, and helper formatters for desktop
-
 import type { SegmentOption } from '../components/ui';
+import type { TranscriptOutputEncoding } from '../utils/mlttKarthikaConverter';
 
 export type AppRoute = 'live' | 'history' | 'settings';
 export type WorkspaceViewMode = 'split' | 'unicode' | 'karthika' | 'live';
@@ -18,6 +17,11 @@ export const WORKSPACE_VIEW_OPTIONS: readonly SegmentOption<WorkspaceViewMode>[]
   { id: 'split', label: 'Split View' },
   { id: 'unicode', label: 'Unicode' },
   { id: 'karthika', label: 'ML-TT' },
+];
+
+export const OUTPUT_ENCODING_OPTIONS: readonly SegmentOption<TranscriptOutputEncoding>[] = [
+  { id: 'unicode', label: 'Unicode' },
+  { id: 'karthika', label: 'ML-TT Karthika' },
 ];
 
 export const HISTORY_VIEW_OPTIONS: readonly SegmentOption<HistoryFilter>[] = [

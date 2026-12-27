@@ -1,5 +1,3 @@
-// [ui] Circular tactile icon button for titlebar controls, toolbar actions, and row delete
-
 import { m } from 'framer-motion';
 import { memo } from 'react';
 import { MaterialIcon } from './Icons';
@@ -12,6 +10,7 @@ interface IconButtonProps {
   ariaLabel: string;
   title?: string;
   pressed?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   variant?: IconButtonVariant;
   size?: IconButtonSize;
@@ -31,14 +30,12 @@ const SIZE_CLASSES: Record<IconButtonSize, string> = {
   md: 'w-10 h-10',
 };
 
-/**
- * Circular accessible icon button with spring press feedback.
- */
 export const IconButton = memo(function IconButton({
   icon,
   ariaLabel,
   title,
   pressed,
+  disabled = false,
   onClick,
   variant = 'glass',
   size = 'sm',
@@ -49,12 +46,13 @@ export const IconButton = memo(function IconButton({
   return (
     <m.button
       type="button"
+      disabled={disabled}
       onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={pressed}
       title={title ?? ariaLabel}
-      whileTap={{ scale: 0.92 }}
-      className={`inline-flex items-center justify-center rounded-full shrink-0 transition-colors duration-state-change will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+      whileTap={disabled ? undefined : { scale: 0.92 }}
+      className={`inline-flex items-center justify-center rounded-full shrink-0 disabled:opacity-45 disabled:pointer-events-none transition-colors duration-state-change will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
     >
       <MaterialIcon name={icon} className={iconSize} />
     </m.button>

@@ -1,5 +1,3 @@
-// [app] Desktop root with 3-state Auth Gate, deep-link code exchange, and lazy routes
-
 import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -8,7 +6,7 @@ import {
   DesktopShell,
   WindowTitleBar,
 } from './components/layout';
-import { useDesktopAppState } from './hooks';
+import { useDesktopAppState, useLiveRelaySession } from './hooks';
 import {
   exchangeDesktopAuthCode,
   logoutDesktopSession,
@@ -18,6 +16,7 @@ import {
   type DesktopAuthUser,
 } from './lib/authApi';
 import { bridge } from './lib/bridge';
+import type { TranscriptEntry } from './lib/mockData';
 import { LiveWorkspace } from './pages/LiveWorkspace';
 
 type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
@@ -83,16 +82,27 @@ export function App() {
   const {
     activeRoute,
     pairingPin,
-    activeEntry,
     history,
     setActiveRoute,
     setPairingPin,
-    setActiveEntry,
     handleSaveToHistory,
     handleDeleteHistoryItem,
     handleClearHistory,
-    handleLoadToLive,
   } = useDesktopAppState();
+
+  const liveRelay = useLiveRelaySession({
+    sessionId: pairingPin,
+    enabled: authStatus === 'authenticated',
+    onSaveToHistory: handleSaveToHistory,
+  });
+
+  const handleLoadToLive = useCallback(
+    (entry: TranscriptEntry) => {
+      liveRelay.handleLoadEntry(entry);
+      setActiveRoute('live');
+    },
+    [liveRelay.handleLoadEntry, setActiveRoute],
+  );
 
   useEffect(() => {
     setInMemoryAccessToken(accessToken);
@@ -299,15 +309,32 @@ export function App() {
       activeRoute={activeRoute}
       pairingPin={pairingPin}
       historyCount={history.length}
+      isSocketConnected={liveRelay.isSocketConnected}
+      isMobileActive={liveRelay.isMobileActive}
       userName={sessionUser?.fullName}
       userEmail={sessionUser?.email}
       onNavigate={setActiveRoute}
     >
       {activeRoute === 'live' && (
         <LiveWorkspace
-          activeEntry={activeEntry}
-          onSelectEntry={setActiveEntry}
-          onSaveToHistory={handleSaveToHistory}
+          pairingPin={pairingPin}
+          committedText={liveRelay.committedText}
+          interimText={liveRelay.interimText}
+          fullUnicodeText={liveRelay.fullUnicodeText}
+          displayKarthika={liveRelay.displayKarthika}
+          outputEncoding={liveRelay.outputEncoding}
+          isSocketConnected={liveRelay.isSocketConnected}
+          isMobileActive={liveRelay.isMobileActive}
+          autoCopy={liveRelay.autoCopy}
+          copiedKey={liveRelay.copiedKey}
+          savedBadge={liveRelay.savedBadge}
+          onToggleAutoCopy={liveRelay.handleToggleAutoCopy}
+          onOutputEncodingChange={liveRelay.handleOutputEncodingChange}
+          onCopyActive={liveRelay.handleCopyActive}
+          onCopyUnicode={liveRelay.handleCopyUnicode}
+          onCopyKarthika={liveRelay.handleCopyKarthika}
+          onClear={liveRelay.handleClear}
+          onSave={liveRelay.handleSave}
         />
       )}
 

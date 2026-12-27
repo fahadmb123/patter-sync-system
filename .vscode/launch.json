@@ -20,21 +20,22 @@
       }
     },
     {
-      "name": "Desktop (5173)",
+      "name": "Desktop (Electron)",
       "type": "node",
       "request": "launch",
-      "program": "${workspaceFolder}/desktop/node_modules/vite/bin/vite.js",
-      "args": ["--port", "5173", "--strictPort"],
+      "program": "${workspaceFolder}/desktop/node_modules/concurrently/dist/bin/index.js",
+      "args": [
+        "-k",
+        "-n",
+        "vite,electron",
+        "set NODE_OPTIONS=&& .\\node_modules\\.bin\\vite.cmd --port 5173 --strictPort",
+        "set NODE_OPTIONS=&& set ELECTRON_RUN_AS_NODE=&& .\\node_modules\\.bin\\wait-on.cmd tcp:5173 && npm run build:electron && set VITE_DEV_SERVER_URL=http://localhost:5173&& .\\node_modules\\.bin\\electron.cmd ."
+      ],
       "cwd": "${workspaceFolder}/desktop",
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
       "env": {
         "NO_COLOR": "1"
-      },
-      "serverReadyAction": {
-        "pattern": "Local:\\s+(http://localhost:[0-9]+/?)",
-        "uriFormat": "%s",
-        "action": "openExternally"
       },
       "presentation": {
         "hidden": false,
@@ -87,14 +88,37 @@
         "group": "2_apps",
         "order": 4
       }
+    },
+    {
+      "name": "Desktop Browser (5173)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/desktop/node_modules/vite/bin/vite.js",
+      "args": ["--port", "5173", "--strictPort"],
+      "cwd": "${workspaceFolder}/desktop",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "serverReadyAction": {
+        "pattern": "Local:\\s+(http://localhost:[0-9]+/?)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      },
+      "presentation": {
+        "hidden": false,
+        "group": "2_apps",
+        "order": 5
+      }
     }
   ],
   "compounds": [
     {
-      "name": "Run All (Server + Desktop + Mobile + Web)",
+      "name": "Run All (Server + Desktop Electron + Mobile + Web)",
       "configurations": [
         "Server (5000)",
-        "Desktop (5173)",
+        "Desktop (Electron)",
         "Mobile (5174)",
         "Web (5175)"
       ],
