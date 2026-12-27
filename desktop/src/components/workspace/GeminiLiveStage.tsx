@@ -20,12 +20,14 @@ interface GeminiLiveStageProps {
   karthikaText: string;
   outputEncoding: TranscriptOutputEncoding;
   isSocketConnected: boolean;
+  isMobileConnected: boolean;
   isMobileActive: boolean;
   autoCopy: boolean;
-  copiedKey: 'active' | 'unicode' | 'karthika' | null;
+  copiedKey: string | null;
   savedBadge: boolean | null;
   onOutputEncodingChange: (encoding: TranscriptOutputEncoding) => void;
   onToggleAutoCopy: (enabled: boolean) => void;
+  onOpenPairing: () => void;
   onClear: () => void;
   onSave: () => void;
   onCopyActive: () => void;
@@ -82,22 +84,33 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
   karthikaText,
   outputEncoding,
   isSocketConnected,
+  isMobileConnected,
   isMobileActive,
   autoCopy,
   copiedKey,
   savedBadge,
   onOutputEncodingChange,
   onToggleAutoCopy,
+  onOpenPairing,
   onClear,
   onSave,
   onCopyActive,
 }: GeminiLiveStageProps) {
   const hasAnyText = Boolean(committedText.trim() || interimText.trim());
-  const stageStatusLabel = isMobileActive
-    ? 'Mobile Connected • Listening...'
-    : isSocketConnected
-      ? 'Mobile Connected • Ready'
-      : 'Connecting to Relay...';
+  const stageStatusLabel = !isSocketConnected
+    ? 'Disconnected'
+    : isMobileActive
+      ? 'Mobile Connected • Listening...'
+      : isMobileConnected
+        ? 'Mobile Connected'
+        : 'Waiting for Mobile...';
+
+  const statusTone =
+    isMobileActive || isMobileConnected
+      ? 'emerald'
+      : isSocketConnected
+        ? 'primary'
+        : 'muted';
 
   return (
     <m.div
@@ -129,11 +142,17 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <StatusBadge
-              label={stageStatusLabel}
-              tone={isMobileActive || isSocketConnected ? 'emerald' : 'muted'}
-              pulse={isMobileActive}
-            />
+            <button
+              type="button"
+              onClick={onOpenPairing}
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full"
+            >
+              <StatusBadge
+                label={stageStatusLabel}
+                tone={statusTone}
+                pulse={isMobileActive || (isSocketConnected && !isMobileConnected)}
+              />
+            </button>
             <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full glass-tier-3 font-mono text-[11px] font-medium text-on-surface-variant">
               {outputEncoding === 'karthika' ? 'ML-TT Karthika Mode' : 'Unicode Malayalam'}
             </span>
@@ -155,6 +174,14 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
                 label="Auto-copy"
               />
             </div>
+
+            <IconButton
+              icon="qr_code_2"
+              size="xs"
+              ariaLabel="Pair mobile device"
+              title="Pair phone via QR or code"
+              onClick={onOpenPairing}
+            />
 
             <IconButton
               icon="backspace"
@@ -234,7 +261,11 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
                 committedText={committedText}
                 interimText={interimText}
                 variant="hero"
-                placeholder="Listening for Malayalam speech from your mobile device..."
+                placeholder={
+                  isMobileConnected
+                    ? 'Listening for Malayalam speech from your mobile device...'
+                    : 'Pair your mobile phone using the code or QR icon to stream Malayalam...'
+                }
               />
             )}
           </div>

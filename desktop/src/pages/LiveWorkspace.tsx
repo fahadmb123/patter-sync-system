@@ -12,6 +12,7 @@ import {
 import { GeminiLiveStage, LivePaneCard, TelemetryBar } from '../components/workspace';
 import {
   countWords,
+  formatPairingCode,
   OUTPUT_ENCODING_OPTIONS,
   WORKSPACE_VIEW_OPTIONS,
   type WorkspaceViewMode,
@@ -19,19 +20,21 @@ import {
 import type { TranscriptOutputEncoding } from '../utils/mlttKarthikaConverter';
 
 interface LiveWorkspaceProps {
-  pairingPin: string;
+  sessionId: string;
   committedText: string;
   interimText: string;
   fullUnicodeText: string;
   displayKarthika: string;
   outputEncoding: TranscriptOutputEncoding;
   isSocketConnected: boolean;
+  isMobileConnected: boolean;
   isMobileActive: boolean;
   autoCopy: boolean;
-  copiedKey: 'active' | 'unicode' | 'karthika' | null;
+  copiedKey: string | null;
   savedBadge: boolean | null;
   onToggleAutoCopy: (enabled: boolean) => void;
   onOutputEncodingChange: (encoding: TranscriptOutputEncoding) => void;
+  onOpenPairing: () => void;
   onCopyActive: () => void;
   onCopyUnicode: () => void;
   onCopyKarthika: () => void;
@@ -40,19 +43,21 @@ interface LiveWorkspaceProps {
 }
 
 export function LiveWorkspace({
-  pairingPin,
+  sessionId,
   committedText,
   interimText,
   fullUnicodeText,
   displayKarthika,
   outputEncoding,
   isSocketConnected,
+  isMobileConnected,
   isMobileActive,
   autoCopy,
   copiedKey,
   savedBadge,
   onToggleAutoCopy,
   onOutputEncodingChange,
+  onOpenPairing,
   onCopyActive,
   onCopyUnicode,
   onCopyKarthika,
@@ -67,11 +72,20 @@ export function LiveWorkspace({
   const showUnicode = viewMode === 'split' || viewMode === 'unicode';
   const showKarthika = viewMode === 'split' || viewMode === 'karthika';
 
-  const statusLabel = isMobileActive
-    ? 'Mobile Connected • Listening...'
-    : isSocketConnected
-      ? 'Mobile Connected'
-      : 'Connecting...';
+  const statusLabel = !isSocketConnected
+    ? 'Disconnected'
+    : isMobileActive
+      ? 'Mobile Connected • Listening...'
+      : isMobileConnected
+        ? 'Mobile Connected'
+        : 'Waiting for Mobile...';
+
+  const statusTone =
+    isMobileActive || isMobileConnected
+      ? 'emerald'
+      : isSocketConnected
+        ? 'primary'
+        : 'muted';
 
   return (
     <main className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden desktop-scroll flex flex-col py-1 sm:py-gutter-sm px-0.5 sm:px-2">
@@ -87,11 +101,26 @@ export function LiveWorkspace({
                 ariaLabel="Workspace layout mode"
               />
 
-              <StatusBadge
-                label={statusLabel}
-                tone={isMobileActive || isSocketConnected ? 'emerald' : 'muted'}
-                pulse={isMobileActive}
-              />
+              <ActionButton
+                variant="glass"
+                size="sm"
+                icon={<MaterialIcon name="qr_code_2" className="text-[16px]" />}
+                onClick={onOpenPairing}
+              >
+                {`Pair (${formatPairingCode(sessionId)})`}
+              </ActionButton>
+
+              <button
+                type="button"
+                onClick={onOpenPairing}
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full"
+              >
+                <StatusBadge
+                  label={statusLabel}
+                  tone={statusTone}
+                  pulse={isMobileActive || (isSocketConnected && !isMobileConnected)}
+                />
+              </button>
             </>
           }
         />
@@ -103,12 +132,14 @@ export function LiveWorkspace({
             karthikaText={displayKarthika}
             outputEncoding={outputEncoding}
             isSocketConnected={isSocketConnected}
+            isMobileConnected={isMobileConnected}
             isMobileActive={isMobileActive}
             autoCopy={autoCopy}
             copiedKey={copiedKey}
             savedBadge={savedBadge}
             onOutputEncodingChange={onOutputEncodingChange}
             onToggleAutoCopy={onToggleAutoCopy}
+            onOpenPairing={onOpenPairing}
             onClear={onClear}
             onSave={onSave}
             onCopyActive={onCopyActive}
@@ -117,7 +148,7 @@ export function LiveWorkspace({
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-xs text-on-surface-variant">
-                Session Room: {pairingPin}
+                Pairing Code: {formatPairingCode(sessionId)}
               </span>
               <SegmentedControl
                 options={OUTPUT_ENCODING_OPTIONS}

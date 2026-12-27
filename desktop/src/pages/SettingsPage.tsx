@@ -1,7 +1,5 @@
-// [pages] Structured desktop Settings & Pairing dashboard composed from reusable UI & pairing cards
-
 import { useCallback, useState } from 'react';
-import { PairingPinCard } from '../components/settings';
+import { DevicePairingCard } from '../components/settings';
 import {
   ActionButton,
   GlassCard,
@@ -9,7 +7,6 @@ import {
   PageHeader,
   PaneHeader,
   SegmentedControl,
-  StatusBadge,
   TextInput,
   ToggleSwitch,
 } from '../components/ui';
@@ -22,26 +19,32 @@ import {
   getApiKey,
   getAutoCopy,
   getLegacyCopyMode,
-  regeneratePairingPin,
   saveApiKey,
   setAutoCopy as persistAutoCopy,
   setLegacyCopyMode,
 } from '../lib/bridge';
 
 interface SettingsPageProps {
-  pairingPin: string;
+  sessionId: string;
+  isSocketConnected: boolean;
+  isMobileConnected: boolean;
+  isMobileActive: boolean;
+  copiedCode: boolean;
   userEmail?: string;
-  onPinRegenerated: (nextPin: string) => void;
+  onCopyCode: () => void;
+  onNewCode: () => void;
   onLogOut: () => void;
 }
 
-/**
- * Compact header-clean settings & Android pairing panel across laptop and wide displays.
- */
 export function SettingsPage({
-  pairingPin,
+  sessionId,
+  isSocketConnected,
+  isMobileConnected,
+  isMobileActive,
+  copiedCode,
   userEmail,
-  onPinRegenerated,
+  onCopyCode,
+  onNewCode,
   onLogOut,
 }: SettingsPageProps) {
   const [apiKey, setApiKey] = useState(() => getApiKey());
@@ -67,10 +70,6 @@ export function SettingsPage({
     persistAutoCopy(enabled);
   }, []);
 
-  const handleRegeneratePin = useCallback(() => {
-    onPinRegenerated(regeneratePairingPin());
-  }, [onPinRegenerated]);
-
   return (
     <main className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden desktop-scroll flex flex-col py-1 sm:py-gutter-sm pb-4 sm:pb-gutter-lg px-0.5 sm:px-2">
       <div className="w-full max-w-6xl 2xl:max-w-[1440px] flex flex-col gap-4 xl:gap-5">
@@ -80,19 +79,19 @@ export function SettingsPage({
           <GlassCard
             as="article"
             variant="tier-2"
-            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-col gap-4"
           >
-            <div className="flex flex-col gap-2">
-              <PaneHeader
-                title="Android Device Pairing"
-                badge={<StatusBadge label="Phone Linked" tone="emerald" />}
-              />
-              <span className="font-body text-label-sm text-on-surface-variant">
-                Use this 6-digit PIN in PatterSync Mobile to start relaying live audio.
-              </span>
-            </div>
+            <PaneHeader title="Device Pairing" />
 
-            <PairingPinCard pairingPin={pairingPin} onRegenerate={handleRegeneratePin} />
+            <DevicePairingCard
+              sessionId={sessionId}
+              isSocketConnected={isSocketConnected}
+              isMobileConnected={isMobileConnected}
+              isMobileActive={isMobileActive}
+              copiedCode={copiedCode}
+              onCopyCode={onCopyCode}
+              onNewCode={onNewCode}
+            />
           </GlassCard>
 
           <GlassCard

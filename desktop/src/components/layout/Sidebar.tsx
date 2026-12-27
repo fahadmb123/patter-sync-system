@@ -1,42 +1,53 @@
 import { m } from 'framer-motion';
-import { memo, useCallback } from 'react';
+import { memo } from 'react';
 import {
   DESKTOP_NAV_ITEMS,
-  formatPairingPin,
+  formatPairingCode,
   type AppRoute,
 } from '../../data/desktopConfig';
-import { useTransientState } from '../../hooks';
 import { GlassCard, IconButton, MaterialIcon } from '../ui';
 
 interface SidebarProps {
   activeRoute: AppRoute;
-  pairingPin: string;
+  sessionId: string;
   historyCount: number;
   isSocketConnected?: boolean;
+  isMobileConnected?: boolean;
   isMobileActive?: boolean;
   userName?: string;
   userEmail?: string;
   onNavigate: (route: AppRoute) => void;
-  onSyncPhone?: () => void;
+  onOpenPairing?: () => void;
 }
 
 export const Sidebar = memo(function Sidebar({
   activeRoute,
-  pairingPin,
+  sessionId,
   historyCount,
   isSocketConnected = false,
+  isMobileConnected = false,
   isMobileActive = false,
   userName,
   userEmail,
   onNavigate,
-  onSyncPhone,
+  onOpenPairing,
 }: SidebarProps) {
-  const { value: syncing, trigger: triggerSync } = useTransientState<boolean>(900);
+  const statusText = !isSocketConnected
+    ? 'Disconnected'
+    : isMobileActive
+      ? 'Listening...'
+      : isMobileConnected
+        ? 'Mobile Connected'
+        : 'Waiting for Mobile';
 
-  const handleSync = useCallback(() => {
-    triggerSync(true);
-    onSyncPhone?.();
-  }, [onSyncPhone, triggerSync]);
+  const dotClass =
+    isMobileActive
+      ? 'bg-emerald emerald-glow animate-pulse'
+      : isMobileConnected
+        ? 'bg-emerald emerald-glow'
+        : isSocketConnected
+          ? 'bg-primary animate-pulse'
+          : 'bg-outline';
 
   return (
     <GlassCard
@@ -94,33 +105,31 @@ export const Sidebar = memo(function Sidebar({
           variant="tier-3"
           className="rounded-md p-1.5 sm:p-2 lg:p-3 [@media(max-height:600px)]:sm:p-1.5 2xl:p-3.5 flex flex-row items-center justify-between gap-2"
         >
-          <div className="hidden lg:flex flex-col min-w-0">
+          <button
+            type="button"
+            onClick={onOpenPairing}
+            className="hidden lg:flex flex-col min-w-0 text-left focus-visible:outline-none"
+          >
             <div className="inline-flex items-center gap-1.5">
               <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  isMobileActive
-                    ? 'bg-emerald emerald-glow animate-pulse'
-                    : isSocketConnected
-                      ? 'bg-emerald emerald-glow'
-                      : 'bg-outline'
-                }`}
+                className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`}
                 aria-hidden="true"
               />
               <span className="font-body font-semibold text-label-sm 2xl:text-[13px] text-on-surface truncate">
-                {isMobileActive ? 'Listening...' : isSocketConnected ? 'Phone Live' : 'Connecting...'}
+                {statusText}
               </span>
             </div>
             <span className="font-mono text-[11px] 2xl:text-xs text-on-surface-variant pl-3.5 tabular-nums [@media(max-height:520px)]:hidden">
-              PIN {formatPairingPin(pairingPin)}
+              CODE {formatPairingCode(sessionId)}
             </span>
-          </div>
+          </button>
 
           <IconButton
-            icon="sync"
+            icon="qr_code_2"
             size="xs"
-            ariaLabel="Sync Android device"
-            className={syncing ? 'animate-spin text-primary' : ''}
-            onClick={handleSync}
+            ariaLabel="Pair Android device"
+            title="Show pairing QR and code"
+            onClick={() => onOpenPairing?.()}
           />
         </GlassCard>
 

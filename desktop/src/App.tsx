@@ -6,6 +6,7 @@ import {
   DesktopShell,
   WindowTitleBar,
 } from './components/layout';
+import { DevicePairingModal } from './components/settings';
 import { useDesktopAppState, useLiveRelaySession } from './hooks';
 import {
   exchangeDesktopAuthCode,
@@ -71,6 +72,7 @@ export function App() {
   const [sessionUser, setSessionUser] = useState<DesktopAuthUser | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isCompletingAuth, setIsCompletingAuth] = useState(false);
+  const [pairingModalOpen, setPairingModalOpen] = useState(false);
   const [pendingPkce, setPendingPkce] = useState<{ state: string; codeVerifier: string } | null>(
     null,
   );
@@ -81,20 +83,20 @@ export function App() {
 
   const {
     activeRoute,
-    pairingPin,
     history,
     setActiveRoute,
-    setPairingPin,
     handleSaveToHistory,
     handleDeleteHistoryItem,
     handleClearHistory,
   } = useDesktopAppState();
 
   const liveRelay = useLiveRelaySession({
-    sessionId: pairingPin,
     enabled: authStatus === 'authenticated',
     onSaveToHistory: handleSaveToHistory,
   });
+
+  const handleOpenPairing = useCallback(() => setPairingModalOpen(true), []);
+  const handleClosePairing = useCallback(() => setPairingModalOpen(false), []);
 
   const handleLoadToLive = useCallback(
     (entry: TranscriptEntry) => {
@@ -307,29 +309,33 @@ export function App() {
   return (
     <DesktopShell
       activeRoute={activeRoute}
-      pairingPin={pairingPin}
+      sessionId={liveRelay.sessionId}
       historyCount={history.length}
       isSocketConnected={liveRelay.isSocketConnected}
+      isMobileConnected={liveRelay.isMobileConnected}
       isMobileActive={liveRelay.isMobileActive}
       userName={sessionUser?.fullName}
       userEmail={sessionUser?.email}
       onNavigate={setActiveRoute}
+      onOpenPairing={handleOpenPairing}
     >
       {activeRoute === 'live' && (
         <LiveWorkspace
-          pairingPin={pairingPin}
+          sessionId={liveRelay.sessionId}
           committedText={liveRelay.committedText}
           interimText={liveRelay.interimText}
           fullUnicodeText={liveRelay.fullUnicodeText}
           displayKarthika={liveRelay.displayKarthika}
           outputEncoding={liveRelay.outputEncoding}
           isSocketConnected={liveRelay.isSocketConnected}
+          isMobileConnected={liveRelay.isMobileConnected}
           isMobileActive={liveRelay.isMobileActive}
           autoCopy={liveRelay.autoCopy}
           copiedKey={liveRelay.copiedKey}
           savedBadge={liveRelay.savedBadge}
           onToggleAutoCopy={liveRelay.handleToggleAutoCopy}
           onOutputEncodingChange={liveRelay.handleOutputEncodingChange}
+          onOpenPairing={handleOpenPairing}
           onCopyActive={liveRelay.handleCopyActive}
           onCopyUnicode={liveRelay.handleCopyUnicode}
           onCopyKarthika={liveRelay.handleCopyKarthika}
@@ -351,14 +357,31 @@ export function App() {
 
           {activeRoute === 'settings' && (
             <SettingsPage
-              pairingPin={pairingPin}
+              sessionId={liveRelay.sessionId}
+              isSocketConnected={liveRelay.isSocketConnected}
+              isMobileConnected={liveRelay.isMobileConnected}
+              isMobileActive={liveRelay.isMobileActive}
+              copiedCode={liveRelay.copiedKey === 'code'}
               userEmail={sessionUser?.email}
-              onPinRegenerated={setPairingPin}
+              onCopyCode={liveRelay.handleCopySessionCode}
+              onNewCode={liveRelay.regeneratePairingSession}
               onLogOut={handleLogOut}
             />
           )}
         </Suspense>
       )}
+
+      <DevicePairingModal
+        open={pairingModalOpen}
+        sessionId={liveRelay.sessionId}
+        isSocketConnected={liveRelay.isSocketConnected}
+        isMobileConnected={liveRelay.isMobileConnected}
+        isMobileActive={liveRelay.isMobileActive}
+        copiedCode={liveRelay.copiedKey === 'code'}
+        onCopyCode={liveRelay.handleCopySessionCode}
+        onNewCode={liveRelay.regeneratePairingSession}
+        onClose={handleClosePairing}
+      />
     </DesktopShell>
   );
 }

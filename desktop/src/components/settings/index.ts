@@ -1,3 +1,2 @@
-// [settings] Barrel exports for desktop/src/components/settings
-
-export { PairingPinCard } from './PairingPinCard';
+export { DevicePairingCard } from './DevicePairingCard';
+export { DevicePairingModal } from './DevicePairingModal';

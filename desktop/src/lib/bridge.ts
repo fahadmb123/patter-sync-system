@@ -7,11 +7,10 @@ const STORAGE_KEYS = {
   apiKey: 'pattersync.apiKey',
   legacyMode: 'pattersync.legacyCopyMode',
   autoCopy: 'pattersync.autoCopy',
-  pairingPin: 'pattersync.pairingPin',
+  pairingSession: 'pattersync_session',
 } as const;
 
 const DEFAULT_API_KEY = 'ps-stt-key-982348293482';
-const DEFAULT_PAIRING_PIN = '482915';
 const MAX_HISTORY_ITEMS = 50;
 const DEFAULT_WEB_APP_URL = 'http://localhost:5175';
 
@@ -282,14 +281,25 @@ export function setAutoCopy(enabled: boolean): void {
   writeStorage(STORAGE_KEYS.autoCopy, String(enabled));
 }
 
-export function getPairingPin(): string {
-  return readStorage(STORAGE_KEYS.pairingPin) ?? DEFAULT_PAIRING_PIN;
+export function getSavedSessionId(): string | null {
+  const raw = readStorage(STORAGE_KEYS.pairingSession);
+  if (!raw) return null;
+  const normalized = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return /^[A-Z0-9]{6}$/.test(normalized) ? normalized : null;
 }
 
-export function regeneratePairingPin(): string {
-  const pin = String(Math.floor(100000 + Math.random() * 900000));
-  writeStorage(STORAGE_KEYS.pairingPin, pin);
-  return pin;
+export function saveSessionId(sessionId: string): void {
+  const normalized = sessionId.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(normalized)) return;
+  writeStorage(STORAGE_KEYS.pairingSession, normalized);
+}
+
+export function clearSavedSessionId(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.pairingSession);
+  } catch {
+    writeStorage(STORAGE_KEYS.pairingSession, '');
+  }
 }
 
 export const bridge = {

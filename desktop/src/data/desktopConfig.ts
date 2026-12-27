@@ -34,9 +34,10 @@ export const DEFAULT_OUTPUT_OPTIONS: readonly SegmentOption<CopyModeOption>[] = 
   { id: 'unicode', label: 'Malayalam Unicode' },
 ];
 
-export function formatPairingPin(pin: string): string {
-  const clean = pin.trim().padStart(6, '0').slice(0, 6);
-  return `${clean.slice(0, 3)} ${clean.slice(3)}`;
+export function formatPairingCode(code: string): string {
+  const clean = code.trim().toUpperCase();
+  if (!clean) return '------';
+  return clean.slice(0, 6);
 }
 
 export function countWords(text: string): number {

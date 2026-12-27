@@ -5,13 +5,11 @@ import {
   clearHistoryItems,
   deleteHistoryItem,
   getHistory,
-  getPairingPin,
 } from '../lib/bridge';
 import type { TranscriptEntry } from '../lib/mockData';
 
 export function useDesktopAppState() {
   const [activeRoute, setActiveRoute] = useState<AppRoute>('live');
-  const [pairingPin, setPairingPin] = useState(() => getPairingPin());
   const [history, setHistory] = useState<TranscriptEntry[]>(() => getHistory());
 
   const handleSaveToHistory = useCallback((entry: TranscriptEntry) => {
@@ -28,10 +26,8 @@ export function useDesktopAppState() {
 
   return {
     activeRoute,
-    pairingPin,
     history,
     setActiveRoute,
-    setPairingPin,
     handleSaveToHistory,
     handleDeleteHistoryItem,
     handleClearHistory,

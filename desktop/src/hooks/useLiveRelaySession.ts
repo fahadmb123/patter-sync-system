@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import {
+  clearSavedSessionId,
   getAutoCopy,
   getLegacyCopyMode,
+  getSavedSessionId,
+  saveSessionId,
   setAutoCopy as persistAutoCopy,
   setLegacyCopyMode,
 } from '../lib/bridge';
 import type { TranscriptEntry } from '../lib/mockData';
 import {
   createDesktopRelaySocket,
-  joinRelaySession,
+  createPairingSession,
+  leaveRelaySession,
   SOCKET_EVENTS,
+  type DeviceConnectionBroadcast,
   type TranscriptUpdateBroadcast,
   type VoiceStatusBroadcast,
 } from '../services/socketClient';
@@ -25,28 +30,28 @@ import { useCopyFeedback } from './useCopyFeedback';
 import { useTransientState } from './useTransientState';
 
 interface UseLiveRelaySessionOptions {
-  sessionId: string;
   enabled: boolean;
   karthikaConverter?: MlttKarthikaConverter;
   onSaveToHistory: (entry: TranscriptEntry) => void;
 }
 
 export function useLiveRelaySession({
-  sessionId,
   enabled,
   karthikaConverter,
   onSaveToHistory,
 }: UseLiveRelaySessionOptions) {
+  const [sessionId, setSessionId] = useState<string>(() => getSavedSessionId() ?? '');
   const [committedText, setCommittedText] = useState('');
   const [interimText, setInterimText] = useState('');
   const [isSocketConnected, setIsSocketConnected] = useState(false);
+  const [isMobileConnected, setIsMobileConnected] = useState(false);
   const [isMobileActive, setIsMobileActive] = useState(false);
   const [outputEncoding, setOutputEncoding] = useState<TranscriptOutputEncoding>(() =>
     getLegacyCopyMode() ? 'karthika' : 'unicode',
   );
   const [autoCopy, setAutoCopyState] = useState(() => getAutoCopy());
 
-  const { copiedKey, copy } = useCopyFeedback<'active' | 'unicode' | 'karthika'>(1600);
+  const { copiedKey, copy } = useCopyFeedback<'active' | 'unicode' | 'karthika' | 'code'>(1600);
   const { value: savedBadge, trigger: triggerSaved } = useTransientState<boolean>(1500);
 
   const socketRef = useRef<Socket | null>(null);
@@ -65,8 +70,9 @@ export function useLiveRelaySession({
   }, [autoCopy, committedText, karthikaConverter, outputEncoding, sessionId]);
 
   useEffect(() => {
-    if (!enabled || !sessionId.trim()) {
+    if (!enabled) {
       setIsSocketConnected(false);
+      setIsMobileConnected(false);
       setIsMobileActive(false);
       socketRef.current?.disconnect();
       socketRef.current = null;
@@ -76,22 +82,47 @@ export function useLiveRelaySession({
     const socket = createDesktopRelaySocket();
     socketRef.current = socket;
 
-    const handleConnect = () => {
+    const handleConnect = async () => {
       setIsSocketConnected(true);
-      joinRelaySession(socket, sessionIdRef.current);
+      const saved = getSavedSessionId() ?? sessionIdRef.current;
+      const nextSessionId = await createPairingSession(socket, saved);
+      if (nextSessionId) {
+        saveSessionId(nextSessionId);
+        sessionIdRef.current = nextSessionId;
+        setSessionId(nextSessionId);
+      }
     };
 
     const handleDisconnect = () => {
       setIsSocketConnected(false);
+      setIsMobileConnected(false);
       setIsMobileActive(false);
     };
 
+    const handleDeviceConnected = (payload: DeviceConnectionBroadcast) => {
+      if (payload?.role === 'mobile') {
+        setIsMobileConnected(true);
+      }
+    };
+
+    const handleDeviceDisconnected = (payload: DeviceConnectionBroadcast) => {
+      if (payload?.role === 'mobile') {
+        setIsMobileConnected(false);
+        setIsMobileActive(false);
+      }
+    };
+
     const handleVoiceStatus = (payload: VoiceStatusBroadcast) => {
-      setIsMobileActive(Boolean(payload?.active));
+      const active = Boolean(payload?.active);
+      setIsMobileActive(active);
+      if (active) {
+        setIsMobileConnected(true);
+      }
     };
 
     const handleTranscriptUpdate = (payload: TranscriptUpdateBroadcast) => {
       if (!payload || typeof payload.text !== 'string') return;
+      setIsMobileConnected(true);
       const chunk = payload.text.trim();
 
       if (payload.isFinal) {
@@ -120,6 +151,8 @@ export function useLiveRelaySession({
 
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
+    socket.on(SOCKET_EVENTS.DEVICE_CONNECTED, handleDeviceConnected);
+    socket.on(SOCKET_EVENTS.DEVICE_DISCONNECTED, handleDeviceDisconnected);
     socket.on(SOCKET_EVENTS.VOICE_STATUS, handleVoiceStatus);
     socket.on(SOCKET_EVENTS.TRANSCRIPT_UPDATE, handleTranscriptUpdate);
     socket.connect();
@@ -127,6 +160,8 @@ export function useLiveRelaySession({
     return () => {
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
+      socket.off(SOCKET_EVENTS.DEVICE_CONNECTED, handleDeviceConnected);
+      socket.off(SOCKET_EVENTS.DEVICE_DISCONNECTED, handleDeviceDisconnected);
       socket.off(SOCKET_EVENTS.VOICE_STATUS, handleVoiceStatus);
       socket.off(SOCKET_EVENTS.TRANSCRIPT_UPDATE, handleTranscriptUpdate);
       socket.disconnect();
@@ -134,9 +169,31 @@ export function useLiveRelaySession({
         socketRef.current = null;
       }
       setIsSocketConnected(false);
+      setIsMobileConnected(false);
       setIsMobileActive(false);
     };
-  }, [copy, enabled, sessionId]);
+  }, [copy, enabled]);
+
+  const regeneratePairingSession = useCallback(async () => {
+    const previousId = sessionIdRef.current;
+    clearSavedSessionId();
+    setIsMobileConnected(false);
+    setIsMobileActive(false);
+
+    if (socketRef.current?.connected && previousId) {
+      await leaveRelaySession(socketRef.current, previousId);
+    }
+
+    const nextId = await createPairingSession(socketRef.current, null);
+    if (nextId) {
+      saveSessionId(nextId);
+      sessionIdRef.current = nextId;
+      setSessionId(nextId);
+    } else {
+      sessionIdRef.current = '';
+      setSessionId('');
+    }
+  }, []);
 
   const fullUnicodeText = useMemo(() => {
     const trimmedInterim = interimText.trim();
@@ -177,6 +234,11 @@ export function useLiveRelaySession({
     void copy(displayKarthika, 'karthika');
   }, [copy, displayKarthika]);
 
+  const handleCopySessionCode = useCallback(() => {
+    if (!sessionIdRef.current) return;
+    void copy(sessionIdRef.current, 'code');
+  }, [copy]);
+
   const handleClear = useCallback(() => {
     committedTextRef.current = '';
     setCommittedText('');
@@ -203,6 +265,7 @@ export function useLiveRelaySession({
   }, [displayKarthika, fullUnicodeText, onSaveToHistory, triggerSaved]);
 
   return {
+    sessionId,
     committedText,
     interimText,
     fullUnicodeText,
@@ -211,15 +274,18 @@ export function useLiveRelaySession({
     outputEncoding,
     hasCustomConverter: Boolean(karthikaConverter) || hasMlttKarthikaConverter(),
     isSocketConnected,
+    isMobileConnected,
     isMobileActive,
     autoCopy,
     copiedKey,
     savedBadge,
+    regeneratePairingSession,
     handleToggleAutoCopy,
     handleOutputEncodingChange,
     handleCopyActive,
     handleCopyUnicode,
     handleCopyKarthika,
+    handleCopySessionCode,
     handleClear,
     handleLoadEntry,
     handleSave,
