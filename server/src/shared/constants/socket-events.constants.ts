@@ -8,6 +8,7 @@ export const SOCKET_EVENTS = {
   DEVICE_DISCONNECTED: 'device:disconnected',
   VOICE_STATUS: 'voice:status',
   TRANSCRIPT_UPDATE: 'transcript:update',
+  TRANSCRIPT_SAVE: 'transcript:save',
 } as const;
 
 export const SOCKET_ROLES = {

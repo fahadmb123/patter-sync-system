@@ -8,6 +8,7 @@ import type {
   ISessionCreateResponse,
   ISessionJoinResponse,
 } from '../../application/dtos/pairing/response/pairing-session.response.dto';
+import type { ITranscriptSaveBroadcast } from '../../application/dtos/relay/request/transcript-save.payload';
 import type { ITranscriptUpdateBroadcast } from '../../application/dtos/relay/request/transcript-update.payload';
 import type { IVoiceStatusBroadcast } from '../../application/dtos/relay/request/voice-status.payload';
 import type { ILogger } from '../../application/interfaces/services/logger.interface';
@@ -16,6 +17,7 @@ import {
   parseSessionCreatePayload,
   parseSessionJoinPayload,
   parseSessionLeavePayload,
+  parseTranscriptSavePayload,
   parseTranscriptUpdatePayload,
   parseVoiceStatusPayload,
 } from '../../presentation/validators/relay/relay.validator';
@@ -262,6 +264,15 @@ export class RelaySocketGateway {
 
       const broadcast: ITranscriptUpdateBroadcast = { text: payload.text, isFinal: payload.isFinal };
       socket.to(payload.sessionId).emit(SOCKET_EVENTS.TRANSCRIPT_UPDATE, broadcast);
+    });
+
+    socket.on(SOCKET_EVENTS.TRANSCRIPT_SAVE, (rawPayload: unknown) => {
+      const payload = parseTranscriptSavePayload(rawPayload);
+      if (!payload || !this.sessions.has(payload.sessionId)) return;
+      if (socket.data.sessionId !== payload.sessionId) return;
+
+      const broadcast: ITranscriptSaveBroadcast = payload.transcript;
+      socket.to(payload.sessionId).emit(SOCKET_EVENTS.TRANSCRIPT_SAVE, broadcast);
     });
 
     socket.on(SOCKET_EVENTS.DISCONNECT, () => {

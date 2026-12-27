@@ -4,6 +4,7 @@ import type {
   ISessionJoinPayload,
   ISessionLeavePayload,
 } from '../../../application/dtos/pairing/request/pairing-session.dto';
+import type { ITranscriptSavePayload } from '../../../application/dtos/relay/request/transcript-save.payload';
 import type { ITranscriptUpdatePayload } from '../../../application/dtos/relay/request/transcript-update.payload';
 import type { IVoiceStatusPayload } from '../../../application/dtos/relay/request/voice-status.payload';
 
@@ -39,6 +40,18 @@ const transcriptUpdateSchema = z.object({
   isFinal: z.boolean(),
 });
 
+const savedTranscriptSchema = z.object({
+  id: z.string().trim().min(1).max(128),
+  title: z.string().trim().min(1).max(160),
+  text: z.string().trim().min(1),
+  createdAt: z.number().finite().positive(),
+});
+
+const transcriptSaveSchema = z.object({
+  sessionId: sessionIdSchema,
+  transcript: savedTranscriptSchema,
+});
+
 export function parseSessionCreatePayload(payload: unknown): ISessionCreatePayload {
   const result = sessionCreateSchema.safeParse(payload ?? {});
   if (!result.success || !result.data.savedSessionId) return {};
@@ -64,5 +77,10 @@ export function parseVoiceStatusPayload(payload: unknown): IVoiceStatusPayload |
 
 export function parseTranscriptUpdatePayload(payload: unknown): ITranscriptUpdatePayload | null {
   const result = transcriptUpdateSchema.safeParse(payload);
+  return result.success ? result.data : null;
+}
+
+export function parseTranscriptSavePayload(payload: unknown): ITranscriptSavePayload | null {
+  const result = transcriptSaveSchema.safeParse(payload);
   return result.success ? result.data : null;
 }
