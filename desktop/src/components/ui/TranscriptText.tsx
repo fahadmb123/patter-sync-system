@@ -5,9 +5,18 @@ interface UnicodeTranscriptProps {
   text?: string;
   committedText?: string;
   interimText?: string;
-  variant?: 'hero' | 'card';
+  variant?: 'hero' | 'card' | 'subtle';
   placeholder?: string;
 }
+
+const BASE_MALAYALAM_CLASS =
+  'font-malayalam font-normal leading-[1.7] tracking-[0.01em] text-pretty break-words';
+
+const VARIANT_CLASSES: Record<'hero' | 'card' | 'subtle', string> = {
+  hero: 'text-[22px] sm:text-[26px] xl:text-[30px] 2xl:text-[32px] py-0.5 text-on-surface',
+  card: 'text-malayalam-card py-0.5 text-on-surface',
+  subtle: 'text-sm text-center text-on-surface-variant/85',
+};
 
 interface KarthikaBlockProps {
   code: string;
@@ -34,17 +43,12 @@ export const UnicodeTranscript = memo(function UnicodeTranscript({
     );
   }
 
-  const typoClass =
-    variant === 'hero'
-      ? 'font-malayalam font-semibold text-[22px] sm:text-[26px] xl:text-[30px] 2xl:text-[32px] leading-[1.75] py-0.5 text-on-surface text-pretty break-words'
-      : 'font-malayalam text-malayalam-card leading-[1.75] py-0.5 text-on-surface text-pretty break-words';
-
   return (
-    <p className={typoClass}>
+    <p lang="ml" className={`${BASE_MALAYALAM_CLASS} ${VARIANT_CLASSES[variant]}`}>
       <span>{baseText}</span>
       {baseText && trimmedInterim ? ' ' : null}
       {trimmedInterim ? (
-        <span className="text-on-surface-variant/65 font-normal">{trimmedInterim}</span>
+        <span className="font-normal text-on-surface-variant/65">{trimmedInterim}</span>
       ) : null}
     </p>
   );

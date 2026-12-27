@@ -247,13 +247,11 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
               <div className="w-full max-w-3xl flex flex-col gap-2.5 text-left">
                 <KarthikaBlock code={karthikaText} label="ML-TT Karthika Output" />
                 {hasAnyText && (
-                  <p className="font-malayalam text-sm text-center text-on-surface-variant/85 break-words">
-                    {committedText}
-                    {committedText && interimText.trim() ? ' ' : null}
-                    {interimText.trim() ? (
-                      <span className="text-on-surface-variant/60">{interimText.trim()}</span>
-                    ) : null}
-                  </p>
+                  <UnicodeTranscript
+                    committedText={committedText}
+                    interimText={interimText}
+                    variant="subtle"
+                  />
                 )}
               </div>
             ) : (
