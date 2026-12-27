@@ -23,6 +23,7 @@ import {
   getLegacyCopyMode,
   getStorageEstimate,
   getStorageLocation,
+  hasStorageFolderBridge,
   isElectronRuntime,
   openStorageFolder,
   requestPersistentStorage,
@@ -67,7 +68,9 @@ export function SettingsPage({
   const [autoCopy, setAutoCopyState] = useState(() => getAutoCopy());
   const [storagePath, setStoragePath] = useState('');
   const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>(EMPTY_STORAGE_INFO);
+  const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const electronAvailable = isElectronRuntime();
+  const folderBridgeReady = hasStorageFolderBridge();
 
   const { value: savedKey, trigger: triggerSavedKey } = useTransientState<boolean>(1500);
   const { value: folderChanged, trigger: triggerFolderChanged } = useTransientState<boolean>(1600);
@@ -107,14 +110,27 @@ export function SettingsPage({
   }, []);
 
   const handleChangeFolder = useCallback(async () => {
+    if (!hasStorageFolderBridge()) {
+      setStorageNotice('Restart PatterSync Desktop to load the updated folder picker.');
+      return;
+    }
+    setStorageNotice(null);
     const chosen = await chooseStorageFolder();
     if (!chosen) return;
     setStoragePath(chosen);
     triggerFolderChanged(true);
   }, [triggerFolderChanged]);
 
-  const handleOpenFolder = useCallback(() => {
-    void openStorageFolder();
+  const handleOpenFolder = useCallback(async () => {
+    if (!hasStorageFolderBridge()) {
+      setStorageNotice('Restart PatterSync Desktop to open the storage folder.');
+      return;
+    }
+    setStorageNotice(null);
+    const opened = await openStorageFolder();
+    if (!opened) {
+      setStorageNotice('Unable to open folder in File Explorer.');
+    }
   }, []);
 
   return (
@@ -173,6 +189,10 @@ export function SettingsPage({
               )}
             </div>
 
+            {storageNotice && (
+              <p className="font-body font-medium text-label-sm text-error">{storageNotice}</p>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="flex flex-wrap items-center gap-2 text-on-surface-variant font-body text-label-sm">
                 <span className="tabular-nums">
@@ -180,7 +200,15 @@ export function SettingsPage({
                     ? `IndexedDB: ${formatByteSize(storageInfo.usageBytes)} used of ${formatByteSize(storageInfo.quotaBytes)}`
                     : 'IndexedDB active on this device'}
                 </span>
-                {electronAvailable && (
+                {electronAvailable && !folderBridgeReady && (
+                  <>
+                    <span aria-hidden="true">&bull;</span>
+                    <span className="text-error font-medium">
+                      Restart Electron app to activate folder controls
+                    </span>
+                  </>
+                )}
+                {electronAvailable && folderBridgeReady && (
                   <>
                     <span aria-hidden="true">&bull;</span>
                     <span>Saved sessions also export as .txt and .json files</span>

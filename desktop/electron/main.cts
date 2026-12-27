@@ -238,29 +238,42 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle(IPC_CHANNELS.storageGetLocation, async (): Promise<string> => {
-    return readTranscriptsDir();
+    const dir = await readTranscriptsDir();
+    await fs.mkdir(dir, { recursive: true }).catch(() => {});
+    return dir;
   });
 
   ipcMain.handle(IPC_CHANNELS.storageChooseFolder, async (event): Promise<string | null> => {
-    const target = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
-    const currentDir = await readTranscriptsDir();
-    const dialogOptions = {
-      title: 'Select Transcript Storage Folder',
-      defaultPath: currentDir,
-      properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[],
-    };
+    try {
+      const target = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+      const currentDir = await readTranscriptsDir();
+      let defaultPath = currentDir;
+      try {
+        await fs.mkdir(currentDir, { recursive: true });
+      } catch {
+        defaultPath = app.getPath('documents');
+      }
 
-    const result =
-      target && !target.isDestroyed()
-        ? await dialog.showOpenDialog(target, dialogOptions)
-        : await dialog.showOpenDialog(dialogOptions);
+      const dialogOptions = {
+        title: 'Select Transcript Storage Folder',
+        defaultPath,
+        properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[],
+      };
 
-    if (result.canceled || result.filePaths.length === 0) return null;
+      const result =
+        target && !target.isDestroyed()
+          ? await dialog.showOpenDialog(target, dialogOptions)
+          : await dialog.showOpenDialog(dialogOptions);
 
-    const selectedDir = path.resolve(result.filePaths[0]);
-    await fs.mkdir(selectedDir, { recursive: true });
-    await writeTranscriptsDir(selectedDir);
-    return selectedDir;
+      if (result.canceled || result.filePaths.length === 0) return null;
+
+      const selectedDir = path.resolve(result.filePaths[0]);
+      await fs.mkdir(selectedDir, { recursive: true });
+      await writeTranscriptsDir(selectedDir);
+      return selectedDir;
+    } catch {
+      return null;
+    }
   });
 
   ipcMain.handle(IPC_CHANNELS.storageOpenFolder, async (): Promise<boolean> => {

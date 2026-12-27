@@ -56,6 +56,14 @@ export function isElectronRuntime(): boolean {
   return Boolean(window.electronAPI?.isElectron);
 }
 
+export function hasStorageFolderBridge(): boolean {
+  return Boolean(
+    window.electronAPI?.getStorageLocation &&
+      window.electronAPI?.chooseStorageFolder &&
+      window.electronAPI?.openStorageFolder,
+  );
+}
+
 export async function openExternalUrl(url: string): Promise<boolean> {
   if (window.electronAPI?.openExternal) {
     try {
@@ -371,6 +379,9 @@ export async function getStorageLocation(): Promise<string> {
     } catch {
       return '';
     }
+  }
+  if (isElectronRuntime()) {
+    return 'Restart Electron app to activate folder storage controls';
   }
   return 'Browser IndexedDB (Desktop folder export requires Electron)';
 }
