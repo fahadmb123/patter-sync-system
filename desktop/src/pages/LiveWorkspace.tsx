@@ -1,6 +1,3 @@
-// [pages] Live desktop Malayalam & Karthika relay workbench built from reusable animated panes
-
-import { AnimatePresence, m } from 'framer-motion';
 import { useState } from 'react';
 import {
   ActionButton,
@@ -15,55 +12,66 @@ import {
 import { GeminiLiveStage, LivePaneCard, TelemetryBar } from '../components/workspace';
 import {
   countWords,
+  OUTPUT_ENCODING_OPTIONS,
   WORKSPACE_VIEW_OPTIONS,
   type WorkspaceViewMode,
 } from '../data/desktopConfig';
-import { useLiveRelaySession } from '../hooks';
-import type { TranscriptEntry } from '../lib/mockData';
+import type { TranscriptOutputEncoding } from '../utils/mlttKarthikaConverter';
 
 interface LiveWorkspaceProps {
-  activeEntry: TranscriptEntry;
-  onSelectEntry: (entry: TranscriptEntry) => void;
-  onSaveToHistory: (entry: TranscriptEntry) => void;
+  pairingPin: string;
+  committedText: string;
+  interimText: string;
+  fullUnicodeText: string;
+  displayKarthika: string;
+  outputEncoding: TranscriptOutputEncoding;
+  isSocketConnected: boolean;
+  isMobileActive: boolean;
+  autoCopy: boolean;
+  copiedKey: 'active' | 'unicode' | 'karthika' | null;
+  savedBadge: boolean | null;
+  onToggleAutoCopy: (enabled: boolean) => void;
+  onOutputEncodingChange: (encoding: TranscriptOutputEncoding) => void;
+  onCopyActive: () => void;
+  onCopyUnicode: () => void;
+  onCopyKarthika: () => void;
+  onClear: () => void;
+  onSave: () => void;
 }
 
-/**
- * Live workstation coordinating Unicode and Word 2007 ML-TT Karthika buffers cleanly.
- */
 export function LiveWorkspace({
-  activeEntry,
-  onSelectEntry,
-  onSaveToHistory,
+  pairingPin,
+  committedText,
+  interimText,
+  fullUnicodeText,
+  displayKarthika,
+  outputEncoding,
+  isSocketConnected,
+  isMobileActive,
+  autoCopy,
+  copiedKey,
+  savedBadge,
+  onToggleAutoCopy,
+  onOutputEncodingChange,
+  onCopyActive,
+  onCopyUnicode,
+  onCopyKarthika,
+  onClear,
+  onSave,
 }: LiveWorkspaceProps) {
   const [viewMode, setViewMode] = useState<WorkspaceViewMode>('live');
 
-  const {
-    listening,
-    autoCopy,
-    cleared,
-    displayUnicode,
-    displayKarthika,
-    copiedKey,
-    savedBadge,
-    toggleListening,
-    toggleCleared,
-    handleToggleAutoCopy,
-    handleCopyUnicode,
-    handleCopyKarthika,
-    handlePrimaryCopy,
-    handleCycleSample,
-    handleSave,
-  } = useLiveRelaySession({
-    activeEntry,
-    viewMode,
-    onSelectEntry,
-    onSaveToHistory,
-  });
-
-  const words = countWords(displayUnicode);
-  const chars = displayUnicode.length;
+  const words = countWords(fullUnicodeText);
+  const chars = fullUnicodeText.length;
+  const hasAnyText = Boolean(fullUnicodeText.trim());
   const showUnicode = viewMode === 'split' || viewMode === 'unicode';
   const showKarthika = viewMode === 'split' || viewMode === 'karthika';
+
+  const statusLabel = isMobileActive
+    ? 'Mobile Connected • Listening...'
+    : isSocketConnected
+      ? 'Mobile Connected'
+      : 'Connecting...';
 
   return (
     <main className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden desktop-scroll flex flex-col py-1 sm:py-gutter-sm px-0.5 sm:px-2">
@@ -79,41 +87,46 @@ export function LiveWorkspace({
                 ariaLabel="Workspace layout mode"
               />
 
-              <button
-                type="button"
-                onClick={toggleListening}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full"
-              >
-                <StatusBadge
-                  label={listening ? 'Listening' : 'Paused'}
-                  tone={listening ? 'emerald' : 'muted'}
-                  pulse={listening}
-                />
-              </button>
+              <StatusBadge
+                label={statusLabel}
+                tone={isMobileActive || isSocketConnected ? 'emerald' : 'muted'}
+                pulse={isMobileActive}
+              />
             </>
           }
         />
 
         {viewMode === 'live' ? (
           <GeminiLiveStage
-            phraseId={activeEntry.id}
-            listening={listening}
-            cleared={cleared}
-            unicodeText={displayUnicode}
+            committedText={committedText}
+            interimText={interimText}
             karthikaText={displayKarthika}
+            outputEncoding={outputEncoding}
+            isSocketConnected={isSocketConnected}
+            isMobileActive={isMobileActive}
             autoCopy={autoCopy}
             copiedKey={copiedKey}
             savedBadge={savedBadge}
-            onToggleListening={toggleListening}
-            onToggleAutoCopy={handleToggleAutoCopy}
-            onCycleSample={handleCycleSample}
-            onToggleCleared={toggleCleared}
-            onSave={handleSave}
-            onCopyUnicode={handleCopyUnicode}
-            onCopyKarthika={handleCopyKarthika}
+            onOutputEncodingChange={onOutputEncodingChange}
+            onToggleAutoCopy={onToggleAutoCopy}
+            onClear={onClear}
+            onSave={onSave}
+            onCopyActive={onCopyActive}
           />
         ) : (
           <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-xs text-on-surface-variant">
+                Session Room: {pairingPin}
+              </span>
+              <SegmentedControl
+                options={OUTPUT_ENCODING_OPTIONS}
+                value={outputEncoding}
+                onChange={onOutputEncodingChange}
+                ariaLabel="Quick copy encoding mode"
+              />
+            </div>
+
             <div
               className={`flex-1 grid gap-3 sm:gap-gutter-md ${
                 viewMode === 'split' ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1'
@@ -130,22 +143,14 @@ export function LiveWorkspace({
                     </span>
                   }
                   headerActions={
-                    <>
-                      <IconButton
-                        icon="skip_next"
-                        size="xs"
-                        ariaLabel="Simulate next phrase"
-                        title="Next sample phrase"
-                        onClick={handleCycleSample}
-                      />
-                      <IconButton
-                        icon={cleared ? 'refresh' : 'backspace'}
-                        size="xs"
-                        ariaLabel={cleared ? 'Restore phrase' : 'Clear buffer'}
-                        title={cleared ? 'Restore' : 'Clear'}
-                        onClick={toggleCleared}
-                      />
-                    </>
+                    <IconButton
+                      icon="backspace"
+                      size="xs"
+                      disabled={!hasAnyText}
+                      ariaLabel="Clear buffer"
+                      title="Clear"
+                      onClick={onClear}
+                    />
                   }
                   footerLeft={
                     <span className="font-body text-label-sm 2xl:text-body-md text-on-surface-variant tabular-nums">
@@ -157,39 +162,39 @@ export function LiveWorkspace({
                       <ActionButton
                         variant="glass"
                         size="sm"
-                        disabled={!displayUnicode}
+                        disabled={!hasAnyText}
+                        icon={<MaterialIcon name="backspace" className="text-[16px]" />}
+                        onClick={onClear}
+                      >
+                        Clear
+                      </ActionButton>
+                      <ActionButton
+                        variant="glass"
+                        size="sm"
+                        disabled={!hasAnyText}
                         icon={<MaterialIcon name="bookmark_add" className="text-[16px]" />}
-                        onClick={handleSave}
+                        onClick={onSave}
                       >
                         {savedBadge ? 'Saved!' : 'Save'}
                       </ActionButton>
                       <ActionButton
                         variant="glass"
                         size="sm"
-                        disabled={!displayUnicode}
+                        disabled={!hasAnyText}
                         icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
-                        onClick={handleCopyUnicode}
+                        onClick={onCopyUnicode}
                       >
                         {copiedKey === 'unicode' ? 'Copied Unicode' : 'Copy Unicode'}
                       </ActionButton>
                     </>
                   }
                 >
-                  <AnimatePresence mode="wait" initial={false}>
-                    <m.div
-                      key={cleared ? 'cleared' : activeEntry.id}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.16, ease: 'easeOut' }}
-                    >
-                      <UnicodeTranscript
-                        text={displayUnicode}
-                        variant="hero"
-                        placeholder="Waiting for spoken Malayalam from your paired Android phone..."
-                      />
-                    </m.div>
-                  </AnimatePresence>
+                  <UnicodeTranscript
+                    committedText={committedText}
+                    interimText={interimText}
+                    variant="hero"
+                    placeholder="Waiting for spoken Malayalam from your paired Android phone..."
+                  />
                 </LivePaneCard>
               )}
 
@@ -214,33 +219,25 @@ export function LiveWorkspace({
                       size="sm"
                       disabled={!displayKarthika}
                       icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
-                      onClick={handleCopyKarthika}
+                      onClick={onCopyKarthika}
                     >
                       {copiedKey === 'karthika' ? 'Copied ML-TT!' : 'Copy ML-TT Karthika'}
                     </ActionButton>
                   }
                 >
-                  <AnimatePresence mode="wait" initial={false}>
-                    <m.div
-                      key={cleared ? 'cleared-karthika' : `${activeEntry.id}-k`}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.16, ease: 'easeOut' }}
-                    >
-                      <KarthikaBlock code={displayKarthika} label="Legacy Glyph Output" />
-                    </m.div>
-                  </AnimatePresence>
+                  <KarthikaBlock code={displayKarthika} label="Legacy Glyph Output" />
                 </LivePaneCard>
               )}
             </div>
 
             <TelemetryBar
               autoCopy={autoCopy}
-              hasText={Boolean(displayUnicode)}
+              outputEncoding={outputEncoding}
+              hasText={hasAnyText}
               copied={Boolean(copiedKey)}
-              onToggleAutoCopy={handleToggleAutoCopy}
-              onQuickCopy={handlePrimaryCopy}
+              onToggleAutoCopy={onToggleAutoCopy}
+              onClear={onClear}
+              onQuickCopy={onCopyActive}
             />
           </>
         )}

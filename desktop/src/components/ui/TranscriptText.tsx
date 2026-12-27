@@ -1,10 +1,10 @@
-// [ui] Shared Malayalam Unicode and Karthika glyph text renderer reused across Live and History
-
 import { memo } from 'react';
 import { GlassCard } from './GlassCard';
 
 interface UnicodeTranscriptProps {
-  text: string;
+  text?: string;
+  committedText?: string;
+  interimText?: string;
   variant?: 'hero' | 'card';
   placeholder?: string;
 }
@@ -15,15 +15,18 @@ interface KarthikaBlockProps {
   compact?: boolean;
 }
 
-/**
- * Renders high-legibility Noto Sans Malayalam Unicode text with generous line height.
- */
 export const UnicodeTranscript = memo(function UnicodeTranscript({
   text,
+  committedText,
+  interimText = '',
   variant = 'card',
   placeholder,
 }: UnicodeTranscriptProps) {
-  if (!text) {
+  const baseText = committedText !== undefined ? committedText : (text ?? '');
+  const trimmedInterim = interimText.trim();
+  const hasAnyText = Boolean(baseText.trim() || trimmedInterim);
+
+  if (!hasAnyText) {
     return (
       <p className="font-body text-body-lg 2xl:text-xl text-on-surface-variant/75">
         {placeholder ?? 'Waiting for spoken Malayalam...'}
@@ -33,15 +36,20 @@ export const UnicodeTranscript = memo(function UnicodeTranscript({
 
   const typoClass =
     variant === 'hero'
-      ? 'font-malayalam font-semibold text-[22px] sm:text-[26px] xl:text-[30px] 2xl:text-[32px] leading-[1.75] py-0.5 text-on-surface text-pretty'
-      : 'font-malayalam text-malayalam-card leading-[1.75] py-0.5 text-on-surface text-pretty';
+      ? 'font-malayalam font-semibold text-[22px] sm:text-[26px] xl:text-[30px] 2xl:text-[32px] leading-[1.75] py-0.5 text-on-surface text-pretty break-words'
+      : 'font-malayalam text-malayalam-card leading-[1.75] py-0.5 text-on-surface text-pretty break-words';
 
-  return <p className={typoClass}>{text}</p>;
+  return (
+    <p className={typoClass}>
+      <span>{baseText}</span>
+      {baseText && trimmedInterim ? ' ' : null}
+      {trimmedInterim ? (
+        <span className="text-on-surface-variant/65 font-normal">{trimmedInterim}</span>
+      ) : null}
+    </p>
+  );
 });
 
-/**
- * Renders ML-TT Karthika legacy glyph output inside a Tier 3 frosted code container.
- */
 export const KarthikaBlock = memo(function KarthikaBlock({
   code,
   label,
@@ -71,7 +79,7 @@ export const KarthikaBlock = memo(function KarthikaBlock({
         </code>
       ) : (
         <span className="font-mono text-mono-sm text-on-surface-variant/75">
-          — Empty buffer —
+          Empty buffer
         </span>
       )}
     </GlassCard>

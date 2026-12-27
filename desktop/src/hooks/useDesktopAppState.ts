@@ -1,5 +1,3 @@
-// [hooks] Centralized desktop routing, pairing PIN, and history state
-
 import { useCallback, useState } from 'react';
 import type { AppRoute } from '../data/desktopConfig';
 import {
@@ -9,15 +7,11 @@ import {
   getHistory,
   getPairingPin,
 } from '../lib/bridge';
-import { LIVE_MOCK_TRANSCRIPT, type TranscriptEntry } from '../lib/mockData';
+import type { TranscriptEntry } from '../lib/mockData';
 
-/**
- * Manages persisted desktop application state with referentially stable action handlers.
- */
 export function useDesktopAppState() {
   const [activeRoute, setActiveRoute] = useState<AppRoute>('live');
   const [pairingPin, setPairingPin] = useState(() => getPairingPin());
-  const [activeEntry, setActiveEntry] = useState<TranscriptEntry>(LIVE_MOCK_TRANSCRIPT);
   const [history, setHistory] = useState<TranscriptEntry[]>(() => getHistory());
 
   const handleSaveToHistory = useCallback((entry: TranscriptEntry) => {
@@ -32,22 +26,14 @@ export function useDesktopAppState() {
     setHistory(clearHistoryItems());
   }, []);
 
-  const handleLoadToLive = useCallback((entry: TranscriptEntry) => {
-    setActiveEntry(entry);
-    setActiveRoute('live');
-  }, []);
-
   return {
     activeRoute,
     pairingPin,
-    activeEntry,
     history,
     setActiveRoute,
     setPairingPin,
-    setActiveEntry,
     handleSaveToHistory,
     handleDeleteHistoryItem,
     handleClearHistory,
-    handleLoadToLive,
   };
 }

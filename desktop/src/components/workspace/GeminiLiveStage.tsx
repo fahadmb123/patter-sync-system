@@ -1,38 +1,39 @@
-// [workspace] Cinematic Gemini Live style real-time mobile-to-PC Malayalam voice stage
-
-import { AnimatePresence, m } from 'framer-motion';
+import { m } from 'framer-motion';
 import { memo, useEffect, useState } from 'react';
+import { OUTPUT_ENCODING_OPTIONS } from '../../data/desktopConfig';
+import type { TranscriptOutputEncoding } from '../../utils/mlttKarthikaConverter';
 import {
   ActionButton,
   GlassCard,
   IconButton,
+  KarthikaBlock,
   MaterialIcon,
+  SegmentedControl,
   StatusBadge,
   ToggleSwitch,
+  UnicodeTranscript,
 } from '../ui';
 
 interface GeminiLiveStageProps {
-  phraseId: string;
-  listening: boolean;
-  cleared: boolean;
-  unicodeText: string;
+  committedText: string;
+  interimText: string;
   karthikaText: string;
+  outputEncoding: TranscriptOutputEncoding;
+  isSocketConnected: boolean;
+  isMobileActive: boolean;
   autoCopy: boolean;
-  copiedKey: 'unicode' | 'karthika' | null;
+  copiedKey: 'active' | 'unicode' | 'karthika' | null;
   savedBadge: boolean | null;
-  onToggleListening: () => void;
+  onOutputEncodingChange: (encoding: TranscriptOutputEncoding) => void;
   onToggleAutoCopy: (enabled: boolean) => void;
-  onCycleSample: () => void;
-  onToggleCleared: () => void;
+  onClear: () => void;
   onSave: () => void;
-  onCopyUnicode: () => void;
-  onCopyKarthika: () => void;
+  onCopyActive: () => void;
 }
 
 const WAVE_BAR_COUNT = 20;
 const IDLE_BARS: readonly number[] = Array(WAVE_BAR_COUNT).fill(0.2);
 
-/** Isolated audio visualizer updating bars via GPU scaleY without re-rendering parent text. */
 const LiveAudioWave = memo(function LiveAudioWave({ active }: { active: boolean }) {
   const [levels, setLevels] = useState<readonly number[]>(IDLE_BARS);
 
@@ -75,26 +76,29 @@ const LiveAudioWave = memo(function LiveAudioWave({ active }: { active: boolean 
   );
 });
 
-/**
- * Full-width ambient voice display presenting real-time spoken Malayalam in a Gemini Live stage.
- */
 export const GeminiLiveStage = memo(function GeminiLiveStage({
-  phraseId,
-  listening,
-  cleared,
-  unicodeText,
+  committedText,
+  interimText,
   karthikaText,
+  outputEncoding,
+  isSocketConnected,
+  isMobileActive,
   autoCopy,
   copiedKey,
   savedBadge,
-  onToggleListening,
+  onOutputEncodingChange,
   onToggleAutoCopy,
-  onCycleSample,
-  onToggleCleared,
+  onClear,
   onSave,
-  onCopyUnicode,
-  onCopyKarthika,
+  onCopyActive,
 }: GeminiLiveStageProps) {
+  const hasAnyText = Boolean(committedText.trim() || interimText.trim());
+  const stageStatusLabel = isMobileActive
+    ? 'Mobile Connected • Listening...'
+    : isSocketConnected
+      ? 'Mobile Connected • Ready'
+      : 'Connecting to Relay...';
+
   return (
     <m.div
       initial={{ opacity: 0, scale: 0.99 }}
@@ -108,36 +112,41 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
         aria-label="Live Malayalam speech stream"
         className="relative flex-1 overflow-hidden rounded-xl p-4 sm:p-6 xl:p-8 2xl:p-10 [@media(max-height:700px)]:p-4 min-h-[300px] sm:min-h-[340px] flex flex-col justify-between gap-3 sm:gap-5 [@media(max-height:700px)]:gap-2.5"
       >
-        {/* Bottom Atmospheric Gemini Aura Glow */}
         <m.div
           aria-hidden="true"
           animate={
-            listening
+            isMobileActive
               ? { opacity: [0.65, 1, 0.65], scale: [1, 1.04, 1] }
               : { opacity: 0.3, scale: 1 }
           }
           transition={
-            listening
+            isMobileActive
               ? { duration: 3.4, repeat: Infinity, ease: 'easeInOut' }
               : { duration: 0.3 }
           }
           className="pointer-events-none absolute inset-x-0 bottom-0 h-56 gemini-bottom-aura will-change-transform"
         />
 
-        {/* Top Minimal Status Strip */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <StatusBadge
-              label={listening ? 'Android Mic Live' : 'Stream Paused'}
-              tone={listening ? 'emerald' : 'muted'}
-              pulse={listening}
+              label={stageStatusLabel}
+              tone={isMobileActive || isSocketConnected ? 'emerald' : 'muted'}
+              pulse={isMobileActive}
             />
             <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full glass-tier-3 font-mono text-[11px] font-medium text-on-surface-variant">
-              Real-Time Stream
+              {outputEncoding === 'karthika' ? 'ML-TT Karthika Mode' : 'Unicode Malayalam'}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl
+              options={OUTPUT_ENCODING_OPTIONS}
+              value={outputEncoding}
+              onChange={onOutputEncodingChange}
+              ariaLabel="Output encoding format"
+            />
+
             <div className="hidden sm:flex items-center px-3 py-1 rounded-full glass-tier-3">
               <ToggleSwitch
                 compact
@@ -148,35 +157,28 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
             </div>
 
             <IconButton
-              icon="skip_next"
+              icon="backspace"
               size="xs"
-              ariaLabel="Simulate next spoken phrase"
-              title="Next sample phrase"
-              onClick={onCycleSample}
-            />
-            <IconButton
-              icon={cleared ? 'refresh' : 'backspace'}
-              size="xs"
-              ariaLabel={cleared ? 'Restore live caption' : 'Clear live caption'}
-              title={cleared ? 'Restore' : 'Clear'}
-              onClick={onToggleCleared}
+              disabled={!hasAnyText}
+              ariaLabel="Clear transcript"
+              title="Clear"
+              onClick={onClear}
             />
           </div>
         </div>
 
-        {/* Center Voice Aura Orb + Live Malayalam Caption */}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center gap-3 sm:gap-5 xl:gap-6 [@media(max-height:700px)]:gap-2.5 py-1 sm:py-2">
           <div className="flex flex-col items-center gap-2.5 sm:gap-3.5">
             <div className="relative flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-36 2xl:h-36 [@media(max-height:700px)]:w-24 [@media(max-height:700px)]:h-24">
               <m.div
                 aria-hidden="true"
                 animate={
-                  listening
+                  isMobileActive
                     ? { scale: [1, 1.18, 1], opacity: [0.35, 0.72, 0.35] }
                     : { scale: 1, opacity: 0.25 }
                 }
                 transition={
-                  listening
+                  isMobileActive
                     ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }
                     : { duration: 0.25 }
                 }
@@ -185,90 +187,75 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
               <m.div
                 aria-hidden="true"
                 animate={
-                  listening
+                  isMobileActive
                     ? { scale: [1, 1.09, 1], opacity: [0.55, 0.9, 0.55] }
                     : { scale: 1, opacity: 0.45 }
                 }
                 transition={
-                  listening
+                  isMobileActive
                     ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }
                     : { duration: 0.25 }
                 }
                 className="absolute inset-2 rounded-full border border-surface/85 bg-surface/25 will-change-transform"
               />
 
-              <m.button
-                type="button"
-                whileTap={{ scale: 0.93 }}
-                onClick={onToggleListening}
-                aria-pressed={listening}
-                aria-label={listening ? 'Pause live relay' : 'Resume live relay'}
-                className={`relative z-10 w-[72px] h-[72px] sm:w-24 sm:h-24 2xl:w-28 2xl:h-28 [@media(max-height:700px)]:w-[74px] [@media(max-height:700px)]:h-[74px] rounded-full gemini-live-orb text-on-primary inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35 ${
-                  listening ? '' : 'opacity-75 grayscale-[30%]'
+              <div
+                aria-label={isMobileActive ? 'Mobile microphone active' : 'Mobile microphone idle'}
+                className={`relative z-10 w-[72px] h-[72px] sm:w-24 sm:h-24 2xl:w-28 2xl:h-28 [@media(max-height:700px)]:w-[74px] [@media(max-height:700px)]:h-[74px] rounded-full gemini-live-orb text-on-primary inline-flex items-center justify-center ${
+                  isMobileActive ? '' : 'opacity-75 grayscale-[30%]'
                 }`}
               >
                 <MaterialIcon
-                  name={listening ? 'graphic_eq' : 'mic_off'}
+                  name={isMobileActive ? 'graphic_eq' : 'mic_none'}
                   className="text-[30px] sm:text-[36px] 2xl:text-[42px] [@media(max-height:700px)]:text-[30px]"
                 />
-              </m.button>
+              </div>
             </div>
 
-            <LiveAudioWave active={listening} />
+            <LiveAudioWave active={isMobileActive} />
           </div>
 
-          {/* Animated Large Malayalam Captions */}
           <div className="w-full max-w-4xl 2xl:max-w-5xl min-h-[72px] sm:min-h-[96px] flex flex-col items-center justify-center gap-2.5 sm:gap-3 px-2">
-            <AnimatePresence mode="wait" initial={false}>
-              <m.div
-                key={cleared ? 'live-empty' : phraseId}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="flex flex-col items-center gap-2.5 sm:gap-3 w-full"
-              >
-                {unicodeText ? (
-                  <p className="font-malayalam font-semibold text-[22px] sm:text-[28px] lg:text-[32px] xl:text-[38px] 2xl:text-[44px] leading-[1.65] py-0.5 text-on-surface text-pretty break-words max-w-full">
-                    {unicodeText}
-                  </p>
-                ) : (
-                  <p className="font-body text-body-lg 2xl:text-xl text-on-surface-variant/75">
-                    Listening for Malayalam speech from your Android device...
+            {outputEncoding === 'karthika' ? (
+              <div className="w-full max-w-3xl flex flex-col gap-2.5 text-left">
+                <KarthikaBlock code={karthikaText} label="ML-TT Karthika Output" />
+                {hasAnyText && (
+                  <p className="font-malayalam text-sm text-center text-on-surface-variant/85 break-words">
+                    {committedText}
+                    {committedText && interimText.trim() ? ' ' : null}
+                    {interimText.trim() ? (
+                      <span className="text-on-surface-variant/60">{interimText.trim()}</span>
+                    ) : null}
                   </p>
                 )}
-
-                {karthikaText && (
-                  <div className="inline-flex flex-wrap items-center justify-center gap-2 max-w-full px-4 py-1.5 rounded-full glass-tier-3">
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body font-semibold text-[11px] shrink-0">
-                      ML-TT Karthika
-                    </span>
-                    <code className="font-mono text-xs sm:text-sm text-primary truncate max-w-[260px] sm:max-w-[560px] 2xl:max-w-[760px]">
-                      {karthikaText}
-                    </code>
-                  </div>
-                )}
-              </m.div>
-            </AnimatePresence>
+              </div>
+            ) : (
+              <UnicodeTranscript
+                committedText={committedText}
+                interimText={interimText}
+                variant="hero"
+                placeholder="Listening for Malayalam speech from your mobile device..."
+              />
+            )}
           </div>
         </div>
 
-        {/* Bottom Gemini Control Pill Dock */}
         <div className="relative z-10 flex justify-center">
           <div className="rounded-full glass-tier-3 p-1.5 flex flex-wrap items-center justify-center gap-2">
             <ActionButton
               variant="glass"
               size="sm"
-              icon={<MaterialIcon name={listening ? 'pause' : 'play_arrow'} className="text-[16px]" />}
-              onClick={onToggleListening}
+              disabled={!hasAnyText}
+              icon={<MaterialIcon name="backspace" className="text-[16px]" />}
+              onClick={onClear}
             >
-              {listening ? 'Pause' : 'Resume'}
+              Clear
             </ActionButton>
 
             <ActionButton
               variant="glass"
               size="sm"
-              disabled={!unicodeText}
+              disabled={!hasAnyText}
               icon={<MaterialIcon name="bookmark_add" className="text-[16px]" />}
               onClick={onSave}
             >
@@ -276,23 +263,17 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
             </ActionButton>
 
             <ActionButton
-              variant="glass"
-              size="sm"
-              disabled={!unicodeText}
-              icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
-              onClick={onCopyUnicode}
-            >
-              {copiedKey === 'unicode' ? 'Copied Unicode' : 'Copy Unicode'}
-            </ActionButton>
-
-            <ActionButton
               variant="primary"
               size="sm"
-              disabled={!karthikaText}
+              disabled={!hasAnyText}
               icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
-              onClick={onCopyKarthika}
+              onClick={onCopyActive}
             >
-              {copiedKey === 'karthika' ? 'Copied ML-TT!' : 'Copy ML-TT Karthika'}
+              {copiedKey === 'active'
+                ? 'Copied!'
+                : outputEncoding === 'karthika'
+                  ? 'Copy ML-TT Karthika'
+                  : 'Copy'}
             </ActionButton>
           </div>
         </div>
