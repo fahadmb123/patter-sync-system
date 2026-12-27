@@ -1,4 +1,4 @@
-import type { IAuthResponseCode } from './auth-response-code.interface';
+import type { IAuthResponseCode } from '../../auth/response/auth-response-code.interface';
 
 export interface ICreateDesktopCodeResponseData {
   code: string;

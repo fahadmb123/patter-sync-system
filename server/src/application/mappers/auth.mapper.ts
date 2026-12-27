@@ -5,9 +5,9 @@ import { HTTP_STATUS, type HttpStatusCode } from '../../shared/constants/http-st
 import { AUTH_SUCCESS_MESSAGES } from '../../shared/constants/messages/success/auth.success-messages';
 import type { ISignUpRequestDTO } from '../dtos/auth/request/sign-up.request.dto';
 import type { IAuthUserDTO } from '../dtos/auth/response/auth-response-code.interface';
-import type { ICreateDesktopCodeResponseDTO } from '../dtos/auth/response/create-desktop-code.response.dto';
-import type { ICurrentUserResponseDTO } from '../dtos/auth/response/current-user.response.dto';
-import type { IExchangeDesktopCodeResponseDTO } from '../dtos/auth/response/exchange-desktop-code.response.dto';
+import type { ICreateDesktopCodeResponseDTO } from '../dtos/desktop-auth/response/create-desktop-code.response.dto';
+import type { IExchangeDesktopCodeResponseDTO } from '../dtos/desktop-auth/response/exchange-desktop-code.response.dto';
+import type { ICurrentUserResponseDTO } from '../dtos/user/response/current-user.response.dto';
 import type { ILogoutResponseDTO } from '../dtos/auth/response/logout.response.dto';
 import type { IRefreshTokenResponseDTO } from '../dtos/auth/response/refresh-token.response.dto';
 import type { ISignInResponseDTO } from '../dtos/auth/response/sign-in.response.dto';

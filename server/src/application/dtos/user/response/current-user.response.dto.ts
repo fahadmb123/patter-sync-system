@@ -1,4 +1,4 @@
-import type { IAuthResponseCode, IAuthUserDTO } from './auth-response-code.interface';
+import type { IAuthResponseCode, IAuthUserDTO } from '../../auth/response/auth-response-code.interface';
 
 export interface ICurrentUserResponseData {
   user: IAuthUserDTO;

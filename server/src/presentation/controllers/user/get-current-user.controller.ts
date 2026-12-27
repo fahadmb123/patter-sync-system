@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { inject, injectable } from 'tsyringe';
-import type { IGetCurrentUserRequestDTO } from '../../../application/dtos/auth/request/get-current-user.request.dto';
-import type { ICurrentUserResponseDTO } from '../../../application/dtos/auth/response/current-user.response.dto';
+import type { IGetCurrentUserRequestDTO } from '../../../application/dtos/user/request/get-current-user.request.dto';
+import type { ICurrentUserResponseDTO } from '../../../application/dtos/user/response/current-user.response.dto';
 import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
 import { BaseController } from '../base.controller';

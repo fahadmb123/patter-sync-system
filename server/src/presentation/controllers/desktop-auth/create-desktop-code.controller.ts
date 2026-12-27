@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { inject, injectable } from 'tsyringe';
-import type { ICreateDesktopCodeRequestDTO } from '../../../application/dtos/auth/request/create-desktop-code.request.dto';
-import type { ICreateDesktopCodeResponseDTO } from '../../../application/dtos/auth/response/create-desktop-code.response.dto';
+import type { ICreateDesktopCodeRequestDTO } from '../../../application/dtos/desktop-auth/request/create-desktop-code.request.dto';
+import type { ICreateDesktopCodeResponseDTO } from '../../../application/dtos/desktop-auth/response/create-desktop-code.response.dto';
 import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
 import { BaseController } from '../base.controller';

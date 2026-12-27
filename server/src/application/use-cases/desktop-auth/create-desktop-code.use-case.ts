@@ -10,8 +10,8 @@ import {
   AUTH_VALIDATION_RULES,
 } from '../../../shared/constants/messages/error/auth.error-messages';
 import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
-import type { ICreateDesktopCodeRequestDTO } from '../../dtos/auth/request/create-desktop-code.request.dto';
-import type { ICreateDesktopCodeResponseDTO } from '../../dtos/auth/response/create-desktop-code.response.dto';
+import type { ICreateDesktopCodeRequestDTO } from '../../dtos/desktop-auth/request/create-desktop-code.request.dto';
+import type { ICreateDesktopCodeResponseDTO } from '../../dtos/desktop-auth/response/create-desktop-code.response.dto';
 import { ApplicationError } from '../../errors/application.error';
 import type { ILogger } from '../../interfaces/services/logger.interface';
 import type { ITokenService } from '../../interfaces/services/token-service.interface';

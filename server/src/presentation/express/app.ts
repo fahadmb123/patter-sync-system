@@ -4,6 +4,8 @@ import express, { type Express } from 'express';
 import { createCorsOptions } from '../../config/cors.config';
 import { authContainer } from '../../infrastructure/di/auth/auth.di';
 import { parentContainer } from '../../infrastructure/di/container';
+import { desktopAuthContainer } from '../../infrastructure/di/desktop-auth/desktop-auth.di';
+import { userContainer } from '../../infrastructure/di/user/user.di';
 import { DI_TOKENS } from '../../shared/constants/di-tokens';
 import { AUTH_ERROR_CODES } from '../../shared/constants/error-codes/auth.error-codes';
 import { HTTP_STATUS } from '../../shared/constants/http-status';
@@ -12,7 +14,9 @@ import { API_ROUTE_PREFIXES } from '../../shared/constants/routes/api.routes';
 import { ErrorMiddleware } from '../middleware/error/error.middleware';
 import { sendErrorResponse } from '../responses/api-response';
 import { createAuthRouter } from '../routes/auth/auth.routes';
+import { createDesktopAuthRouter } from '../routes/desktop-auth/desktop-auth.routes';
 import { createHealthRouter } from '../routes/health/health.routes';
+import { createUserRouter } from '../routes/user/user.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -24,6 +28,8 @@ export function createApp(): Express {
 
   app.use(API_ROUTE_PREFIXES.HEALTH, createHealthRouter(parentContainer));
   app.use(API_ROUTE_PREFIXES.AUTH, createAuthRouter(authContainer));
+  app.use(API_ROUTE_PREFIXES.AUTH, createDesktopAuthRouter(desktopAuthContainer));
+  app.use(API_ROUTE_PREFIXES.AUTH, createUserRouter(userContainer));
 
   app.use((req, res) =>
     sendErrorResponse(res, {

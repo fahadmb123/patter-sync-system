@@ -4,8 +4,8 @@ import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import { AUTH_ERROR_CODES } from '../../../shared/constants/error-codes/auth.error-codes';
 import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/auth.error-messages';
 import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
-import type { IGetCurrentUserRequestDTO } from '../../dtos/auth/request/get-current-user.request.dto';
-import type { ICurrentUserResponseDTO } from '../../dtos/auth/response/current-user.response.dto';
+import type { IGetCurrentUserRequestDTO } from '../../dtos/user/request/get-current-user.request.dto';
+import type { ICurrentUserResponseDTO } from '../../dtos/user/response/current-user.response.dto';
 import { ApplicationError } from '../../errors/application.error';
 import { AuthMapper } from '../../mappers/auth.mapper';
 
