@@ -74,6 +74,7 @@ export function App() {
   const [pendingPkce, setPendingPkce] = useState<{ state: string; codeVerifier: string } | null>(
     null,
   );
+  const [browserLoginUrl, setBrowserLoginUrl] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<MobileTab>('speak');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -145,16 +146,30 @@ export function App() {
     authCompletedRef.current = false;
     exchangeInFlightRef.current = false;
     setAuthError(null);
-    const launch = await authBridge.openBrowserLogin();
-    const nextPkce = { state: launch.state, codeVerifier: launch.codeVerifier };
-    pkceSessionRef.current = nextPkce;
-    setPendingPkce(nextPkce);
+
+    try {
+      const launch = await authBridge.openBrowserLogin();
+      const nextPkce = { state: launch.state, codeVerifier: launch.codeVerifier };
+      pkceSessionRef.current = nextPkce;
+      setPendingPkce(nextPkce);
+      setBrowserLoginUrl(launch.loginUrl);
+    } catch (error) {
+      pkceSessionRef.current = null;
+      setPendingPkce(null);
+      setBrowserLoginUrl(null);
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to open browser for sign-in. Please try again.',
+      );
+    }
   }, []);
 
   const handleCancelBrowserLogin = useCallback(() => {
     pkceSessionRef.current = null;
     exchangeInFlightRef.current = false;
     setPendingPkce(null);
+    setBrowserLoginUrl(null);
   }, []);
 
   useEffect(() => {
@@ -163,7 +178,7 @@ export function App() {
     let active = true;
     let requestInFlight = false;
 
-    const timer = window.setInterval(() => {
+    const triggerPoll = () => {
       if (
         !active ||
         requestInFlight ||
@@ -181,6 +196,7 @@ export function App() {
 
           if (result.status === 'authorized') {
             exchangeInFlightRef.current = true;
+            void authBridge.closeAuthBrowser();
             await finalizeAuthenticatedSession(
               result.accessToken,
               result.refreshToken,
@@ -198,11 +214,15 @@ export function App() {
         .finally(() => {
           requestInFlight = false;
         });
-    }, 1500);
+    };
+
+    const timer = window.setInterval(triggerPoll, 1500);
+    const unsubscribeResume = authBridge.subscribeAuthResume(triggerPoll);
 
     return () => {
       active = false;
       window.clearInterval(timer);
+      unsubscribeResume();
     };
   }, [authStatus, finalizeAuthenticatedSession, pendingPkce]);
 
@@ -304,6 +324,7 @@ export function App() {
               <AuthScreen
                 errorMessage={authError}
                 isCompletingAuth={isCompletingAuth}
+                loginUrl={browserLoginUrl}
                 onOpenBrowserLogin={handleOpenBrowserLogin}
                 onCancelBrowserLogin={handleCancelBrowserLogin}
               />

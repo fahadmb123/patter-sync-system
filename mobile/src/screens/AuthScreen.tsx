@@ -9,6 +9,7 @@ import { authBridge } from '../lib/bridge';
 interface AuthScreenProps {
   errorMessage?: string | null;
   isCompletingAuth?: boolean;
+  loginUrl?: string | null;
   onOpenBrowserLogin?: () => Promise<unknown> | void;
   onCancelBrowserLogin?: () => void;
 }
@@ -19,6 +20,7 @@ interface AuthScreenProps {
 export function AuthScreen({
   errorMessage,
   isCompletingAuth = false,
+  loginUrl = null,
   onOpenBrowserLogin,
   onCancelBrowserLogin,
 }: AuthScreenProps) {
@@ -33,10 +35,14 @@ export function AuthScreen({
   const launchBrowserLogin = useCallback(() => {
     setWaitingForBrowser(true);
     if (onOpenBrowserLogin) {
-      void onOpenBrowserLogin();
+      void Promise.resolve(onOpenBrowserLogin()).catch(() => {
+        setWaitingForBrowser(false);
+      });
       return;
     }
-    void authBridge.openBrowserLogin();
+    void authBridge.openBrowserLogin().catch(() => {
+      setWaitingForBrowser(false);
+    });
   }, [onOpenBrowserLogin]);
 
   const handleCancel = useCallback(() => {
@@ -130,11 +136,21 @@ export function AuthScreen({
                       >
                         Retry opening browser
                       </button>
+
+                      {loginUrl && (
+                        <button
+                          type="button"
+                          onClick={() => void authBridge.openExternalUrl(loginUrl)}
+                          className="font-body text-label-sm font-bold text-on-surface hover:text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm transition-colors duration-state-change"
+                        >
+                          Open in Chrome
+                        </button>
+                      )}
                     </div>
                   )}
 
                   <p className="font-body text-[12px] text-on-surface-variant/85 leading-relaxed max-w-[32ch]">
-                    Complete sign-in in the browser tab to unlock PatterSync Mobile.
+                    Complete sign-in in Chrome to unlock PatterSync Mobile.
                   </p>
                 </>
               )}
