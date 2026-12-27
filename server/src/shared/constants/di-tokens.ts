@@ -32,4 +32,5 @@ export const DI_TOKENS = {
   GetCurrentUserController: Symbol.for('GetCurrentUserController'),
   CreateDesktopAuthCodeController: Symbol.for('CreateDesktopAuthCodeController'),
   ExchangeDesktopAuthCodeController: Symbol.for('ExchangeDesktopAuthCodeController'),
+  RelaySocketGateway: Symbol.for('RelaySocketGateway'),
 } as const;
