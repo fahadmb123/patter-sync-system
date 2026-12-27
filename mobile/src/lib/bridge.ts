@@ -9,8 +9,9 @@ interface ExternalBrowserPlugin {
 }
 
 const ExternalBrowser = registerPlugin<ExternalBrowserPlugin>('ExternalBrowser');
+import { createSavedTranscript, saveTranscriptRecord } from '../storage/transcriptDb';
+import { formatTranscriptOutput } from '../utils/mlttKarthikaConverter';
 import {
-  INITIAL_MOBILE_HISTORY,
   MOCK_LIVE_STREAM,
   type MobileTranscript,
   type SyncMode,
@@ -20,12 +21,11 @@ const STORAGE_KEYS = {
   pairingSession: 'pattersync_session',
   syncMode: 'pattersync.mobile.syncMode',
   autoSend: 'pattersync.mobile.autoSend',
-  history: 'pattersync.mobile.history',
+  liveDraft: 'pattersync.mobile.liveDraft',
   refreshToken: 'pattersync.mobile.refreshToken',
 } as const;
 
 const DEFAULT_DESKTOP_NAME = 'Windows Desktop';
-const MAX_HISTORY_ITEMS = 20;
 const DEFAULT_WEB_APP_URL = Capacitor.isNativePlatform()
   ? 'http://10.0.2.2:5175'
   : 'http://localhost:5175';
@@ -99,7 +99,10 @@ export function clearMobileSessionId(): void {
 }
 
 export function getTranscriptText(entry: MobileTranscript, syncMode: SyncMode): string {
-  return syncMode === 'karthika' ? entry.karthika : entry.unicode;
+  if (syncMode === 'karthika') {
+    return entry.karthika || formatTranscriptOutput(entry.unicode, 'karthika');
+  }
+  return entry.unicode;
 }
 
 export function getPairingState(): PairingState {
@@ -192,13 +195,45 @@ export function startMicCapture(callbacks: StreamCallbacks): () => void {
 }
 
 export async function sendTranscriptToDesktop(entry: MobileTranscript): Promise<boolean> {
-  const history = getMobileHistory();
-  const deduped = [entry, ...history.filter((item) => item.unicode !== entry.unicode)].slice(
-    0,
-    MAX_HISTORY_ITEMS,
-  );
-  saveMobileHistory(deduped);
+  if (!entry.unicode.trim()) return false;
+  await saveTranscriptRecord(createSavedTranscript(entry.unicode));
   return true;
+}
+
+export interface MobileLiveDraft {
+  committedText: string;
+  interimText: string;
+}
+
+export function getMobileLiveDraft(): MobileLiveDraft {
+  const raw = readStorage(STORAGE_KEYS.liveDraft);
+  if (!raw) return { committedText: '', interimText: '' };
+
+  try {
+    const parsed = JSON.parse(raw) as Partial<MobileLiveDraft>;
+    return {
+      committedText: typeof parsed.committedText === 'string' ? parsed.committedText : '',
+      interimText: typeof parsed.interimText === 'string' ? parsed.interimText : '',
+    };
+  } catch {
+    return { committedText: '', interimText: '' };
+  }
+}
+
+export function saveMobileLiveDraft(committedText: string, interimText: string): void {
+  if (!committedText.trim() && !interimText.trim()) {
+    clearMobileLiveDraft();
+    return;
+  }
+  writeStorage(STORAGE_KEYS.liveDraft, JSON.stringify({ committedText, interimText }));
+}
+
+export function clearMobileLiveDraft(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.liveDraft);
+  } catch {
+    writeStorage(STORAGE_KEYS.liveDraft, '');
+  }
 }
 
 export function getSyncMode(): SyncMode {
@@ -218,27 +253,7 @@ export function setAutoSend(enabled: boolean): void {
   writeStorage(STORAGE_KEYS.autoSend, String(enabled));
 }
 
-export function getMobileHistory(): MobileTranscript[] {
-  const raw = readStorage(STORAGE_KEYS.history);
-  if (!raw) return INITIAL_MOBILE_HISTORY;
 
-  try {
-    const parsed = JSON.parse(raw) as MobileTranscript[];
-    return Array.isArray(parsed) ? parsed : INITIAL_MOBILE_HISTORY;
-  } catch {
-    return INITIAL_MOBILE_HISTORY;
-  }
-}
-
-export function saveMobileHistory(items: MobileTranscript[]): void {
-  writeStorage(STORAGE_KEYS.history, JSON.stringify(items));
-}
-
-export function deleteMobileHistoryItem(id: string): MobileTranscript[] {
-  const next = getMobileHistory().filter((item) => item.id !== id);
-  saveMobileHistory(next);
-  return next;
-}
 
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (!text) return false;

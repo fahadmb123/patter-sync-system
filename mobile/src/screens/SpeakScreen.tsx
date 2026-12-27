@@ -4,10 +4,11 @@ import {
   GlassCard,
   MaterialIcon,
   MicCaptureOrb,
+  SegmentedControl,
   StatusDot,
   TranscriptCard,
 } from '../components/ui';
-import { SYNC_MODE_META } from '../data/navigation';
+import { MOBILE_ENCODING_OPTIONS } from '../data/navigation';
 import { useCopyFeedback } from '../hooks';
 import { getTranscriptText, type PairingState } from '../lib/bridge';
 import type { MobileTranscript, SyncMode } from '../lib/mockData';
@@ -15,18 +16,22 @@ import type { MobileTranscript, SyncMode } from '../lib/mockData';
 interface SpeakScreenProps {
   pairing: PairingState;
   syncMode: SyncMode;
+  historyCount: number;
   isRecording: boolean;
   isSocketConnected: boolean;
   isLaptopConnected: boolean;
   elapsed: number;
   levels: readonly number[];
   liveInterimText: string;
-  lastRecognizedText: string;
   currentPhrase: MobileTranscript;
   sentBadge: boolean;
+  savedBadge: boolean | null;
   errorMessage: string | null;
   onToggleMic: () => Promise<void> | void;
-  onSendCurrentPhrase: () => Promise<void> | void;
+  onSyncModeChange: (mode: SyncMode) => void;
+  onSaveSession: () => Promise<void> | void;
+  onClearDraft: () => void;
+  onOpenHistory: () => void;
   onClearError: () => void;
   onOpenPair: () => void;
 }
@@ -40,18 +45,22 @@ function formatDuration(seconds: number): string {
 export function SpeakScreen({
   pairing,
   syncMode,
+  historyCount,
   isRecording,
   isSocketConnected,
   isLaptopConnected,
   elapsed,
   levels,
   liveInterimText,
-  lastRecognizedText,
   currentPhrase,
   sentBadge,
+  savedBadge,
   errorMessage,
   onToggleMic,
-  onSendCurrentPhrase,
+  onSyncModeChange,
+  onSaveSession,
+  onClearDraft,
+  onOpenHistory,
   onClearError,
   onOpenPair,
 }: SpeakScreenProps) {
@@ -64,13 +73,9 @@ export function SpeakScreen({
     [copy, syncMode],
   );
 
-  const handleSend = useCallback(() => {
-    if (!pairing.connected) {
-      onOpenPair();
-      return;
-    }
-    void onSendCurrentPhrase();
-  }, [onOpenPair, onSendCurrentPhrase, pairing.connected]);
+  const handleSave = useCallback(() => {
+    void onSaveSession();
+  }, [onSaveSession]);
 
   const handleToggle = useCallback(() => {
     if (!pairing.connected) {
@@ -96,20 +101,43 @@ export function SpeakScreen({
 
   const headerSlot = useMemo(
     () => (
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-body font-bold text-label-sm text-on-surface-variant">
-          {liveInterimText
-            ? 'Live Malayalam'
-            : lastRecognizedText
-              ? 'Last Recognized'
-              : 'Malayalam Preview'}
-        </span>
-        <span className="px-2.5 py-0.5 rounded-full glass-tier-3 font-mono text-mono-sm text-on-surface">
-          {SYNC_MODE_META[syncMode].badgeLabel}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="font-body font-bold text-label-sm text-on-surface-variant">
+            {liveInterimText
+              ? 'Live Malayalam'
+              : currentPhrase.unicode.trim()
+                ? 'Live Draft'
+                : 'Malayalam Preview'}
+          </span>
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full glass-tier-3 font-body font-bold text-label-sm text-on-surface hover:text-primary"
+          >
+            <MaterialIcon name="history" className="text-[14px]" />
+            <span>{historyCount > 0 ? `History (${historyCount})` : 'History'}</span>
+          </button>
+        </div>
+
+        <div className="w-[152px]">
+          <SegmentedControl
+            options={MOBILE_ENCODING_OPTIONS}
+            value={syncMode}
+            onChange={onSyncModeChange}
+            ariaLabel="Output encoding mode"
+          />
+        </div>
       </div>
     ),
-    [lastRecognizedText, liveInterimText, syncMode],
+    [
+      currentPhrase.unicode,
+      historyCount,
+      liveInterimText,
+      onOpenHistory,
+      onSyncModeChange,
+      syncMode,
+    ],
   );
 
   const statusSlot = useMemo(() => {
@@ -118,6 +146,17 @@ export function SpeakScreen({
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-container text-on-primary-container">
           <StatusDot connected />
           <span className="font-body font-bold text-label-sm">Listening...</span>
+        </span>
+      );
+    }
+
+    if (savedBadge) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-container text-on-emerald-container">
+          <MaterialIcon name="bookmark_added" className="text-[14px]" />
+          <span className="font-body font-bold text-label-sm">
+            {isPairedHealthy ? 'Saved on Both' : 'Saved Locally'}
+          </span>
         </span>
       );
     }
@@ -137,10 +176,10 @@ export function SpeakScreen({
           ? isLaptopConnected
             ? 'Connected to Laptop'
             : 'Waiting for Laptop...'
-          : 'Pair required to stream'}
+          : 'Draft saved locally'}
       </span>
     );
-  }, [isLaptopConnected, isPairedHealthy, isRecording, sentBadge]);
+  }, [isLaptopConnected, isPairedHealthy, isRecording, savedBadge, sentBadge]);
 
   return (
     <div className="relative z-10 flex-1 flex flex-col justify-between gap-4">
@@ -198,7 +237,7 @@ export function SpeakScreen({
 
       <TranscriptCard
         as="section"
-        ariaLabel="Live Malayalam transcript preview"
+        ariaLabel="Live Malayalam transcript draft"
         entry={currentPhrase}
         syncMode={syncMode}
         headerSlot={headerSlot}
@@ -210,9 +249,13 @@ export function SpeakScreen({
             : 'Pair with PatterSync Desktop using QR or the 6-character code to stream live speech.'
         }
         copied={copiedKey === 'current'}
-        sendLabel={pairing.connected ? 'Send' : 'Pair'}
+        sent={Boolean(savedBadge)}
+        sendLabel="Save"
+        sentLabel="Saved!"
+        sendIcon={<MaterialIcon name="bookmark_add" className="text-[16px]" />}
         onCopy={handleCopy}
-        onSend={handleSend}
+        onSend={handleSave}
+        onClear={onClearDraft}
       />
     </div>
   );

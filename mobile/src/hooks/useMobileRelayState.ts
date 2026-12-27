@@ -1,26 +1,38 @@
-// [hooks] Centralized persisted relay, sync mode, and transcript history state
-
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  deleteMobileHistoryItem,
   getAutoSend,
-  getMobileHistory,
   getPairingState,
   getSyncMode,
   setAutoSend as persistAutoSend,
   setSyncMode as persistSyncMode,
   type PairingState,
 } from '../lib/bridge';
-import type { MobileTranscript, SyncMode } from '../lib/mockData';
+import type { SyncMode } from '../lib/mockData';
+import {
+  clearTranscriptRecords,
+  deleteTranscriptRecord,
+  listSavedTranscripts,
+  saveTranscriptRecord,
+  type SavedTranscript,
+} from '../storage/transcriptDb';
 
-/**
- * Manages persisted PatterSync mobile preferences and transcript history with stable callbacks.
- */
 export function useMobileRelayState() {
   const [pairing, setPairing] = useState<PairingState>(() => getPairingState());
   const [syncMode, setSyncMode] = useState<SyncMode>(() => getSyncMode());
   const [autoSend, setAutoSend] = useState<boolean>(() => getAutoSend());
-  const [history, setHistory] = useState<MobileTranscript[]>(() => getMobileHistory());
+  const [history, setHistory] = useState<SavedTranscript[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    void listSavedTranscripts().then((entries) => {
+      if (mounted) {
+        setHistory(entries);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleSyncModeChange = useCallback((mode: SyncMode) => {
     setSyncMode(mode);
@@ -32,12 +44,24 @@ export function useMobileRelayState() {
     persistAutoSend(enabled);
   }, []);
 
-  const refreshHistory = useCallback(() => {
-    setHistory(getMobileHistory());
+  const refreshHistory = useCallback(async () => {
+    const entries = await listSavedTranscripts();
+    setHistory(entries);
   }, []);
 
-  const handleDeleteHistoryItem = useCallback((id: string) => {
-    setHistory(deleteMobileHistoryItem(id));
+  const handleSaveToHistory = useCallback(async (entry: SavedTranscript) => {
+    const next = await saveTranscriptRecord(entry);
+    setHistory(next);
+  }, []);
+
+  const handleDeleteHistoryItem = useCallback(async (id: string) => {
+    const next = await deleteTranscriptRecord(id);
+    setHistory(next);
+  }, []);
+
+  const handleClearHistory = useCallback(async () => {
+    const next = await clearTranscriptRecords();
+    setHistory(next);
   }, []);
 
   return {
@@ -49,6 +73,8 @@ export function useMobileRelayState() {
     handleSyncModeChange,
     handleAutoSendChange,
     refreshHistory,
+    handleSaveToHistory,
     handleDeleteHistoryItem,
+    handleClearHistory,
   };
 }

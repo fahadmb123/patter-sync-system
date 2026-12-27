@@ -3,18 +3,21 @@ import { SpeechRecognition } from '@capgo/capacitor-speech-recognition';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import {
+  clearMobileLiveDraft,
   clearMobileSessionId,
   extractPairingCode,
+  getMobileLiveDraft,
   getSavedMobileSessionId,
   IDLE_AUDIO_LEVELS,
   LEVEL_BAR_COUNT,
+  saveMobileLiveDraft,
   saveMobileSessionId,
-  sendTranscriptToDesktop,
   subscribeAuthResume,
 } from '../lib/bridge';
 import type { MobileTranscript } from '../lib/mockData';
 import {
   createRelaySocket,
+  emitTranscriptSave,
   emitTranscriptUpdate,
   emitVoiceStatus,
   joinRelaySession,
@@ -22,6 +25,12 @@ import {
   SOCKET_EVENTS,
   type DeviceConnectionBroadcast,
 } from '../services/socketClient';
+import {
+  createSavedTranscript,
+  parseSavedTranscriptPayload,
+  type SavedTranscript,
+} from '../storage/transcriptDb';
+import { useTransientState } from './useTransientState';
 
 interface BrowserSpeechRecognitionAlternative {
   transcript: string;
@@ -68,7 +77,7 @@ declare global {
 
 export interface UseMobileVoiceStreamOptions {
   enabled: boolean;
-  onCommitted?: () => void;
+  onTranscriptSaved?: (entry: SavedTranscript) => Promise<void> | void;
 }
 
 export type PairResult =
@@ -114,9 +123,14 @@ function formatErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+function getHydratedMobileDraft(): string {
+  const draft = getMobileLiveDraft();
+  return [draft.committedText.trim(), draft.interimText.trim()].filter(Boolean).join(' ');
+}
+
 export function useMobileVoiceStream({
   enabled,
-  onCommitted,
+  onTranscriptSaved,
 }: UseMobileVoiceStreamOptions) {
   const [pairedSessionId, setPairedSessionId] = useState<string>(
     () => getSavedMobileSessionId() ?? '',
@@ -130,10 +144,12 @@ export function useMobileVoiceStream({
   const [speechAvailable, setSpeechAvailable] = useState<boolean | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [liveInterimText, setLiveInterimText] = useState('');
+  const [draftCommittedText, setDraftCommittedText] = useState(() => getHydratedMobileDraft());
   const [lastRecognizedText, setLastRecognizedText] = useState('');
   const [elapsed, setElapsed] = useState(0);
   const [levels, setLevels] = useState<readonly number[]>(IDLE_AUDIO_LEVELS);
   const [sentBadge, setSentBadge] = useState(false);
+  const { value: savedBadge, trigger: triggerSavedBadge } = useTransientState<boolean>(1500);
 
   const socketRef = useRef<Socket | null>(null);
   const pairedSessionIdRef = useRef(pairedSessionId);
@@ -152,18 +168,24 @@ export function useMobileVoiceStream({
   const consecutiveFastFailuresRef = useRef(0);
   const lastErrorCodeRef = useRef<string | null>(null);
   const currentPartialRef = useRef('');
+  const draftCommittedRef = useRef(draftCommittedText);
   const restartTimerRef = useRef<number | null>(null);
   const meterTimerRef = useRef<number | null>(null);
   const nativeListenersRef = useRef<PluginListenerHandle[]>([]);
   const webRecognitionRef = useRef<BrowserSpeechRecognitionInstance | null>(null);
-  const onCommittedRef = useRef(onCommitted);
+  const onTranscriptSavedRef = useRef(onTranscriptSaved);
 
   useEffect(() => {
     pairedSessionIdRef.current = pairedSessionId;
     isSessionJoinedRef.current = isSessionJoined;
     enabledRef.current = enabled;
-    onCommittedRef.current = onCommitted;
-  }, [enabled, isSessionJoined, onCommitted, pairedSessionId]);
+    draftCommittedRef.current = draftCommittedText;
+    onTranscriptSavedRef.current = onTranscriptSaved;
+  }, [draftCommittedText, enabled, isSessionJoined, onTranscriptSaved, pairedSessionId]);
+
+  useEffect(() => {
+    saveMobileLiveDraft(draftCommittedText, liveInterimText);
+  }, [draftCommittedText, liveInterimText]);
 
   const clearRestartTimer = useCallback(() => {
     if (restartTimerRef.current !== null) {
@@ -213,6 +235,12 @@ export function useMobileVoiceStream({
       consecutiveFastFailuresRef.current = 0;
       setLastRecognizedText(text);
 
+      const nextDraft = draftCommittedRef.current
+        ? `${draftCommittedRef.current} ${text}`
+        : text;
+      draftCommittedRef.current = nextDraft;
+      setDraftCommittedText(nextDraft);
+
       if (canTransmitToRoom()) {
         emitTranscriptUpdate(socketRef.current, {
           sessionId: pairedSessionIdRef.current,
@@ -221,15 +249,6 @@ export function useMobileVoiceStream({
         });
         setSentBadge(true);
       }
-
-      const entry: MobileTranscript = {
-        id: `stt-${Date.now()}`,
-        unicode: text,
-        karthika: '',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      await sendTranscriptToDesktop(entry);
-      onCommittedRef.current?.();
     },
     [canTransmitToRoom],
   );
@@ -733,6 +752,37 @@ export function useMobileVoiceStream({
     await commitFinalUtterance(text);
   }, [commitFinalUtterance, lastRecognizedText, liveInterimText]);
 
+  const saveSession = useCallback(async () => {
+    const fullText = [draftCommittedRef.current.trim(), currentPartialRef.current.trim()]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    if (!fullText) return;
+
+    const saved = createSavedTranscript(fullText);
+    await onTranscriptSavedRef.current?.(saved);
+    emitTranscriptSave(socketRef.current, pairedSessionIdRef.current, saved);
+    triggerSavedBadge(true);
+  }, [triggerSavedBadge]);
+
+  const loadTranscriptText = useCallback((rawText: string) => {
+    const nextText = rawText.trim();
+    draftCommittedRef.current = nextText;
+    currentPartialRef.current = '';
+    setDraftCommittedText(nextText);
+    setLiveInterimText('');
+    setLastRecognizedText(nextText);
+  }, []);
+
+  const clearDraft = useCallback(() => {
+    draftCommittedRef.current = '';
+    currentPartialRef.current = '';
+    setDraftCommittedText('');
+    setLiveInterimText('');
+    setLastRecognizedText('');
+    clearMobileLiveDraft();
+  }, []);
+
   const clearError = useCallback(() => {
     setErrorMessage(null);
   }, []);
@@ -885,10 +935,18 @@ export function useMobileVoiceStream({
       }
     };
 
+    const handleTranscriptSave = (rawPayload: unknown) => {
+      const saved = parseSavedTranscriptPayload(rawPayload);
+      if (!saved) return;
+      setIsLaptopConnected(true);
+      void onTranscriptSavedRef.current?.(saved);
+    };
+
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on(SOCKET_EVENTS.DEVICE_CONNECTED, handleDeviceConnected);
     socket.on(SOCKET_EVENTS.DEVICE_DISCONNECTED, handleDeviceDisconnected);
+    socket.on(SOCKET_EVENTS.TRANSCRIPT_SAVE, handleTranscriptSave);
     socket.connect();
 
     const unsubscribeResume = subscribeAuthResume(() => {
@@ -911,6 +969,7 @@ export function useMobileVoiceStream({
       socket.off('disconnect', handleDisconnect);
       socket.off(SOCKET_EVENTS.DEVICE_CONNECTED, handleDeviceConnected);
       socket.off(SOCKET_EVENTS.DEVICE_DISCONNECTED, handleDeviceDisconnected);
+      socket.off(SOCKET_EVENTS.TRANSCRIPT_SAVE, handleTranscriptSave);
       if (micActiveRef.current && pairedSessionIdRef.current && isSessionJoinedRef.current) {
         emitVoiceStatus(socket, {
           sessionId: pairedSessionIdRef.current,
@@ -934,14 +993,22 @@ export function useMobileVoiceStream({
     };
   }, [stopMic]);
 
+  const fullDraftText = useMemo(() => {
+    const committed = draftCommittedText.trim();
+    const interim = liveInterimText.trim();
+    if (!committed) return interim;
+    if (!interim) return committed;
+    return `${committed} ${interim}`;
+  }, [draftCommittedText, liveInterimText]);
+
   const currentPhrase = useMemo<MobileTranscript>(
     () => ({
-      id: isRecording ? 'live-stream' : 'last-recognized',
-      unicode: liveInterimText || lastRecognizedText,
+      id: isRecording ? 'live-stream' : 'live-draft',
+      unicode: fullDraftText || lastRecognizedText,
       karthika: '',
       timestamp: 'Just now',
     }),
-    [isRecording, lastRecognizedText, liveInterimText],
+    [fullDraftText, isRecording, lastRecognizedText],
   );
 
   return {
@@ -954,10 +1021,13 @@ export function useMobileVoiceStream({
     speechAvailable,
     errorMessage,
     liveInterimText,
+    draftCommittedText,
+    fullDraftText,
     lastRecognizedText,
     elapsed,
     levels,
     sentBadge,
+    savedBadge,
     currentPhrase,
     pairWithCode,
     unpairSession,
@@ -965,6 +1035,9 @@ export function useMobileVoiceStream({
     startMic,
     stopMic,
     sendCurrentPhrase,
+    saveSession,
+    loadTranscriptText,
+    clearDraft,
     clearError,
   };
 }

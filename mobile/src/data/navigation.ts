@@ -1,5 +1,6 @@
 // [data] Shared mobile navigation tabs and sync mode metadata
 
+import type { SegmentOption } from '../components/ui';
 import type { SyncMode } from '../lib/mockData';
 
 export type MobileTab = 'speak' | 'pair' | 'history';
@@ -45,3 +46,10 @@ export const SYNC_MODE_META: Record<SyncMode, SyncModeOption> = {
   unicode: SYNC_MODE_OPTIONS[0],
   karthika: SYNC_MODE_OPTIONS[1],
 };
+
+export const MOBILE_ENCODING_OPTIONS: readonly SegmentOption<SyncMode>[] = SYNC_MODE_OPTIONS.map(
+  (option) => ({
+    id: option.id,
+    label: option.shortLabel,
+  }),
+);

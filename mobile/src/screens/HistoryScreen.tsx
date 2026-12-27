@@ -1,75 +1,53 @@
-// [screens] Searchable local Malayalam transcript history screen reusing TranscriptCard
-
 import { useCallback, useMemo, useState } from 'react';
+import { SavedTranscriptCard } from '../components/history';
 import {
   ActionButton,
   GlassCard,
   MaterialIcon,
   ScreenHeader,
-  TranscriptCard,
+  SegmentedControl,
 } from '../components/ui';
-import { SYNC_MODE_META } from '../data/navigation';
-import { useCopyFeedback, useTransientState } from '../hooks';
-import {
-  getTranscriptText,
-  sendTranscriptToDesktop,
-  type PairingState,
-} from '../lib/bridge';
-import type { MobileTranscript, SyncMode } from '../lib/mockData';
+import { MOBILE_ENCODING_OPTIONS, SYNC_MODE_META } from '../data/navigation';
+import { useCopyFeedback } from '../hooks';
+import type { SyncMode } from '../lib/mockData';
+import type { SavedTranscript } from '../storage/transcriptDb';
 
 interface HistoryScreenProps {
-  history: MobileTranscript[];
+  history: SavedTranscript[];
   syncMode: SyncMode;
-  pairing: PairingState;
+  onSyncModeChange: (mode: SyncMode) => void;
+  onLoadEntry: (entry: SavedTranscript) => void;
   onDeleteItem: (id: string) => void;
-  onOpenPair: () => void;
+  onClearAll: () => void;
 }
 
-/**
- * Displays filtered saved transcripts with clipboard copy, resend, and local deletion controls.
- */
 export function HistoryScreen({
   history,
   syncMode,
-  pairing,
+  onSyncModeChange,
+  onLoadEntry,
   onDeleteItem,
-  onOpenPair,
+  onClearAll,
 }: HistoryScreenProps) {
   const [query, setQuery] = useState('');
-  const { copiedKey: copiedId, copy } = useCopyFeedback<string>();
-  const { value: sentId, trigger: triggerSent } = useTransientState<string>();
-  const { value: pulling, trigger: triggerPull } = useTransientState<boolean>(900);
+  const { copiedKey, copy } = useCopyFeedback<string>();
 
   const visibleHistory = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return history;
-    return history.filter((item) =>
-      item.unicode.toLowerCase().includes(normalizedQuery),
+    return history.filter(
+      (item) =>
+        item.title.toLowerCase().includes(normalizedQuery) ||
+        item.text.toLowerCase().includes(normalizedQuery),
     );
   }, [history, query]);
 
   const handleCopy = useCallback(
-    (entry: MobileTranscript) => {
-      void copy(getTranscriptText(entry, syncMode), entry.id);
+    (key: string, text: string) => {
+      void copy(text, key);
     },
-    [copy, syncMode],
+    [copy],
   );
-
-  const handleResend = useCallback(
-    async (entry: MobileTranscript) => {
-      if (!pairing.connected) {
-        onOpenPair();
-        return;
-      }
-      await sendTranscriptToDesktop(entry);
-      triggerSent(entry.id);
-    },
-    [onOpenPair, pairing.connected, triggerSent],
-  );
-
-  const handlePullSync = useCallback(() => {
-    triggerPull(true);
-  }, [triggerPull]);
 
   return (
     <div className="relative z-10 flex-1 flex flex-col gap-4">
@@ -77,21 +55,9 @@ export function HistoryScreen({
         title="History"
         subtitle={SYNC_MODE_META[syncMode].historySubtitle}
         rightAction={
-          <ActionButton
-            variant="glass"
-            size="md"
-            ariaLabel="Sync history with desktop"
-            className="shrink-0"
-            icon={
-              <MaterialIcon
-                name="sync"
-                className={`text-[18px] ${pulling ? 'animate-spin text-primary' : ''}`}
-              />
-            }
-            onClick={handlePullSync}
-          >
-            {pulling ? 'Syncing' : 'Sync'}
-          </ActionButton>
+          <span className="px-3 py-1 rounded-full glass-tier-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+            {history.length} saved
+          </span>
         }
       />
 
@@ -109,29 +75,46 @@ export function HistoryScreen({
         />
       </label>
 
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex-1 max-w-[210px]">
+          <SegmentedControl
+            options={MOBILE_ENCODING_OPTIONS}
+            value={syncMode}
+            onChange={onSyncModeChange}
+            ariaLabel="History copy format"
+          />
+        </div>
+
+        {history.length > 0 && (
+          <ActionButton
+            variant="danger-hover"
+            size="sm"
+            icon={<MaterialIcon name="delete_sweep" className="text-[16px]" />}
+            onClick={onClearAll}
+          >
+            Clear All
+          </ActionButton>
+        )}
+      </div>
+
       <section aria-label="Saved transcripts" className="flex flex-col gap-3">
         {visibleHistory.length === 0 ? (
           <GlassCard
             variant="tier-2"
             className="rounded-2xl p-6 text-center font-body font-semibold text-body-md text-on-surface-variant"
           >
-            No transcripts found
+            {query ? 'No matching transcripts' : 'No saved transcripts yet'}
           </GlassCard>
         ) : (
           visibleHistory.map((entry) => (
-            <TranscriptCard
+            <SavedTranscriptCard
               key={entry.id}
               entry={entry}
-              syncMode={syncMode}
-              statusSlot={
-                <span className="font-body font-semibold text-label-sm text-on-surface-variant tabular-nums">
-                  {entry.timestamp}
-                </span>
-              }
-              copied={copiedId === entry.id}
-              sent={sentId === entry.id}
+              showKarthika={syncMode === 'karthika'}
+              copiedUnicode={copiedKey === `${entry.id}-unicode`}
+              copiedKarthika={copiedKey === `${entry.id}-karthika`}
               onCopy={handleCopy}
-              onSend={handleResend}
+              onLoad={onLoadEntry}
               onDelete={onDeleteItem}
             />
           ))
@@ -139,7 +122,7 @@ export function HistoryScreen({
       </section>
 
       <p className="font-body font-semibold text-label-sm text-on-surface-variant text-center pt-1">
-        Stored locally on your phone
+        Stored locally in IndexedDB
       </p>
     </div>
   );

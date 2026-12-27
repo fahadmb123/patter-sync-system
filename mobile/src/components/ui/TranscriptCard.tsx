@@ -1,5 +1,6 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import type { MobileTranscript, SyncMode } from '../../lib/mockData';
+import { convertUnicodeToMlttKarthika } from '../../utils/mlttKarthikaConverter';
 import { ActionButton } from './ActionButton';
 import { GlassCard } from './GlassCard';
 import { IconButton } from './IconButton';
@@ -16,8 +17,12 @@ interface TranscriptCardProps {
   copied: boolean;
   sent?: boolean;
   sendLabel?: string;
+  copiedLabel?: string;
+  sentLabel?: string;
+  sendIcon?: ReactNode;
   onCopy: (entry: MobileTranscript) => void;
   onSend: (entry: MobileTranscript) => void;
+  onClear?: () => void;
   onDelete?: (id: string) => void;
 }
 
@@ -32,12 +37,23 @@ export const TranscriptCard = memo(function TranscriptCard({
   isLive = false,
   copied,
   sent = false,
-  sendLabel = 'Send',
+  sendLabel = 'Save',
+  copiedLabel = 'Copied!',
+  sentLabel = 'Saved!',
+  sendIcon,
   onCopy,
   onSend,
+  onClear,
   onDelete,
 }: TranscriptCardProps) {
   const hasText = entry.unicode.trim().length > 0;
+  const karthikaText = useMemo(
+    () =>
+      syncMode === 'karthika' && hasText
+        ? entry.karthika || convertUnicodeToMlttKarthika(entry.unicode)
+        : '',
+    [entry.karthika, entry.unicode, hasText, syncMode],
+  );
 
   return (
     <GlassCard
@@ -50,7 +66,8 @@ export const TranscriptCard = memo(function TranscriptCard({
 
       {hasText ? (
         <p
-          className={`font-malayalam text-malayalam-card leading-[1.75] py-0.5 text-pretty ${
+          lang="ml"
+          className={`font-malayalam font-normal text-malayalam-card leading-[1.7] tracking-[0.01em] py-0.5 text-pretty break-words ${
             isLive ? 'text-on-surface/80' : 'text-on-surface'
           }`}
         >
@@ -62,9 +79,9 @@ export const TranscriptCard = memo(function TranscriptCard({
         </p>
       )}
 
-      {syncMode === 'karthika' && entry.karthika && (
+      {syncMode === 'karthika' && karthikaText && (
         <code className="font-mono text-mono-sm text-primary glass-tier-3 px-3 py-2 rounded-DEFAULT break-words">
-          {entry.karthika}
+          {karthikaText}
         </code>
       )}
 
@@ -82,22 +99,33 @@ export const TranscriptCard = memo(function TranscriptCard({
             />
           )}
 
+          {onClear && hasText && (
+            <IconButton
+              icon="backspace"
+              variant="ghost-danger"
+              size="sm"
+              ariaLabel="Clear draft"
+              onClick={onClear}
+            />
+          )}
+
           <ActionButton
             variant="glass"
             size="sm"
             disabled={!hasText}
             onClick={() => onCopy(entry)}
           >
-            {copied ? 'Copied!' : 'Copy'}
+            {copied ? copiedLabel : 'Copy'}
           </ActionButton>
 
           <ActionButton
             variant="primary"
             size="sm"
             disabled={!hasText}
+            icon={sendIcon}
             onClick={() => onSend(entry)}
           >
-            {sent ? 'Sent!' : sendLabel}
+            {sent ? sentLabel : sendLabel}
           </ActionButton>
         </div>
       </div>

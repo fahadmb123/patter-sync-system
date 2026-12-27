@@ -1,5 +1,6 @@
 import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HistoryDrawer } from './components/history';
 import {
   AmbientBackdrop,
   AuthSplash,
@@ -17,6 +18,7 @@ import {
 } from './lib/authApi';
 import { authBridge, type PairingState } from './lib/bridge';
 import { SpeakScreen } from './screens/SpeakScreen';
+import type { SavedTranscript } from './storage/transcriptDb';
 
 type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
 
@@ -73,6 +75,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<MobileTab>('speak');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
 
   const handledCodesRef = useRef<Set<string>>(new Set());
   const pkceSessionRef = useRef<{ state: string; codeVerifier: string } | null>(null);
@@ -85,13 +88,14 @@ export function App() {
     history,
     handleSyncModeChange,
     handleAutoSendChange,
-    refreshHistory,
+    handleSaveToHistory,
     handleDeleteHistoryItem,
+    handleClearHistory,
   } = useMobileRelayState();
 
   const voiceStream = useMobileVoiceStream({
     enabled: authStatus === 'authenticated',
-    onCommitted: refreshHistory,
+    onTranscriptSaved: handleSaveToHistory,
   });
 
   const pairing = useMemo<PairingState>(
@@ -308,6 +312,16 @@ export function App() {
   const handleDonePairing = useCallback(() => setActiveTab('speak'), []);
   const handleOpenSidebar = useCallback(() => setSidebarOpen(true), []);
   const handleCloseSidebar = useCallback(() => setSidebarOpen(false), []);
+  const handleOpenHistoryDrawer = useCallback(() => setHistoryDrawerOpen(true), []);
+  const handleCloseHistoryDrawer = useCallback(() => setHistoryDrawerOpen(false), []);
+
+  const handleLoadToSpeak = useCallback(
+    (entry: SavedTranscript) => {
+      voiceStream.loadTranscriptText(entry.text);
+      setActiveTab('speak');
+    },
+    [voiceStream.loadTranscriptText],
+  );
 
   if (authStatus === 'checking') {
     return (
@@ -367,18 +381,22 @@ export function App() {
         <SpeakScreen
           pairing={pairing}
           syncMode={syncMode}
+          historyCount={history.length}
           isRecording={voiceStream.isRecording}
           isSocketConnected={voiceStream.isSocketConnected}
           isLaptopConnected={voiceStream.isLaptopConnected}
           elapsed={voiceStream.elapsed}
           levels={voiceStream.levels}
           liveInterimText={voiceStream.liveInterimText}
-          lastRecognizedText={voiceStream.lastRecognizedText}
           currentPhrase={voiceStream.currentPhrase}
           sentBadge={voiceStream.sentBadge}
+          savedBadge={voiceStream.savedBadge}
           errorMessage={voiceStream.errorMessage}
           onToggleMic={voiceStream.toggleMic}
-          onSendCurrentPhrase={voiceStream.sendCurrentPhrase}
+          onSyncModeChange={handleSyncModeChange}
+          onSaveSession={voiceStream.saveSession}
+          onClearDraft={voiceStream.clearDraft}
+          onOpenHistory={handleOpenHistoryDrawer}
           onClearError={voiceStream.clearError}
           onOpenPair={handleOpenPair}
         />
@@ -403,13 +421,25 @@ export function App() {
             <HistoryScreen
               history={history}
               syncMode={syncMode}
-              pairing={pairing}
+              onSyncModeChange={handleSyncModeChange}
+              onLoadEntry={handleLoadToSpeak}
               onDeleteItem={handleDeleteHistoryItem}
-              onOpenPair={handleOpenPair}
+              onClearAll={handleClearHistory}
             />
           )}
         </Suspense>
       )}
+
+      <HistoryDrawer
+        open={historyDrawerOpen}
+        history={history}
+        syncMode={syncMode}
+        onSyncModeChange={handleSyncModeChange}
+        onLoadEntry={handleLoadToSpeak}
+        onDeleteItem={handleDeleteHistoryItem}
+        onClearAll={handleClearHistory}
+        onClose={handleCloseHistoryDrawer}
+      />
     </MobileShell>
   );
 }
