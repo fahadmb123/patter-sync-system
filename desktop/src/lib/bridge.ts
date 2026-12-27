@@ -11,6 +11,21 @@ const STORAGE_KEYS = {
 const DEFAULT_API_KEY = 'ps-stt-key-982348293482';
 const DEFAULT_WEB_APP_URL = 'http://localhost:5175';
 
+export interface TranscriptBackupPayload {
+  id: string;
+  title: string;
+  text: string;
+  createdAt: number;
+  karthika?: string;
+}
+
+export interface StorageEstimateInfo {
+  usageBytes: number;
+  quotaBytes: number;
+  persisted: boolean;
+  supported: boolean;
+}
+
 interface ElectronBridge {
   isElectron?: boolean;
   minimize?: () => void;
@@ -23,6 +38,10 @@ interface ElectronBridge {
   saveRefreshToken?: (token: string) => Promise<void>;
   getRefreshToken?: () => Promise<string | null>;
   clearRefreshToken?: () => Promise<void>;
+  getStorageLocation?: () => Promise<string>;
+  chooseStorageFolder?: () => Promise<string | null>;
+  openStorageFolder?: () => Promise<boolean>;
+  writeTranscriptBackup?: (payload: TranscriptBackupPayload) => Promise<boolean>;
 }
 
 declare global {
@@ -299,6 +318,98 @@ export function clearSavedSessionId(): void {
   }
 }
 
+export function formatByteSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = bytes;
+  let idx = 0;
+  while (value >= 1024 && idx < units.length - 1) {
+    value /= 1024;
+    idx += 1;
+  }
+  const decimals = idx === 0 ? 0 : value >= 10 ? 1 : 2;
+  return `${value.toFixed(decimals)} ${units[idx]}`;
+}
+
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (navigator.storage?.persist) {
+      return await navigator.storage.persist();
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+export async function getStorageEstimate(): Promise<StorageEstimateInfo> {
+  const supported = Boolean(typeof navigator !== 'undefined' && navigator.storage?.estimate);
+  if (!supported) {
+    return { usageBytes: 0, quotaBytes: 0, persisted: false, supported: false };
+  }
+
+  try {
+    const [estimate, persisted] = await Promise.all([
+      navigator.storage.estimate(),
+      navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(false),
+    ]);
+    return {
+      usageBytes: estimate.usage ?? 0,
+      quotaBytes: estimate.quota ?? 0,
+      persisted,
+      supported: true,
+    };
+  } catch {
+    return { usageBytes: 0, quotaBytes: 0, persisted: false, supported: false };
+  }
+}
+
+export async function getStorageLocation(): Promise<string> {
+  if (window.electronAPI?.getStorageLocation) {
+    try {
+      return await window.electronAPI.getStorageLocation();
+    } catch {
+      return '';
+    }
+  }
+  return 'Browser IndexedDB (Desktop folder export requires Electron)';
+}
+
+export async function chooseStorageFolder(): Promise<string | null> {
+  if (window.electronAPI?.chooseStorageFolder) {
+    try {
+      return await window.electronAPI.chooseStorageFolder();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export async function openStorageFolder(): Promise<boolean> {
+  if (window.electronAPI?.openStorageFolder) {
+    try {
+      return await window.electronAPI.openStorageFolder();
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export async function writeTranscriptBackupFile(
+  entry: TranscriptBackupPayload,
+): Promise<boolean> {
+  if (window.electronAPI?.writeTranscriptBackup) {
+    try {
+      return await window.electronAPI.writeTranscriptBackup(entry);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export const bridge = {
   isElectronRuntime,
   copyToClipboard,
@@ -311,4 +422,8 @@ export const bridge = {
   saveRefreshToken,
   getRefreshToken,
   clearRefreshToken,
+  getStorageLocation,
+  chooseStorageFolder,
+  openStorageFolder,
+  writeTranscriptBackupFile,
 };

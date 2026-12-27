@@ -1,12 +1,14 @@
 // [electron] Main process entry managing frameless window lifecycle, deep links, and safeStorage IPC
 
-import { app, BrowserWindow, clipboard, ipcMain, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const CUSTOM_PROTOCOL = 'pattersync';
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['https:', 'http:']);
 const SESSION_FILENAME = 'session.enc';
+const STORAGE_CONFIG_FILENAME = 'storage-config.json';
+const DEFAULT_TRANSCRIPTS_DIRNAME = 'PatterSync Transcripts';
 
 const IPC_CHANNELS = {
   windowMinimize: 'window:minimize',
@@ -19,6 +21,10 @@ const IPC_CHANNELS = {
   authSaveRefreshToken: 'auth:save-refresh-token',
   authGetRefreshToken: 'auth:get-refresh-token',
   authClearRefreshToken: 'auth:clear-refresh-token',
+  storageGetLocation: 'storage:get-location',
+  storageChooseFolder: 'storage:choose-folder',
+  storageOpenFolder: 'storage:open-folder',
+  storageWriteTranscript: 'storage:write-transcript',
 } as const;
 
 let mainWindow: BrowserWindow | null = null;
@@ -27,6 +33,71 @@ let rendererAuthListenerReady = false;
 
 function getSessionFilePath(): string {
   return path.join(app.getPath('userData'), SESSION_FILENAME);
+}
+
+function getStorageConfigPath(): string {
+  return path.join(app.getPath('userData'), STORAGE_CONFIG_FILENAME);
+}
+
+function getDefaultTranscriptsDir(): string {
+  return path.join(app.getPath('documents'), DEFAULT_TRANSCRIPTS_DIRNAME);
+}
+
+async function readTranscriptsDir(): Promise<string> {
+  try {
+    const raw = await fs.readFile(getStorageConfigPath(), 'utf8');
+    const parsed = JSON.parse(raw) as { transcriptsDir?: unknown };
+    if (typeof parsed.transcriptsDir === 'string' && parsed.transcriptsDir.trim().length > 0) {
+      return parsed.transcriptsDir.trim();
+    }
+  } catch {
+    return getDefaultTranscriptsDir();
+  }
+  return getDefaultTranscriptsDir();
+}
+
+async function writeTranscriptsDir(dirPath: string): Promise<void> {
+  const normalized = path.resolve(dirPath.trim());
+  const configPath = getStorageConfigPath();
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
+  await fs.writeFile(configPath, JSON.stringify({ transcriptsDir: normalized }, null, 2), 'utf8');
+}
+
+function padTwo(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function buildBackupFileBaseName(id: string, createdAt: number): string {
+  const date = new Date(createdAt);
+  const stamp = Number.isNaN(date.getTime())
+    ? String(Date.now())
+    : `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}_${padTwo(date.getHours())}-${padTwo(date.getMinutes())}-${padTwo(date.getSeconds())}`;
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12) || 'entry';
+  return `pattersync_${stamp}_${safeId}`;
+}
+
+interface TranscriptBackupPayload {
+  id: string;
+  title: string;
+  text: string;
+  createdAt: number;
+  karthika?: string;
+}
+
+function formatBackupTextContent(payload: TranscriptBackupPayload): string {
+  const timestamp = new Date(payload.createdAt).toLocaleString();
+  const lines = [
+    payload.title,
+    `Saved: ${timestamp}`,
+    '',
+    'Malayalam Unicode:',
+    payload.text,
+  ];
+  const karthika = payload.karthika?.trim() ?? '';
+  if (karthika && karthika !== payload.text.trim()) {
+    lines.push('', 'ML-TT Karthika:', karthika);
+  }
+  return `${lines.join('\n')}\n`;
 }
 
 function extractDeepLink(argv: string[]): string | null {
@@ -165,6 +236,89 @@ function registerIpcHandlers(): void {
     pendingDeepLink = null;
     return nextUrl;
   });
+
+  ipcMain.handle(IPC_CHANNELS.storageGetLocation, async (): Promise<string> => {
+    return readTranscriptsDir();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.storageChooseFolder, async (event): Promise<string | null> => {
+    const target = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+    const currentDir = await readTranscriptsDir();
+    const dialogOptions = {
+      title: 'Select Transcript Storage Folder',
+      defaultPath: currentDir,
+      properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[],
+    };
+
+    const result =
+      target && !target.isDestroyed()
+        ? await dialog.showOpenDialog(target, dialogOptions)
+        : await dialog.showOpenDialog(dialogOptions);
+
+    if (result.canceled || result.filePaths.length === 0) return null;
+
+    const selectedDir = path.resolve(result.filePaths[0]);
+    await fs.mkdir(selectedDir, { recursive: true });
+    await writeTranscriptsDir(selectedDir);
+    return selectedDir;
+  });
+
+  ipcMain.handle(IPC_CHANNELS.storageOpenFolder, async (): Promise<boolean> => {
+    try {
+      const targetDir = await readTranscriptsDir();
+      await fs.mkdir(targetDir, { recursive: true });
+      const errorMessage = await shell.openPath(targetDir);
+      return errorMessage === '';
+    } catch {
+      return false;
+    }
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.storageWriteTranscript,
+    async (_event, rawPayload: unknown): Promise<boolean> => {
+      if (!rawPayload || typeof rawPayload !== 'object') return false;
+      const candidate = rawPayload as Record<string, unknown>;
+      const id = typeof candidate.id === 'string' ? candidate.id.trim() : '';
+      const title = typeof candidate.title === 'string' ? candidate.title.trim() : '';
+      const text = typeof candidate.text === 'string' ? candidate.text.trim() : '';
+      const createdAt =
+        typeof candidate.createdAt === 'number' && Number.isFinite(candidate.createdAt)
+          ? candidate.createdAt
+          : 0;
+      const karthika =
+        typeof candidate.karthika === 'string' ? candidate.karthika.trim() : undefined;
+
+      if (!id || !text || createdAt <= 0) return false;
+
+      const payload: TranscriptBackupPayload = {
+        id,
+        title: title || 'Saved Transcript',
+        text,
+        createdAt,
+        ...(karthika ? { karthika } : {}),
+      };
+
+      try {
+        const targetDir = await readTranscriptsDir();
+        await fs.mkdir(targetDir, { recursive: true });
+        const baseName = buildBackupFileBaseName(payload.id, payload.createdAt);
+        await fs.writeFile(
+          path.join(targetDir, `${baseName}.txt`),
+          formatBackupTextContent(payload),
+          'utf8',
+        );
+        await fs.writeFile(
+          path.join(targetDir, `${baseName}.json`),
+          JSON.stringify(payload, null, 2),
+          'utf8',
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  );
 }
 
 function createMainWindow(): void {

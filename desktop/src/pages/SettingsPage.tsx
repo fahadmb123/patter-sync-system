@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DevicePairingCard } from '../components/settings';
 import {
   ActionButton,
@@ -16,12 +16,20 @@ import {
 } from '../data/desktopConfig';
 import { useTransientState } from '../hooks';
 import {
+  chooseStorageFolder,
+  formatByteSize,
   getApiKey,
   getAutoCopy,
   getLegacyCopyMode,
+  getStorageEstimate,
+  getStorageLocation,
+  isElectronRuntime,
+  openStorageFolder,
+  requestPersistentStorage,
   saveApiKey,
   setAutoCopy as persistAutoCopy,
   setLegacyCopyMode,
+  type StorageEstimateInfo,
 } from '../lib/bridge';
 
 interface SettingsPageProps {
@@ -35,6 +43,13 @@ interface SettingsPageProps {
   onNewCode: () => void;
   onLogOut: () => void;
 }
+
+const EMPTY_STORAGE_INFO: StorageEstimateInfo = {
+  usageBytes: 0,
+  quotaBytes: 0,
+  persisted: false,
+  supported: false,
+};
 
 export function SettingsPage({
   sessionId,
@@ -50,9 +65,30 @@ export function SettingsPage({
   const [apiKey, setApiKey] = useState(() => getApiKey());
   const [legacyMode, setLegacyMode] = useState(() => getLegacyCopyMode());
   const [autoCopy, setAutoCopyState] = useState(() => getAutoCopy());
+  const [storagePath, setStoragePath] = useState('');
+  const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>(EMPTY_STORAGE_INFO);
+  const electronAvailable = isElectronRuntime();
 
   const { value: savedKey, trigger: triggerSavedKey } = useTransientState<boolean>(1500);
+  const { value: folderChanged, trigger: triggerFolderChanged } = useTransientState<boolean>(1600);
   const { value: checkedUpdates, trigger: triggerUpdates } = useTransientState<boolean>(1800);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      await requestPersistentStorage();
+      const [location, estimate] = await Promise.all([
+        getStorageLocation(),
+        getStorageEstimate(),
+      ]);
+      if (!active) return;
+      setStoragePath(location);
+      setStorageInfo(estimate);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSaveKey = useCallback(() => {
     saveApiKey(apiKey);
@@ -68,6 +104,17 @@ export function SettingsPage({
   const handleAutoCopyToggle = useCallback((enabled: boolean) => {
     setAutoCopyState(enabled);
     persistAutoCopy(enabled);
+  }, []);
+
+  const handleChangeFolder = useCallback(async () => {
+    const chosen = await chooseStorageFolder();
+    if (!chosen) return;
+    setStoragePath(chosen);
+    triggerFolderChanged(true);
+  }, [triggerFolderChanged]);
+
+  const handleOpenFolder = useCallback(() => {
+    void openStorageFolder();
   }, []);
 
   return (
@@ -92,6 +139,76 @@ export function SettingsPage({
               onCopyCode={onCopyCode}
               onNewCode={onNewCode}
             />
+          </GlassCard>
+
+          <GlassCard
+            as="article"
+            variant="tier-2"
+            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-col gap-4"
+          >
+            <PaneHeader
+              title="Storage Location"
+              badge={
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-body font-semibold text-[11px] ${
+                    storageInfo.persisted
+                      ? 'bg-emerald-container text-on-emerald-container'
+                      : 'glass-tier-3 text-on-surface-variant'
+                  }`}
+                >
+                  <MaterialIcon name="hard_drive" className="text-[13px]" />
+                  <span>{storageInfo.persisted ? 'Persistent' : 'On-Device'}</span>
+                </span>
+              }
+            />
+
+            <div className="rounded-lg glass-tier-3 px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <span className="font-mono text-mono-sm text-on-surface break-all select-all">
+                {storagePath || 'Loading path...'}
+              </span>
+              {folderChanged && (
+                <span className="font-body font-semibold text-label-sm text-primary shrink-0">
+                  Updated
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2 text-on-surface-variant font-body text-label-sm">
+                <span className="tabular-nums">
+                  {storageInfo.supported
+                    ? `IndexedDB: ${formatByteSize(storageInfo.usageBytes)} used of ${formatByteSize(storageInfo.quotaBytes)}`
+                    : 'IndexedDB active on this device'}
+                </span>
+                {electronAvailable && (
+                  <>
+                    <span aria-hidden="true">&bull;</span>
+                    <span>Saved sessions also export as .txt and .json files</span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
+                <ActionButton
+                  variant="glass"
+                  size="sm"
+                  disabled={!electronAvailable}
+                  icon={<MaterialIcon name="drive_file_move" className="text-[16px]" />}
+                  onClick={handleChangeFolder}
+                >
+                  Change Folder
+                </ActionButton>
+                <ActionButton
+                  variant="primary"
+                  size="sm"
+                  disabled={!electronAvailable}
+                  icon={<MaterialIcon name="folder_open" className="text-[16px]" />}
+                  onClick={handleOpenFolder}
+                >
+                  Open Folder
+                </ActionButton>
+              </div>
+            </div>
           </GlassCard>
 
           <GlassCard

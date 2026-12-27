@@ -1,4 +1,6 @@
 import Dexie, { type Table } from 'dexie';
+import { requestPersistentStorage, writeTranscriptBackupFile } from '../lib/bridge';
+import { convertUnicodeToMlttKarthika } from '../utils/mlttKarthikaConverter';
 
 export interface SavedTranscript {
   id: string;
@@ -98,6 +100,13 @@ export function parseSavedTranscriptPayload(raw: unknown): SavedTranscript | nul
 }
 
 let legacyMigrationPromise: Promise<void> | null = null;
+let persistenceRequested = false;
+
+function ensurePersistentStorage(): void {
+  if (persistenceRequested) return;
+  persistenceRequested = true;
+  void requestPersistentStorage();
+}
 
 async function migrateLegacyLocalStorageHistory(): Promise<void> {
   if (legacyMigrationPromise) return legacyMigrationPromise;
@@ -146,6 +155,7 @@ async function migrateLegacyLocalStorageHistory(): Promise<void> {
 }
 
 export async function listSavedTranscripts(): Promise<SavedTranscript[]> {
+  ensurePersistentStorage();
   await migrateLegacyLocalStorageHistory();
   return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
 }
@@ -153,8 +163,17 @@ export async function listSavedTranscripts(): Promise<SavedTranscript[]> {
 export async function saveTranscriptRecord(
   entry: SavedTranscript,
 ): Promise<SavedTranscript[]> {
+  ensurePersistentStorage();
   await migrateLegacyLocalStorageHistory();
   await desktopTranscriptDb.transcripts.put(entry);
+  const karthika = convertUnicodeToMlttKarthika(entry.text);
+  void writeTranscriptBackupFile({
+    id: entry.id,
+    title: entry.title,
+    text: entry.text,
+    createdAt: entry.createdAt,
+    ...(karthika && karthika !== entry.text ? { karthika } : {}),
+  });
   return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
 }
 

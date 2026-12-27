@@ -17,7 +17,7 @@ import {
   setInMemoryAccessToken,
   type DesktopAuthUser,
 } from './lib/authApi';
-import { bridge } from './lib/bridge';
+import { bridge, requestPersistentStorage } from './lib/bridge';
 import { LiveWorkspace } from './pages/LiveWorkspace';
 import type { SavedTranscript } from './storage/transcriptDb';
 
@@ -115,6 +115,10 @@ export function App() {
   }, [accessToken]);
 
   useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
+
+  useEffect(() => {
     let mounted = true;
 
     void restoreSessionOnStartup().then((outcome) => {
@@ -208,6 +212,10 @@ export function App() {
       window.clearInterval(timer);
     };
   }, [authStatus, finalizeAuthenticatedSession, pendingPkce]);
+
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
 
   useEffect(() => {
     let mounted = true;

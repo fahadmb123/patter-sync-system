@@ -13,7 +13,19 @@ const IPC_CHANNELS = {
   authSaveRefreshToken: 'auth:save-refresh-token',
   authGetRefreshToken: 'auth:get-refresh-token',
   authClearRefreshToken: 'auth:clear-refresh-token',
+  storageGetLocation: 'storage:get-location',
+  storageChooseFolder: 'storage:choose-folder',
+  storageOpenFolder: 'storage:open-folder',
+  storageWriteTranscript: 'storage:write-transcript',
 } as const;
+
+interface TranscriptBackupPayload {
+  id: string;
+  title: string;
+  text: string;
+  createdAt: number;
+  karthika?: string;
+}
 
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
@@ -39,4 +51,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke(IPC_CHANNELS.authGetRefreshToken),
   clearRefreshToken: (): Promise<void> =>
     ipcRenderer.invoke(IPC_CHANNELS.authClearRefreshToken),
+  getStorageLocation: (): Promise<string> =>
+    ipcRenderer.invoke(IPC_CHANNELS.storageGetLocation),
+  chooseStorageFolder: (): Promise<string | null> =>
+    ipcRenderer.invoke(IPC_CHANNELS.storageChooseFolder),
+  openStorageFolder: (): Promise<boolean> =>
+    ipcRenderer.invoke(IPC_CHANNELS.storageOpenFolder),
+  writeTranscriptBackup: (payload: TranscriptBackupPayload): Promise<boolean> =>
+    ipcRenderer.invoke(IPC_CHANNELS.storageWriteTranscript, payload),
 });
