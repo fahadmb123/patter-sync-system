@@ -21,7 +21,10 @@ export function resolveRouteGuardDecision(
   recoveryState: RecoveryGuardState,
   isDesktopHandoff = false,
 ): GuardDecision {
-  if (definition.access !== 'public' && isSessionLoading) {
+  if (
+    isSessionLoading &&
+    (definition.access === 'protected' || (definition.access === 'guest-only' && isDesktopHandoff))
+  ) {
     return { status: 'loading' };
   }
 

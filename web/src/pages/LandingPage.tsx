@@ -10,24 +10,14 @@ import {
 import { useDownloadNotice } from '../hooks';
 
 interface LandingPageProps {
-  signedInEmail?: string | null;
   onNavigateLogin?: () => void;
-  onSignOut?: () => void;
 }
 
-export function LandingPage({
-  signedInEmail,
-  onNavigateLogin,
-  onSignOut,
-}: LandingPageProps) {
+export function LandingPage({ onNavigateLogin }: LandingPageProps) {
   const { downloadNote, triggerDownload } = useDownloadNotice();
 
   return (
-    <PageLayout
-      signedInEmail={signedInEmail}
-      onOpenAuth={onNavigateLogin}
-      onSignOut={onSignOut}
-    >
+    <PageLayout onOpenAuth={onNavigateLogin}>
       <HeroSection downloadNote={downloadNote} onDownload={triggerDownload} />
 
       <MobileShowcaseSection />

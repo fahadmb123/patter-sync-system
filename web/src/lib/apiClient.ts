@@ -8,6 +8,11 @@ const REFRESH_BYPASS_PATHS = new Set<string>([
 ]);
 
 let activeRefreshPromise: Promise<boolean> | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+export function registerUnauthorizedHandler(handler: () => void): void {
+  unauthorizedHandler = handler;
+}
 
 async function tryRefreshSession(): Promise<boolean> {
   if (activeRefreshPromise) {
@@ -97,6 +102,7 @@ async function requestJson<TData>(
     if (refreshed) {
       return requestJson<TData>(method, path, body, true);
     }
+    unauthorizedHandler?.();
   }
 
   let payload: ApiResponseEnvelope<TData> | ApiErrorEnvelope | null = null;

@@ -1,7 +1,8 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useState } from 'react';
 import { NAV_LINKS, SITE_LINKS } from '../../data';
-import { useNavbarScroll } from '../../hooks';
+import { useNavbarScroll, useSignOutMutation } from '../../hooks';
+import { useAuthStore } from '../../stores';
 import { BrandMarkIcon, GitHubIcon, MaterialIcon } from '../ui';
 
 const NAVBAR_SPRING = {
@@ -59,15 +60,18 @@ function AuthActionContent({ isSignedIn }: AuthActionContentProps) {
 }
 
 interface NavbarProps {
-  signedInEmail?: string | null;
   onOpenAuth?: () => void;
-  onSignOut?: () => void;
 }
 
-export function Navbar({ signedInEmail, onOpenAuth, onSignOut }: NavbarProps) {
+export function Navbar({ onOpenAuth }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { scrolled, barWidth, padX, mobileMenuWidth } = useNavbarScroll();
-  const isSignedIn = Boolean(signedInEmail);
+  const isSignedIn = useAuthStore((s) => s.isAuthenticated);
+  const signOutMutation = useSignOutMutation();
+
+  function handleSignOut() {
+    signOutMutation.mutate();
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -142,11 +146,12 @@ export function Navbar({ signedInEmail, onOpenAuth, onSignOut }: NavbarProps) {
                 {isSignedIn ? (
                   <motion.button
                     type="button"
-                    onClick={onSignOut}
+                    disabled={signOutMutation.isPending}
+                    onClick={handleSignOut}
                     initial={false}
                     animate={{ borderRadius: scrolled ? 20 : 8 }}
                     transition={NAVBAR_SPRING}
-                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 lg:px-5 2xl:px-6 py-2 font-body font-bold text-label-sm lg:text-label-lg glass-tier-3 text-on-surface hover:text-primary transition-colors duration-state-change whitespace-nowrap"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 lg:px-5 2xl:px-6 py-2 font-body font-bold text-label-sm lg:text-label-lg glass-tier-3 text-on-surface hover:text-primary disabled:opacity-60 transition-colors duration-state-change whitespace-nowrap"
                   >
                     <AuthActionContent isSignedIn />
                   </motion.button>
@@ -218,11 +223,12 @@ export function Navbar({ signedInEmail, onOpenAuth, onSignOut }: NavbarProps) {
               {isSignedIn ? (
                 <button
                   type="button"
+                  disabled={signOutMutation.isPending}
                   onClick={() => {
                     setMenuOpen(false);
-                    onSignOut?.();
+                    handleSignOut();
                   }}
-                  className="sm:hidden mt-1 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-tier-3 font-body font-bold text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change"
+                  className="sm:hidden mt-1 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-tier-3 font-body font-bold text-label-lg text-on-surface hover:text-primary disabled:opacity-60 transition-colors duration-state-change"
                 >
                   <AuthActionContent isSignedIn />
                 </button>

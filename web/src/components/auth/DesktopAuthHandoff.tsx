@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSignOutMutation } from '../../hooks';
 import { createDesktopHandoffCode } from '../../services';
+import { useAuthStore } from '../../stores';
 import { AuthLayout } from '../layout';
 import { ActionButton, MaterialIcon } from '../ui';
 import { FormAlert } from './FormAlert';
 
 interface DesktopAuthHandoffProps {
-  email: string;
   handoffState?: string;
   codeChallenge?: string;
   onBackHome: () => void;
-  onSignOut: () => void;
 }
 
 let inFlightKey: string | null = null;
@@ -33,12 +33,12 @@ function buildDeepLinkUrl(code: string): string {
 }
 
 export function DesktopAuthHandoff({
-  email,
   handoffState,
   codeChallenge,
   onBackHome,
-  onSignOut,
 }: DesktopAuthHandoffProps) {
+  const email = useAuthStore((s) => s.user?.email ?? '');
+  const signOutMutation = useSignOutMutation();
   const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
   const [isAuthorizing, setIsAuthorizing] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -129,8 +129,9 @@ export function DesktopAuthHandoff({
         <div className="flex items-center justify-center gap-3 font-body text-label-sm pt-1">
           <button
             type="button"
-            onClick={onSignOut}
-            className="font-bold text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+            disabled={signOutMutation.isPending}
+            onClick={() => signOutMutation.mutate()}
+            className="font-bold text-on-surface-variant hover:text-primary disabled:opacity-50 transition-colors duration-state-change"
           >
             Use another account
           </button>

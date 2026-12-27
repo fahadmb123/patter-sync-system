@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import type {
   ForgotPasswordFormValues,
   ResetPasswordFormValues,
@@ -15,6 +16,7 @@ import {
   signUpUser,
   verifyPasswordResetOtp,
 } from '../services';
+import { useAuthStore } from '../stores';
 
 export const AUTH_SESSION_QUERY_KEY = ['auth', 'me'] as const;
 
@@ -25,14 +27,39 @@ export function useAuthSessionQuery() {
   });
 }
 
+export function useAuthSessionSync() {
+  const sessionQuery = useAuthSessionQuery();
+
+  useEffect(() => {
+    if (sessionQuery.isPending) return;
+
+    const store = useAuthStore.getState();
+    if (sessionQuery.data) {
+      store.setUser(sessionQuery.data);
+      return;
+    }
+
+    if (sessionQuery.isError) {
+      store.markSessionVerified();
+      return;
+    }
+
+    store.clearAuth();
+  }, [sessionQuery.data, sessionQuery.isError, sessionQuery.isPending]);
+
+  return sessionQuery;
+}
+
 export function useSignInMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: ['auth', 'signin'],
     mutationFn: (payload: SignInFormValues) => signInUser(payload),
-    onSuccess: (res) => {
+    onSuccess: async (res) => {
+      await queryClient.cancelQueries({ queryKey: AUTH_SESSION_QUERY_KEY });
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, res.user);
+      useAuthStore.getState().setUser(res.user);
     },
   });
 }
@@ -45,9 +72,11 @@ export function useSignOutMutation() {
     mutationFn: signOutUser,
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: AUTH_SESSION_QUERY_KEY });
+      useAuthStore.getState().clearAuth();
     },
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      useAuthStore.getState().clearAuth();
     },
   });
 }
