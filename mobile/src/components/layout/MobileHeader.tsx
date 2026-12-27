@@ -5,6 +5,7 @@ import { BrandLogo, GLASS_VARIANT_CLASSES, IconButton, StatusDot } from '../ui';
 interface MobileHeaderProps {
   pairing: PairingState;
   isSocketConnected?: boolean;
+  isLaptopConnected?: boolean;
   isListening?: boolean;
   onOpenPair: () => void;
   onOpenSidebar: () => void;
@@ -13,17 +14,24 @@ interface MobileHeaderProps {
 export const MobileHeader = memo(function MobileHeader({
   pairing,
   isSocketConnected = false,
+  isLaptopConnected = false,
   isListening = false,
   onOpenPair,
   onOpenSidebar,
 }: MobileHeaderProps) {
-  const statusLabel = !pairing.connected
+  const statusLabel = !pairing.pairingCode
     ? 'Pair Laptop'
-    : isListening
-      ? 'Listening...'
-      : isSocketConnected
-        ? 'Connected to Laptop'
-        : 'Connecting...';
+    : !isSocketConnected
+      ? 'Disconnected'
+      : isListening
+        ? 'Listening...'
+        : isLaptopConnected
+          ? 'Connected to Laptop'
+          : pairing.connected
+            ? 'Waiting for Laptop...'
+            : 'Reconnecting...';
+
+  const isHealthy = Boolean(pairing.pairingCode) && isSocketConnected && pairing.connected;
 
   return (
     <header className="flex items-center justify-between gap-2 py-1 min-w-0">
@@ -35,7 +43,7 @@ export const MobileHeader = memo(function MobileHeader({
           onClick={onOpenPair}
           className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-full ${GLASS_VARIANT_CLASSES['tier-3']} transition-colors duration-state-change`}
         >
-          <StatusDot connected={pairing.connected && isSocketConnected} />
+          <StatusDot connected={isHealthy} />
           <span className="font-body font-bold text-[11px] sm:text-label-sm text-on-surface whitespace-nowrap">
             {statusLabel}
           </span>

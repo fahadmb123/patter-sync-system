@@ -3,9 +3,14 @@ import { SpeechRecognition } from '@capgo/capacitor-speech-recognition';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import {
+  clearMobileSessionId,
+  extractPairingCode,
+  getSavedMobileSessionId,
   IDLE_AUDIO_LEVELS,
   LEVEL_BAR_COUNT,
+  saveMobileSessionId,
   sendTranscriptToDesktop,
+  subscribeAuthResume,
 } from '../lib/bridge';
 import type { MobileTranscript } from '../lib/mockData';
 import {
@@ -13,6 +18,9 @@ import {
   emitTranscriptUpdate,
   emitVoiceStatus,
   joinRelaySession,
+  leaveRelaySession,
+  SOCKET_EVENTS,
+  type DeviceConnectionBroadcast,
 } from '../services/socketClient';
 
 interface BrowserSpeechRecognitionAlternative {
@@ -59,10 +67,13 @@ declare global {
 }
 
 export interface UseMobileVoiceStreamOptions {
-  sessionId: string;
   enabled: boolean;
   onCommitted?: () => void;
 }
+
+export type PairResult =
+  | { ok: true; sessionId: string }
+  | { ok: false; error: string };
 
 const MALAYALAM_LOCALE = 'ml-IN';
 const RESTART_DELAY_MS = 160;
@@ -99,12 +110,18 @@ function formatErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function useMobileVoiceStream({
-  sessionId,
   enabled,
   onCommitted,
 }: UseMobileVoiceStreamOptions) {
-  const [isRecording, setIsRecording] = useState(false);
+  const [pairedSessionId, setPairedSessionId] = useState<string>(
+    () => getSavedMobileSessionId() ?? '',
+  );
+  const [isSessionJoined, setIsSessionJoined] = useState(false);
+  const [isLaptopConnected, setIsLaptopConnected] = useState(false);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
+  const [pairingError, setPairingError] = useState<string | null>(null);
+
+  const [isRecording, setIsRecording] = useState(false);
   const [speechAvailable, setSpeechAvailable] = useState<boolean | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [liveInterimText, setLiveInterimText] = useState('');
@@ -114,7 +131,8 @@ export function useMobileVoiceStream({
   const [sentBadge, setSentBadge] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
-  const sessionIdRef = useRef(sessionId);
+  const pairedSessionIdRef = useRef(pairedSessionId);
+  const isSessionJoinedRef = useRef(isSessionJoined);
   const enabledRef = useRef(enabled);
   const micActiveRef = useRef(false);
   const fatalErrorRef = useRef(false);
@@ -127,10 +145,11 @@ export function useMobileVoiceStream({
   const onCommittedRef = useRef(onCommitted);
 
   useEffect(() => {
-    sessionIdRef.current = sessionId;
+    pairedSessionIdRef.current = pairedSessionId;
+    isSessionJoinedRef.current = isSessionJoined;
     enabledRef.current = enabled;
     onCommittedRef.current = onCommitted;
-  }, [enabled, onCommitted, sessionId]);
+  }, [enabled, isSessionJoined, onCommitted, pairedSessionId]);
 
   const clearRestartTimer = useCallback(() => {
     if (restartTimerRef.current !== null) {
@@ -154,48 +173,61 @@ export function useMobileVoiceStream({
     }
   }, []);
 
-  const commitFinalUtterance = useCallback(async (rawText: string) => {
-    const text = rawText.trim();
-    currentPartialRef.current = '';
-    setLiveInterimText('');
-    if (!text) return;
-
-    setLastRecognizedText(text);
-    const activeSession = sessionIdRef.current;
-    if (enabledRef.current && activeSession) {
-      emitTranscriptUpdate(socketRef.current, {
-        sessionId: activeSession,
-        text,
-        isFinal: true,
-      });
-      setSentBadge(true);
-    }
-
-    const entry: MobileTranscript = {
-      id: `stt-${Date.now()}`,
-      unicode: text,
-      karthika: '',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    await sendTranscriptToDesktop(entry);
-    onCommittedRef.current?.();
+  const canTransmitToRoom = useCallback(() => {
+    return Boolean(
+      enabledRef.current &&
+        pairedSessionIdRef.current &&
+        isSessionJoinedRef.current &&
+        socketRef.current?.connected,
+    );
   }, []);
 
-  const emitInterimUtterance = useCallback((rawText: string) => {
-    const text = rawText.trim();
-    if (!text || text === currentPartialRef.current) return;
+  const commitFinalUtterance = useCallback(
+    async (rawText: string) => {
+      const text = rawText.trim();
+      currentPartialRef.current = '';
+      setLiveInterimText('');
+      if (!text) return;
 
-    currentPartialRef.current = text;
-    setLiveInterimText(text);
-    const activeSession = sessionIdRef.current;
-    if (enabledRef.current && activeSession) {
-      emitTranscriptUpdate(socketRef.current, {
-        sessionId: activeSession,
-        text,
-        isFinal: false,
-      });
-    }
-  }, []);
+      setLastRecognizedText(text);
+      if (canTransmitToRoom()) {
+        emitTranscriptUpdate(socketRef.current, {
+          sessionId: pairedSessionIdRef.current,
+          text,
+          isFinal: true,
+        });
+        setSentBadge(true);
+      }
+
+      const entry: MobileTranscript = {
+        id: `stt-${Date.now()}`,
+        unicode: text,
+        karthika: '',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      await sendTranscriptToDesktop(entry);
+      onCommittedRef.current?.();
+    },
+    [canTransmitToRoom],
+  );
+
+  const emitInterimUtterance = useCallback(
+    (rawText: string) => {
+      const text = rawText.trim();
+      if (!text || text === currentPartialRef.current) return;
+
+      currentPartialRef.current = text;
+      setLiveInterimText(text);
+      if (canTransmitToRoom()) {
+        emitTranscriptUpdate(socketRef.current, {
+          sessionId: pairedSessionIdRef.current,
+          text,
+          isFinal: false,
+        });
+      }
+    },
+    [canTransmitToRoom],
+  );
 
   const stopMic = useCallback(async () => {
     micActiveRef.current = false;
@@ -228,11 +260,19 @@ export function useMobileVoiceStream({
       }
     }
 
-    const activeSession = sessionIdRef.current;
-    if (enabledRef.current && activeSession) {
-      emitVoiceStatus(socketRef.current, { sessionId: activeSession, active: false });
+    if (canTransmitToRoom()) {
+      emitVoiceStatus(socketRef.current, {
+        sessionId: pairedSessionIdRef.current,
+        active: false,
+      });
     }
-  }, [clearRestartTimer, commitFinalUtterance, removeNativeListeners, stopMeterTimer]);
+  }, [
+    canTransmitToRoom,
+    clearRestartTimer,
+    commitFinalUtterance,
+    removeNativeListeners,
+    stopMeterTimer,
+  ]);
 
   const startNativeRecognitionCycle = useCallback(async () => {
     if (!micActiveRef.current || fatalErrorRef.current) return;
@@ -363,8 +403,11 @@ export function useMobileVoiceStream({
       micActiveRef.current = true;
       setIsRecording(true);
       const started = startWebSpeechFallback();
-      if (started && enabledRef.current && sessionIdRef.current) {
-        emitVoiceStatus(socketRef.current, { sessionId: sessionIdRef.current, active: true });
+      if (started && canTransmitToRoom()) {
+        emitVoiceStatus(socketRef.current, {
+          sessionId: pairedSessionIdRef.current,
+          active: true,
+        });
       }
       return;
     }
@@ -439,8 +482,11 @@ export function useMobileVoiceStream({
       micActiveRef.current = true;
       setIsRecording(true);
 
-      if (enabledRef.current && sessionIdRef.current) {
-        emitVoiceStatus(socketRef.current, { sessionId: sessionIdRef.current, active: true });
+      if (canTransmitToRoom()) {
+        emitVoiceStatus(socketRef.current, {
+          sessionId: pairedSessionIdRef.current,
+          active: true,
+        });
       }
 
       await startNativeRecognitionCycle();
@@ -451,6 +497,7 @@ export function useMobileVoiceStream({
       await stopMic();
     }
   }, [
+    canTransmitToRoom,
     clearRestartTimer,
     commitFinalUtterance,
     emitInterimUtterance,
@@ -478,6 +525,105 @@ export function useMobileVoiceStream({
     setErrorMessage(null);
   }, []);
 
+  const attemptAutoJoin = useCallback(async (socket: Socket, candidateCode: string) => {
+    const response = await joinRelaySession(socket, candidateCode, 'mobile');
+    if (response.ok) {
+      saveMobileSessionId(response.sessionId);
+      pairedSessionIdRef.current = response.sessionId;
+      isSessionJoinedRef.current = true;
+      setPairedSessionId(response.sessionId);
+      setIsSessionJoined(true);
+      setPairingError(null);
+      if (micActiveRef.current) {
+        emitVoiceStatus(socket, { sessionId: response.sessionId, active: true });
+      }
+      return response;
+    }
+
+    isSessionJoinedRef.current = false;
+    setIsSessionJoined(false);
+    setIsLaptopConnected(false);
+    setPairingError(response.error);
+    return response;
+  }, []);
+
+  const waitForSocketConnection = useCallback(async (): Promise<Socket | null> => {
+    const socket = socketRef.current;
+    if (!socket) return null;
+    if (socket.connected) return socket;
+
+    socket.connect();
+
+    const connected = await new Promise<boolean>((resolve) => {
+      const timeout = window.setTimeout(() => {
+        socket.off('connect', handleConnect);
+        resolve(false);
+      }, 4500);
+
+      const handleConnect = () => {
+        window.clearTimeout(timeout);
+        resolve(true);
+      };
+
+      socket.once('connect', handleConnect);
+    });
+
+    return connected ? socket : null;
+  }, []);
+
+  const pairWithCode = useCallback(
+    async (rawInput: string): Promise<PairResult> => {
+      const code = extractPairingCode(rawInput);
+      if (!code) {
+        const message = 'Enter a valid 6-character pairing code.';
+        setPairingError(message);
+        return { ok: false, error: message };
+      }
+
+      const socket = await waitForSocketConnection();
+      if (!socket) {
+        const message = 'Unable to connect to PatterSync server. Check LAN/Wi-Fi connection.';
+        setPairingError(message);
+        return { ok: false, error: message };
+      }
+
+      setPairingError(null);
+      const response = await joinRelaySession(socket, code, 'mobile');
+      if (!response.ok) {
+        setPairingError(response.error);
+        return { ok: false, error: response.error };
+      }
+
+      saveMobileSessionId(response.sessionId);
+      pairedSessionIdRef.current = response.sessionId;
+      isSessionJoinedRef.current = true;
+      setPairedSessionId(response.sessionId);
+      setIsSessionJoined(true);
+      setPairingError(null);
+      return { ok: true, sessionId: response.sessionId };
+    },
+    [waitForSocketConnection],
+  );
+
+  const unpairSession = useCallback(async () => {
+    if (micActiveRef.current) {
+      await stopMic();
+    }
+
+    const previousId = pairedSessionIdRef.current;
+    if (previousId && socketRef.current?.connected) {
+      await leaveRelaySession(socketRef.current, previousId);
+    }
+
+    clearMobileSessionId();
+    pairedSessionIdRef.current = '';
+    isSessionJoinedRef.current = false;
+    setPairedSessionId('');
+    setIsSessionJoined(false);
+    setIsLaptopConnected(false);
+    setPairingError(null);
+  }, [stopMic]);
+
   useEffect(() => {
     if (!isRecording) return;
     const timer = window.setInterval(() => {
@@ -487,8 +633,10 @@ export function useMobileVoiceStream({
   }, [isRecording]);
 
   useEffect(() => {
-    if (!enabled || !sessionId.trim()) {
+    if (!enabled) {
       setIsSocketConnected(false);
+      setIsSessionJoined(false);
+      setIsLaptopConnected(false);
       socketRef.current?.disconnect();
       socketRef.current = null;
       return;
@@ -499,33 +647,74 @@ export function useMobileVoiceStream({
 
     const handleConnect = () => {
       setIsSocketConnected(true);
-      joinRelaySession(socket, sessionIdRef.current);
-      if (micActiveRef.current) {
-        emitVoiceStatus(socket, { sessionId: sessionIdRef.current, active: true });
+      const saved = getSavedMobileSessionId() ?? pairedSessionIdRef.current;
+      if (saved) {
+        void attemptAutoJoin(socket, saved);
       }
     };
 
     const handleDisconnect = () => {
       setIsSocketConnected(false);
+      setIsSessionJoined(false);
+      setIsLaptopConnected(false);
+      isSessionJoinedRef.current = false;
+    };
+
+    const handleDeviceConnected = (payload: DeviceConnectionBroadcast) => {
+      if (payload?.role === 'laptop') {
+        setIsLaptopConnected(true);
+        setPairingError(null);
+      }
+    };
+
+    const handleDeviceDisconnected = (payload: DeviceConnectionBroadcast) => {
+      if (payload?.role === 'laptop') {
+        setIsLaptopConnected(false);
+      }
     };
 
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
+    socket.on(SOCKET_EVENTS.DEVICE_CONNECTED, handleDeviceConnected);
+    socket.on(SOCKET_EVENTS.DEVICE_DISCONNECTED, handleDeviceDisconnected);
     socket.connect();
 
+    const unsubscribeResume = subscribeAuthResume(() => {
+      const saved = getSavedMobileSessionId() ?? pairedSessionIdRef.current;
+      if (!saved) return;
+
+      if (!socket.connected) {
+        socket.connect();
+        return;
+      }
+
+      if (!isSessionJoinedRef.current) {
+        void attemptAutoJoin(socket, saved);
+      }
+    });
+
     return () => {
+      unsubscribeResume();
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
-      if (micActiveRef.current && sessionIdRef.current) {
-        emitVoiceStatus(socket, { sessionId: sessionIdRef.current, active: false });
+      socket.off(SOCKET_EVENTS.DEVICE_CONNECTED, handleDeviceConnected);
+      socket.off(SOCKET_EVENTS.DEVICE_DISCONNECTED, handleDeviceDisconnected);
+      if (micActiveRef.current && pairedSessionIdRef.current && isSessionJoinedRef.current) {
+        emitVoiceStatus(socket, {
+          sessionId: pairedSessionIdRef.current,
+          active: false,
+        });
       }
       socket.disconnect();
       if (socketRef.current === socket) {
         socketRef.current = null;
       }
+      isSessionJoinedRef.current = false;
       setIsSocketConnected(false);
+      setIsSessionJoined(false);
+      setIsLaptopConnected(false);
     };
-  }, [enabled, sessionId]);
+  }, [attemptAutoJoin, enabled]);
 
   useEffect(() => {
     return () => {
@@ -544,8 +733,12 @@ export function useMobileVoiceStream({
   );
 
   return {
-    isRecording,
+    pairedSessionId,
+    isSessionJoined,
+    isLaptopConnected,
     isSocketConnected,
+    pairingError,
+    isRecording,
     speechAvailable,
     errorMessage,
     liveInterimText,
@@ -554,6 +747,8 @@ export function useMobileVoiceStream({
     levels,
     sentBadge,
     currentPhrase,
+    pairWithCode,
+    unpairSession,
     toggleMic,
     startMic,
     stopMic,

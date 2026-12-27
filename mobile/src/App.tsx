@@ -1,5 +1,5 @@
 import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AmbientBackdrop,
   AuthSplash,
@@ -15,7 +15,7 @@ import {
   setInMemoryAccessToken,
   type MobileAuthUser,
 } from './lib/authApi';
-import { authBridge } from './lib/bridge';
+import { authBridge, type PairingState } from './lib/bridge';
 import { SpeakScreen } from './screens/SpeakScreen';
 
 type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
@@ -80,8 +80,6 @@ export function App() {
   const exchangeInFlightRef = useRef(false);
 
   const {
-    pairing,
-    setPairing,
     syncMode,
     autoSend,
     history,
@@ -92,10 +90,18 @@ export function App() {
   } = useMobileRelayState();
 
   const voiceStream = useMobileVoiceStream({
-    sessionId: pairing.pairingCode,
-    enabled: authStatus === 'authenticated' && pairing.connected,
+    enabled: authStatus === 'authenticated',
     onCommitted: refreshHistory,
   });
+
+  const pairing = useMemo<PairingState>(
+    () => ({
+      connected: Boolean(voiceStream.pairedSessionId && voiceStream.isSessionJoined),
+      desktopName: 'Windows Desktop',
+      pairingCode: voiceStream.pairedSessionId,
+    }),
+    [voiceStream.isSessionJoined, voiceStream.pairedSessionId],
+  );
 
   useEffect(() => {
     setInMemoryAccessToken(accessToken);
@@ -343,6 +349,7 @@ export function App() {
       sidebarOpen={sidebarOpen}
       pairing={pairing}
       isSocketConnected={voiceStream.isSocketConnected}
+      isLaptopConnected={voiceStream.isLaptopConnected}
       isListening={voiceStream.isRecording}
       syncMode={syncMode}
       autoSend={autoSend}
@@ -362,6 +369,7 @@ export function App() {
           syncMode={syncMode}
           isRecording={voiceStream.isRecording}
           isSocketConnected={voiceStream.isSocketConnected}
+          isLaptopConnected={voiceStream.isLaptopConnected}
           elapsed={voiceStream.elapsed}
           levels={voiceStream.levels}
           liveInterimText={voiceStream.liveInterimText}
@@ -380,8 +388,13 @@ export function App() {
         <Suspense fallback={null}>
           {activeTab === 'pair' && (
             <PairingScreen
-              pairing={pairing}
-              onPairingChange={setPairing}
+              pairedSessionId={voiceStream.pairedSessionId}
+              isSocketConnected={voiceStream.isSocketConnected}
+              isSessionJoined={voiceStream.isSessionJoined}
+              isLaptopConnected={voiceStream.isLaptopConnected}
+              pairingError={voiceStream.pairingError}
+              onPairWithCode={voiceStream.pairWithCode}
+              onUnpair={voiceStream.unpairSession}
               onDone={handleDonePairing}
             />
           )}

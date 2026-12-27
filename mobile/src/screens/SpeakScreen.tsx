@@ -17,6 +17,7 @@ interface SpeakScreenProps {
   syncMode: SyncMode;
   isRecording: boolean;
   isSocketConnected: boolean;
+  isLaptopConnected: boolean;
   elapsed: number;
   levels: readonly number[];
   liveInterimText: string;
@@ -41,6 +42,7 @@ export function SpeakScreen({
   syncMode,
   isRecording,
   isSocketConnected,
+  isLaptopConnected,
   elapsed,
   levels,
   liveInterimText,
@@ -71,16 +73,26 @@ export function SpeakScreen({
   }, [onOpenPair, onSendCurrentPhrase, pairing.connected]);
 
   const handleToggle = useCallback(() => {
+    if (!pairing.connected) {
+      onOpenPair();
+      return;
+    }
     void onToggleMic();
-  }, [onToggleMic]);
+  }, [onOpenPair, onToggleMic, pairing.connected]);
 
-  const connectionBadgeLabel = !pairing.connected
-    ? 'Laptop Not Paired'
-    : isRecording
-      ? 'Listening...'
-      : isSocketConnected
-        ? 'Connected to Laptop'
-        : 'Connecting to Laptop...';
+  const isPairedHealthy = Boolean(pairing.pairingCode) && pairing.connected && isSocketConnected;
+
+  const connectionBadgeLabel = !pairing.pairingCode
+    ? 'Tap to Pair with Laptop'
+    : !isSocketConnected
+      ? 'Disconnected'
+      : isRecording
+        ? 'Listening...'
+        : isLaptopConnected
+          ? `Connected to Laptop (${pairing.pairingCode})`
+          : pairing.connected
+            ? `Waiting for Laptop (${pairing.pairingCode})`
+            : 'Reconnecting...';
 
   const headerSlot = useMemo(
     () => (
@@ -110,7 +122,7 @@ export function SpeakScreen({
       );
     }
 
-    if (sentBadge && pairing.connected && isSocketConnected) {
+    if (sentBadge && isPairedHealthy) {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-container text-on-emerald-container">
           <MaterialIcon name="check_circle" className="text-[14px]" />
@@ -121,10 +133,14 @@ export function SpeakScreen({
 
     return (
       <span className="font-body font-semibold text-label-sm text-on-surface-variant">
-        {isSocketConnected && pairing.connected ? 'Connected to Laptop' : 'Offline Mode'}
+        {isPairedHealthy
+          ? isLaptopConnected
+            ? 'Connected to Laptop'
+            : 'Waiting for Laptop...'
+          : 'Pair required to stream'}
       </span>
     );
-  }, [isRecording, isSocketConnected, pairing.connected, sentBadge]);
+  }, [isLaptopConnected, isPairedHealthy, isRecording, sentBadge]);
 
   return (
     <div className="relative z-10 flex-1 flex flex-col justify-between gap-4">
@@ -134,7 +150,7 @@ export function SpeakScreen({
           onClick={onOpenPair}
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-tier-3 transition-colors duration-state-change"
         >
-          <StatusDot connected={pairing.connected && isSocketConnected} />
+          <StatusDot connected={isPairedHealthy && isLaptopConnected} />
           <span className="font-body font-bold text-label-sm text-on-surface">
             {connectionBadgeLabel}
           </span>
@@ -148,7 +164,11 @@ export function SpeakScreen({
               isRecording ? 'text-error' : 'text-on-surface'
             }`}
           >
-            {isRecording ? `${formatDuration(elapsed)} • Listening...` : 'Tap Mic to Speak'}
+            {isRecording
+              ? `${formatDuration(elapsed)} • Listening...`
+              : pairing.connected
+                ? 'Tap Mic to Speak'
+                : 'Pair Laptop First'}
           </p>
 
           <AudioLevelMeter levels={levels} active={isRecording} />
@@ -184,7 +204,11 @@ export function SpeakScreen({
         headerSlot={headerSlot}
         statusSlot={statusSlot}
         isLive={Boolean(liveInterimText)}
-        placeholder="Tap the mic button above and speak in Malayalam to stream live to your laptop."
+        placeholder={
+          pairing.connected
+            ? 'Tap the mic button above and speak in Malayalam to stream live to your laptop.'
+            : 'Pair with PatterSync Desktop using QR or the 6-character code to stream live speech.'
+        }
         copied={copiedKey === 'current'}
         sendLabel={pairing.connected ? 'Send' : 'Pair'}
         onCopy={handleCopy}

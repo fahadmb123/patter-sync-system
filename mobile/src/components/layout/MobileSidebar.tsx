@@ -1,5 +1,3 @@
-// [layout] Responsive right-edge frosted glass sidebar for navigation and sync settings
-
 import { AnimatePresence, m } from 'framer-motion';
 import { memo, useMemo } from 'react';
 import {
@@ -37,9 +35,6 @@ interface MobileSidebarProps {
   onLogOut?: () => void;
 }
 
-/**
- * Full-height responsive edge-anchored drawer with Escape/scroll lock and shared UI controls.
- */
 export const MobileSidebar = memo(function MobileSidebar({
   open,
   activeTab,
@@ -88,7 +83,6 @@ export const MobileSidebar = memo(function MobileSidebar({
             className={`h-full max-h-full w-full max-w-[312px] rounded-[28px] ${GLASS_VARIANT_CLASSES['tier-1']} flex flex-col p-4`}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Fixed Top Bar */}
             <div className="shrink-0 flex items-center justify-between gap-2 pb-4 border-b border-surface/60">
               <BrandLogo compactBadge />
               <IconButton
@@ -99,7 +93,6 @@ export const MobileSidebar = memo(function MobileSidebar({
               />
             </div>
 
-            {/* Scrollable Middle Area (works cleanly on portrait & short landscape phones) */}
             <div className="flex-1 min-h-0 overflow-y-auto py-4 flex flex-col gap-4">
               <nav aria-label="Sidebar navigation" className="flex flex-col gap-1.5">
                 {MOBILE_NAV_ITEMS.map((item) => {
@@ -152,7 +145,6 @@ export const MobileSidebar = memo(function MobileSidebar({
               </GlassCard>
             </div>
 
-            {/* Pinned Bottom Desktop Connection Card */}
             <div className="shrink-0 pt-2">
               <GlassCard
                 variant="tier-3"
@@ -162,10 +154,10 @@ export const MobileSidebar = memo(function MobileSidebar({
                   <StatusDot connected={pairing.connected} size="md" />
                   <div className="flex flex-col min-w-0">
                     <span className="font-body font-bold text-label-sm text-on-surface truncate">
-                      {pairing.connected ? 'Windows Linked' : 'Not Paired'}
+                      {pairing.connected ? 'Laptop Linked' : 'Not Paired'}
                     </span>
                     <span className="font-mono text-mono-sm text-on-surface-variant">
-                      v1.0.0
+                      {pairing.pairingCode ? `CODE ${pairing.pairingCode}` : 'Unlinked'}
                     </span>
                   </div>
                 </div>

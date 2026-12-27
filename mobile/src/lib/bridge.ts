@@ -1,9 +1,8 @@
-// [lib] Relay, pairing, Capacitor auth bridge, and local storage helpers
-
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
+import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 
 interface ExternalBrowserPlugin {
   open(options: { url: string }): Promise<void>;
@@ -18,8 +17,7 @@ import {
 } from './mockData';
 
 const STORAGE_KEYS = {
-  paired: 'pattersync.mobile.paired',
-  pairingCode: 'pattersync.mobile.pairingCode',
+  pairingSession: 'pattersync_session',
   syncMode: 'pattersync.mobile.syncMode',
   autoSend: 'pattersync.mobile.autoSend',
   history: 'pattersync.mobile.history',
@@ -27,7 +25,6 @@ const STORAGE_KEYS = {
 } as const;
 
 const DEFAULT_DESKTOP_NAME = 'Windows Desktop';
-const DEFAULT_PAIRING_CODE = '482915';
 const MAX_HISTORY_ITEMS = 20;
 const DEFAULT_WEB_APP_URL = Capacitor.isNativePlatform()
   ? 'http://10.0.2.2:5175'
@@ -64,7 +61,41 @@ function writeStorage(key: string, value: string): void {
 }
 
 export function normalizePairingCode(raw: string): string {
-  return raw.replace(/\D/g, '').slice(0, 6);
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
+export function extractPairingCode(rawInput: string): string | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+
+  const pairPathMatch = /^pattersync:\/\/pair\/([A-Za-z0-9]{6})(?:[/?#].*)?$/i.exec(trimmed);
+  if (pairPathMatch?.[1]) {
+    return pairPathMatch[1].toUpperCase();
+  }
+
+  const normalized = normalizePairingCode(trimmed);
+  return /^[A-Z0-9]{6}$/.test(normalized) ? normalized : null;
+}
+
+export function getSavedMobileSessionId(): string | null {
+  const raw = readStorage(STORAGE_KEYS.pairingSession);
+  if (!raw) return null;
+  const code = extractPairingCode(raw);
+  return code;
+}
+
+export function saveMobileSessionId(sessionId: string): void {
+  const code = extractPairingCode(sessionId);
+  if (!code) return;
+  writeStorage(STORAGE_KEYS.pairingSession, code);
+}
+
+export function clearMobileSessionId(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.pairingSession);
+  } catch {
+    writeStorage(STORAGE_KEYS.pairingSession, '');
+  }
 }
 
 export function getTranscriptText(entry: MobileTranscript, syncMode: SyncMode): string {
@@ -72,39 +103,70 @@ export function getTranscriptText(entry: MobileTranscript, syncMode: SyncMode): 
 }
 
 export function getPairingState(): PairingState {
+  const saved = getSavedMobileSessionId();
   return {
-    connected: readStorage(STORAGE_KEYS.paired) !== 'false',
+    connected: Boolean(saved),
     desktopName: DEFAULT_DESKTOP_NAME,
-    pairingCode: readStorage(STORAGE_KEYS.pairingCode) ?? DEFAULT_PAIRING_CODE,
+    pairingCode: saved ?? '',
   };
 }
 
 export async function connectRelay(code: string): Promise<PairingState> {
-  const cleanCode = normalizePairingCode(code) || DEFAULT_PAIRING_CODE;
-  writeStorage(STORAGE_KEYS.paired, 'true');
-  writeStorage(STORAGE_KEYS.pairingCode, cleanCode);
+  const cleanCode = extractPairingCode(code);
+  if (cleanCode) {
+    saveMobileSessionId(cleanCode);
+  }
 
   return {
-    connected: true,
+    connected: Boolean(cleanCode),
     desktopName: DEFAULT_DESKTOP_NAME,
-    pairingCode: cleanCode,
+    pairingCode: cleanCode ?? '',
   };
 }
 
 export async function disconnectRelay(): Promise<PairingState> {
-  const current = getPairingState();
-  writeStorage(STORAGE_KEYS.paired, 'false');
+  clearMobileSessionId();
 
   return {
-    ...current,
     connected: false,
+    desktopName: DEFAULT_DESKTOP_NAME,
+    pairingCode: '',
   };
 }
 
-/**
- * Starts mock mic capture and live Malayalam transcript simulation.
- * Replace internals with WebRTC/WebSocket PCM audio streaming later.
- */
+export async function scanPairingQrCode(): Promise<string> {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error(
+      'Camera QR scanning is available in the Android app. Enter or paste the 6-character code below.',
+    );
+  }
+
+  const availability = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable().catch(
+    () => ({ available: false }),
+  );
+  if (!availability.available) {
+    await BarcodeScanner.installGoogleBarcodeScannerModule();
+    throw new Error(
+      'Installing Google QR scanner module. Tap Scan QR Code again in a few seconds or enter the code manually.',
+    );
+  }
+
+  const result = await BarcodeScanner.scan({
+    formats: [BarcodeFormat.QrCode],
+  });
+  const rawValue = result.barcodes?.[0]?.rawValue?.trim() ?? '';
+  if (!rawValue) {
+    throw new Error('Scan cancelled or no QR code detected.');
+  }
+
+  const code = extractPairingCode(rawValue);
+  if (!code) {
+    throw new Error('Unrecognized QR code. Scan the QR displayed on PatterSync Desktop.');
+  }
+
+  return code;
+}
+
 export function startMicCapture(callbacks: StreamCallbacks): () => void {
   let step = 0;
 

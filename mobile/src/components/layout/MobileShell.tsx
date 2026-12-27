@@ -13,6 +13,7 @@ interface MobileShellProps {
   sidebarOpen: boolean;
   pairing: PairingState;
   isSocketConnected?: boolean;
+  isLaptopConnected?: boolean;
   isListening?: boolean;
   syncMode: SyncMode;
   autoSend: boolean;
@@ -33,6 +34,7 @@ export function MobileShell({
   sidebarOpen,
   pairing,
   isSocketConnected = false,
+  isLaptopConnected = false,
   isListening = false,
   syncMode,
   autoSend,
@@ -57,6 +59,7 @@ export function MobileShell({
             <MobileHeader
               pairing={pairing}
               isSocketConnected={isSocketConnected}
+              isLaptopConnected={isLaptopConnected}
               isListening={isListening}
               onOpenPair={onOpenPair}
               onOpenSidebar={onOpenSidebar}
