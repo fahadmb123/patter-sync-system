@@ -12,6 +12,11 @@
 #   public *;
 #}
 
+-keep @com.getcapacitor.annotation.CapacitorPlugin class com.pattersync.mobile.** { *; }
+-keepclassmembers class com.pattersync.mobile.ExternalBrowserPlugin {
+    public *;
+}
+
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable

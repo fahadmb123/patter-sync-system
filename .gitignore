@@ -13,6 +13,8 @@ release/
 # Environment & secrets
 .env
 .env.*
+*.jks
+*.keystore
 
 # Local SQLite / Turso dev files
 *.db

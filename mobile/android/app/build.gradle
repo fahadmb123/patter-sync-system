@@ -1,5 +1,37 @@
 apply plugin: 'com.android.application'
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { stream ->
+        localProps.load(stream)
+    }
+}
+
+def resolveSigningProp = { String propKey, String envKey ->
+    if (project.hasProperty(propKey) && project.property(propKey)?.toString()?.trim()) {
+        return project.property(propKey).toString().trim()
+    }
+    def envVal = System.getenv(envKey)
+    if (envVal != null && !envVal.trim().isEmpty()) {
+        return envVal.trim()
+    }
+    def localVal = localProps.getProperty(propKey)
+    return localVal != null && !localVal.trim().isEmpty() ? localVal.trim() : null
+}
+
+def releaseStoreFilePath = resolveSigningProp('PATTERSYNC_STORE_FILE', 'PATTERSYNC_STORE_FILE')
+def releaseStorePassword = resolveSigningProp('PATTERSYNC_STORE_PASSWORD', 'PATTERSYNC_STORE_PASSWORD')
+def releaseKeyAlias = resolveSigningProp('PATTERSYNC_KEY_ALIAS', 'PATTERSYNC_KEY_ALIAS')
+def releaseKeyPassword = resolveSigningProp('PATTERSYNC_KEY_PASSWORD', 'PATTERSYNC_KEY_PASSWORD')
+def hasReleaseSigning = Boolean.valueOf(
+    releaseStoreFilePath != null &&
+    file(releaseStoreFilePath).exists() &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
+)
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
@@ -22,8 +54,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFilePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
