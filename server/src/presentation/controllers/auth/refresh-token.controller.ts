@@ -23,14 +23,16 @@ export class RefreshTokenController extends BaseController {
       ? (req.body as { refreshToken: string }).refreshToken.trim()
       : undefined;
 
-    const refreshToken = cookieToken ?? bodyToken ?? '';
+    const clientType = req.headers['x-client-type'];
 
-    const isDesktopClient = req.headers['x-client-type'] === 'desktop' || (!cookieToken && Boolean(bodyToken));
+    const isTokenClient = clientType === 'desktop' || clientType === 'mobile' || (!cookieToken && Boolean(bodyToken));
+
+    const refreshToken = (isTokenClient ? bodyToken ?? cookieToken : cookieToken ?? bodyToken) ?? '';
 
     try {
       const result = await this.refreshTokenUseCase.execute({ refreshToken });
 
-      if (!isDesktopClient) {
+      if (!isTokenClient) {
         this.setAuthCookies(res, result.accessToken, result.refreshToken);
 
         this.sendResponse(res, result.response);
@@ -46,7 +48,7 @@ export class RefreshTokenController extends BaseController {
         },
       });
     } catch (error) {
-      if (!isDesktopClient) this.clearAuthCookies(res);
+      if (!isTokenClient) this.clearAuthCookies(res);
 
       throw error;
     }

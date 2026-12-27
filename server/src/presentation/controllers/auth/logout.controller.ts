@@ -23,11 +23,15 @@ export class LogoutController extends BaseController {
       ? (req.body as { refreshToken: string }).refreshToken.trim()
       : undefined;
 
-    const refreshToken = cookieToken ?? bodyToken;
+    const clientType = req.headers['x-client-type'];
+
+    const isTokenClient = clientType === 'desktop' || clientType === 'mobile';
+
+    const refreshToken = isTokenClient ? bodyToken ?? cookieToken : cookieToken ?? bodyToken;
 
     const response = await this.logoutUseCase.execute({ refreshToken });
 
-    if (cookieToken || req.headers['x-client-type'] !== 'desktop') {
+    if (!isTokenClient) {
       this.clearAuthCookies(res);
     }
 

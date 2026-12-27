@@ -18,6 +18,10 @@ export class DesktopAuthCodeDbRepository implements IDesktopAuthCodeRepository {
 
   public async create(entry: DesktopAuthCodeEntity): Promise<DesktopAuthCodeEntity> {
     try {
+      if (entry.stateHash) {
+        await this.prisma.desktopAuthCode.deleteMany({ where: { stateHash: entry.stateHash } });
+      }
+
       const created = await this.prisma.desktopAuthCode.create({ data: DesktopAuthCodeMapper.toPersistence(entry) });
 
       return DesktopAuthCodeMapper.toDomain(created);
