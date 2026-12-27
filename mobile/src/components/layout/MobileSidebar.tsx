@@ -1,12 +1,18 @@
 import { AnimatePresence, m } from 'framer-motion';
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   MOBILE_NAV_ITEMS,
   SYNC_MODE_OPTIONS,
   type MobileTab,
 } from '../../data/navigation';
 import { useOverlayBehavior } from '../../hooks';
-import type { PairingState } from '../../lib/bridge';
+import {
+  formatByteSize,
+  getStorageEstimate,
+  requestPersistentStorage,
+  type PairingState,
+  type StorageEstimateInfo,
+} from '../../lib/bridge';
 import type { SyncMode } from '../../lib/mockData';
 import {
   ActionButton,
@@ -35,6 +41,13 @@ interface MobileSidebarProps {
   onLogOut?: () => void;
 }
 
+const EMPTY_STORAGE_INFO: StorageEstimateInfo = {
+  usageBytes: 0,
+  quotaBytes: 0,
+  persisted: false,
+  supported: false,
+};
+
 export const MobileSidebar = memo(function MobileSidebar({
   open,
   activeTab,
@@ -50,6 +63,20 @@ export const MobileSidebar = memo(function MobileSidebar({
   onLogOut,
 }: MobileSidebarProps) {
   useOverlayBehavior(open, onClose);
+  const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>(EMPTY_STORAGE_INFO);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void (async () => {
+      await requestPersistentStorage();
+      const estimate = await getStorageEstimate();
+      if (active) setStorageInfo(estimate);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   const segmentOptions = useMemo(
     () => SYNC_MODE_OPTIONS.map((item) => ({ id: item.id, label: item.shortLabel })),
@@ -142,6 +169,35 @@ export const MobileSidebar = memo(function MobileSidebar({
                     ariaLabel="Auto-send on Stop"
                   />
                 </div>
+              </GlassCard>
+
+              <GlassCard
+                as="section"
+                variant="tier-2"
+                className="rounded-2xl p-3.5 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-headline font-extrabold text-label-lg text-on-surface">
+                    On-Device Storage
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-body font-bold text-[11px] ${
+                      storageInfo.persisted
+                        ? 'bg-emerald-container text-on-emerald-container'
+                        : 'glass-tier-3 text-on-surface-variant'
+                    }`}
+                  >
+                    {storageInfo.persisted ? 'Persistent' : 'IndexedDB'}
+                  </span>
+                </div>
+                <p className="font-mono text-mono-sm text-on-surface tabular-nums">
+                  {storageInfo.supported
+                    ? `${formatByteSize(storageInfo.usageBytes)} used / ${formatByteSize(storageInfo.quotaBytes)} available`
+                    : 'Local IndexedDB active'}
+                </p>
+                <p className="font-body text-[11px] font-semibold text-on-surface-variant">
+                  Stored locally in phone app storage
+                </p>
               </GlassCard>
             </div>
 

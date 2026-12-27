@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { requestPersistentStorage } from '../lib/bridge';
 
 export interface SavedTranscript {
   id: string;
@@ -98,6 +99,13 @@ export function parseSavedTranscriptPayload(raw: unknown): SavedTranscript | nul
 }
 
 let legacyMigrationPromise: Promise<void> | null = null;
+let persistenceRequested = false;
+
+function ensurePersistentStorage(): void {
+  if (persistenceRequested) return;
+  persistenceRequested = true;
+  void requestPersistentStorage();
+}
 
 async function migrateLegacyLocalStorageHistory(): Promise<void> {
   if (legacyMigrationPromise) return legacyMigrationPromise;
@@ -146,6 +154,7 @@ async function migrateLegacyLocalStorageHistory(): Promise<void> {
 }
 
 export async function listSavedTranscripts(): Promise<SavedTranscript[]> {
+  ensurePersistentStorage();
   await migrateLegacyLocalStorageHistory();
   return mobileTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
 }
@@ -153,6 +162,7 @@ export async function listSavedTranscripts(): Promise<SavedTranscript[]> {
 export async function saveTranscriptRecord(
   entry: SavedTranscript,
 ): Promise<SavedTranscript[]> {
+  ensurePersistentStorage();
   await migrateLegacyLocalStorageHistory();
   await mobileTranscriptDb.transcripts.put(entry);
   return mobileTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();

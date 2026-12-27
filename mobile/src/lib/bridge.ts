@@ -39,6 +39,13 @@ export interface PairingState {
   pairingCode: string;
 }
 
+export interface StorageEstimateInfo {
+  usageBytes: number;
+  quotaBytes: number;
+  persisted: boolean;
+  supported: boolean;
+}
+
 export interface StreamCallbacks {
   onLevel: (levels: number[]) => void;
   onTranscript: (entry: MobileTranscript) => void;
@@ -531,6 +538,52 @@ export async function clearRefreshToken(): Promise<void> {
     await Preferences.remove({ key: STORAGE_KEYS.refreshToken });
   } catch {
     // Ignore storage removal errors
+  }
+}
+
+export function formatByteSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = bytes;
+  let idx = 0;
+  while (value >= 1024 && idx < units.length - 1) {
+    value /= 1024;
+    idx += 1;
+  }
+  const decimals = idx === 0 ? 0 : value >= 10 ? 1 : 2;
+  return `${value.toFixed(decimals)} ${units[idx]}`;
+}
+
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (navigator.storage?.persist) {
+      return await navigator.storage.persist();
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+export async function getStorageEstimate(): Promise<StorageEstimateInfo> {
+  const supported = Boolean(typeof navigator !== 'undefined' && navigator.storage?.estimate);
+  if (!supported) {
+    return { usageBytes: 0, quotaBytes: 0, persisted: false, supported: false };
+  }
+
+  try {
+    const [estimate, persisted] = await Promise.all([
+      navigator.storage.estimate(),
+      navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(false),
+    ]);
+    return {
+      usageBytes: estimate.usage ?? 0,
+      quotaBytes: estimate.quota ?? 0,
+      persisted,
+      supported: true,
+    };
+  } catch {
+    return { usageBytes: 0, quotaBytes: 0, persisted: false, supported: false };
   }
 }
 

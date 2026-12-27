@@ -16,7 +16,11 @@ import {
   setInMemoryAccessToken,
   type MobileAuthUser,
 } from './lib/authApi';
-import { authBridge, type PairingState } from './lib/bridge';
+import {
+  authBridge,
+  requestPersistentStorage,
+  type PairingState,
+} from './lib/bridge';
 import { SpeakScreen } from './screens/SpeakScreen';
 import type { SavedTranscript } from './storage/transcriptDb';
 
@@ -110,6 +114,10 @@ export function App() {
   useEffect(() => {
     setInMemoryAccessToken(accessToken);
   }, [accessToken]);
+
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -236,6 +244,10 @@ export function App() {
       unsubscribeResume();
     };
   }, [authStatus, finalizeAuthenticatedSession, pendingPkce]);
+
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
 
   useEffect(() => {
     let mounted = true;
