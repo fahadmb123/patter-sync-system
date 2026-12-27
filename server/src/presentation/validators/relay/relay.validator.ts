@@ -1,12 +1,31 @@
 import { z } from 'zod';
-import type { ISessionJoinPayload } from '../../../application/dtos/relay/request/session-join.payload';
+import type {
+  ISessionCreatePayload,
+  ISessionJoinPayload,
+  ISessionLeavePayload,
+} from '../../../application/dtos/pairing/request/pairing-session.dto';
 import type { ITranscriptUpdatePayload } from '../../../application/dtos/relay/request/transcript-update.payload';
 import type { IVoiceStatusPayload } from '../../../application/dtos/relay/request/voice-status.payload';
 
-const sessionIdSchema = z.string().trim().min(1).max(128);
+const sessionIdSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{6}$/);
+
+const clientRoleSchema = z.enum(['laptop', 'mobile']);
+
+const sessionCreateSchema = z.object({
+  savedSessionId: z.string().optional(),
+});
 
 const sessionJoinSchema = z.object({
   sessionId: sessionIdSchema,
+  role: clientRoleSchema.optional(),
+});
+
+const sessionLeaveSchema = z.object({
+  sessionId: sessionIdSchema.optional(),
 });
 
 const voiceStatusSchema = z.object({
@@ -20,9 +39,22 @@ const transcriptUpdateSchema = z.object({
   isFinal: z.boolean(),
 });
 
+export function parseSessionCreatePayload(payload: unknown): ISessionCreatePayload {
+  const result = sessionCreateSchema.safeParse(payload ?? {});
+  if (!result.success || !result.data.savedSessionId) return {};
+
+  const parsedCode = sessionIdSchema.safeParse(result.data.savedSessionId);
+  return parsedCode.success ? { savedSessionId: parsedCode.data } : {};
+}
+
 export function parseSessionJoinPayload(payload: unknown): ISessionJoinPayload | null {
   const result = sessionJoinSchema.safeParse(payload);
   return result.success ? result.data : null;
+}
+
+export function parseSessionLeavePayload(payload: unknown): ISessionLeavePayload {
+  const result = sessionLeaveSchema.safeParse(payload ?? {});
+  return result.success ? result.data : {};
 }
 
 export function parseVoiceStatusPayload(payload: unknown): IVoiceStatusPayload | null {
