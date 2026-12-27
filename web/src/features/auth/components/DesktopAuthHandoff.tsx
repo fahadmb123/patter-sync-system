@@ -7,10 +7,30 @@ import { AuthLayout } from './AuthLayout';
 import { FormAlert } from './FormAlert';
 
 interface DesktopAuthHandoffProps {
+  source?: 'desktop' | 'mobile';
   handoffState?: string;
   codeChallenge?: string;
   onBackHome: () => void;
 }
+
+const CLIENT_LABELS = {
+  desktop: {
+    welcomeTitle: 'Connect Desktop',
+    welcomeSubtitle:
+      'Your browser session is active. Signing into PatterSync Desktop automatically.',
+    productName: 'PatterSync Desktop',
+    formTitleAuthorizing: 'Authorizing Desktop',
+    formTitleAuthorized: 'Desktop Authorized',
+  },
+  mobile: {
+    welcomeTitle: 'Connect Mobile',
+    welcomeSubtitle:
+      'Your browser session is active. Signing into PatterSync Mobile automatically.',
+    productName: 'PatterSync Mobile',
+    formTitleAuthorizing: 'Authorizing Mobile',
+    formTitleAuthorized: 'Mobile Authorized',
+  },
+} as const;
 
 let inFlightKey: string | null = null;
 let inFlightCodeRequest: Promise<string> | null = null;
@@ -33,6 +53,7 @@ function buildDeepLinkUrl(code: string): string {
 }
 
 export function DesktopAuthHandoff({
+  source = 'desktop',
   handoffState,
   codeChallenge,
   onBackHome,
@@ -42,6 +63,7 @@ export function DesktopAuthHandoff({
   const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
   const [isAuthorizing, setIsAuthorizing] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const labels = CLIENT_LABELS[source];
 
   const issueAndLaunch = useCallback(
     async (forceFresh = false) => {
@@ -59,13 +81,13 @@ export function DesktopAuthHandoff({
         setErrorMessage(
           error instanceof Error
             ? error.message
-            : 'Unable to authorize PatterSync Desktop.',
+            : `Unable to authorize ${labels.productName}.`,
         );
       } finally {
         setIsAuthorizing(false);
       }
     },
-    [codeChallenge, handoffState],
+    [codeChallenge, handoffState, labels.productName],
   );
 
   useEffect(() => {
@@ -75,13 +97,13 @@ export function DesktopAuthHandoff({
   return (
     <AuthLayout
       viewKey="desktop-handoff"
-      welcomeTitle="Connect Desktop"
-      welcomeSubtitle="Your browser session is active. Signing into PatterSync Desktop automatically."
-      formTitle={isAuthorizing ? 'Authorizing Desktop' : 'Desktop Authorized'}
+      welcomeTitle={labels.welcomeTitle}
+      welcomeSubtitle={labels.welcomeSubtitle}
+      formTitle={isAuthorizing ? labels.formTitleAuthorizing : labels.formTitleAuthorized}
       formSubtitle={
         errorMessage
-          ? 'Authorize PatterSync Desktop to complete sign-in'
-          : 'You can return to PatterSync Desktop or open it below'
+          ? `Authorize ${labels.productName} to complete sign-in`
+          : `You can return to ${labels.productName} or open it below`
       }
       onBackHome={onBackHome}
     >
@@ -111,7 +133,7 @@ export function DesktopAuthHandoff({
               icon={<MaterialIcon name="open_in_new" className="text-[16px]" />}
               onClick={() => window.location.assign(deepLinkUrl)}
             >
-              Open PatterSync Desktop
+              {`Open ${labels.productName}`}
             </ActionButton>
           ) : (
             <ActionButton

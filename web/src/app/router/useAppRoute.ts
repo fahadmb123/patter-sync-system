@@ -11,20 +11,25 @@ export interface NavigateOptions {
   scrollTop?: boolean;
 }
 
+export type ClientHandoffSource = 'desktop' | 'mobile';
+
 export interface DesktopHandoffQuery {
   active: boolean;
+  source?: ClientHandoffSource;
   state?: string;
   codeChallenge?: string;
 }
 
 function readDesktopHandoffQuery(): DesktopHandoffQuery {
   const params = new URLSearchParams(window.location.search);
-  if (params.get('source') !== 'desktop') {
+  const source = params.get('source');
+  if (source !== 'desktop' && source !== 'mobile') {
     return { active: false };
   }
 
   return {
     active: true,
+    source,
     state: params.get('state')?.trim() || undefined,
     codeChallenge: params.get('challenge')?.trim() || undefined,
   };

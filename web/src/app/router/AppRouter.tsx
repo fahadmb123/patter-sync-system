@@ -83,6 +83,7 @@ export function AppRouter() {
     >
       {showDesktopHandoff && user ? (
         <DesktopAuthHandoff
+          source={desktopHandoff.source}
           handoffState={desktopHandoff.state}
           codeChallenge={desktopHandoff.codeChallenge}
           onBackHome={() => navigate('/', { replace: true })}
