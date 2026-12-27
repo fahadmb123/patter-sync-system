@@ -1,5 +1,3 @@
-// [app] Root mobile shell with 3-state Auth Gate, Capacitor deep-link exchange, PKCE fallback, and lazy screens
-
 import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -8,7 +6,7 @@ import {
   MobileShell,
 } from './components/layout';
 import type { MobileTab } from './data/navigation';
-import { useMobileRelayState } from './hooks';
+import { useMobileRelayState, useMobileVoiceStream } from './hooks';
 import {
   exchangeMobileAuthCode,
   logoutMobileSession,
@@ -62,9 +60,6 @@ const AuthScreen = lazy(() =>
 const PairingScreen = lazy(() => import('./screens/PairingScreen'));
 const HistoryScreen = lazy(() => import('./screens/HistoryScreen'));
 
-/**
- * Coordinates mobile startup session gate, browser PKCE/deep-link sign-in, and workspace screens.
- */
 export function App() {
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -95,6 +90,12 @@ export function App() {
     refreshHistory,
     handleDeleteHistoryItem,
   } = useMobileRelayState();
+
+  const voiceStream = useMobileVoiceStream({
+    sessionId: pairing.pairingCode,
+    enabled: authStatus === 'authenticated' && pairing.connected,
+    onCommitted: refreshHistory,
+  });
 
   useEffect(() => {
     setInMemoryAccessToken(accessToken);
@@ -280,6 +281,7 @@ export function App() {
 
   const handleLogOut = useCallback(() => {
     void (async () => {
+      await voiceStream.stopMic();
       authCompletedRef.current = false;
       exchangeInFlightRef.current = false;
       pkceSessionRef.current = null;
@@ -294,7 +296,7 @@ export function App() {
       setActiveTab('speak');
       setAuthStatus('unauthenticated');
     })();
-  }, []);
+  }, [voiceStream.stopMic]);
 
   const handleOpenPair = useCallback(() => setActiveTab('pair'), []);
   const handleDonePairing = useCallback(() => setActiveTab('speak'), []);
@@ -340,6 +342,8 @@ export function App() {
       activeTab={activeTab}
       sidebarOpen={sidebarOpen}
       pairing={pairing}
+      isSocketConnected={voiceStream.isSocketConnected}
+      isListening={voiceStream.isRecording}
       syncMode={syncMode}
       autoSend={autoSend}
       userName={sessionUser?.fullName}
@@ -356,9 +360,19 @@ export function App() {
         <SpeakScreen
           pairing={pairing}
           syncMode={syncMode}
-          autoSend={autoSend}
+          isRecording={voiceStream.isRecording}
+          isSocketConnected={voiceStream.isSocketConnected}
+          elapsed={voiceStream.elapsed}
+          levels={voiceStream.levels}
+          liveInterimText={voiceStream.liveInterimText}
+          lastRecognizedText={voiceStream.lastRecognizedText}
+          currentPhrase={voiceStream.currentPhrase}
+          sentBadge={voiceStream.sentBadge}
+          errorMessage={voiceStream.errorMessage}
+          onToggleMic={voiceStream.toggleMic}
+          onSendCurrentPhrase={voiceStream.sendCurrentPhrase}
+          onClearError={voiceStream.clearError}
           onOpenPair={handleOpenPair}
-          onTranscriptSent={refreshHistory}
         />
       )}
 

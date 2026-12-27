@@ -1,5 +1,3 @@
-// [layout] Safe-area responsive mobile viewport shell wrapping LazyMotion and navigation chrome
-
 import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
 import type { ReactNode } from 'react';
 import type { MobileTab } from '../../data/navigation';
@@ -14,6 +12,8 @@ interface MobileShellProps {
   activeTab: MobileTab;
   sidebarOpen: boolean;
   pairing: PairingState;
+  isSocketConnected?: boolean;
+  isListening?: boolean;
   syncMode: SyncMode;
   autoSend: boolean;
   userName?: string;
@@ -28,13 +28,12 @@ interface MobileShellProps {
   children: ReactNode;
 }
 
-/**
- * Reusable mobile viewport shell handling LazyMotion, safe-area padding, header, dock, and sidebar.
- */
 export function MobileShell({
   activeTab,
   sidebarOpen,
   pairing,
+  isSocketConnected = false,
+  isListening = false,
   syncMode,
   autoSend,
   userName,
@@ -57,6 +56,8 @@ export function MobileShell({
           <div className="relative min-h-[100dvh] w-full max-w-[430px] mx-auto flex flex-col gap-3 px-3 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
             <MobileHeader
               pairing={pairing}
+              isSocketConnected={isSocketConnected}
+              isListening={isListening}
               onOpenPair={onOpenPair}
               onOpenSidebar={onOpenSidebar}
             />

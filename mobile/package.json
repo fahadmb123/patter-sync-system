@@ -14,9 +14,11 @@
     "@capacitor/browser": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/preferences": "^9.0.3",
+    "@capgo/capacitor-speech-recognition": "^9.0.1",
     "framer-motion": "^11.18.2",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",

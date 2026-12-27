@@ -1,23 +1,30 @@
-// [layout] Compact responsive mobile top bar with connection badge and sidebar trigger
-
 import { memo } from 'react';
 import type { PairingState } from '../../lib/bridge';
 import { BrandLogo, GLASS_VARIANT_CLASSES, IconButton, StatusDot } from '../ui';
 
 interface MobileHeaderProps {
   pairing: PairingState;
+  isSocketConnected?: boolean;
+  isListening?: boolean;
   onOpenPair: () => void;
   onOpenSidebar: () => void;
 }
 
-/**
- * Single-row mobile header reusing BrandLogo, StatusDot, and circular IconButton.
- */
 export const MobileHeader = memo(function MobileHeader({
   pairing,
+  isSocketConnected = false,
+  isListening = false,
   onOpenPair,
   onOpenSidebar,
 }: MobileHeaderProps) {
+  const statusLabel = !pairing.connected
+    ? 'Pair Laptop'
+    : isListening
+      ? 'Listening...'
+      : isSocketConnected
+        ? 'Connected to Laptop'
+        : 'Connecting...';
+
   return (
     <header className="flex items-center justify-between gap-2 py-1 min-w-0">
       <BrandLogo />
@@ -28,9 +35,9 @@ export const MobileHeader = memo(function MobileHeader({
           onClick={onOpenPair}
           className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-full ${GLASS_VARIANT_CLASSES['tier-3']} transition-colors duration-state-change`}
         >
-          <StatusDot connected={pairing.connected} />
+          <StatusDot connected={pairing.connected && isSocketConnected} />
           <span className="font-body font-bold text-[11px] sm:text-label-sm text-on-surface whitespace-nowrap">
-            {pairing.connected ? 'Desktop Live' : 'Pair'}
+            {statusLabel}
           </span>
         </button>
 
