@@ -42,18 +42,9 @@ export function createAuthRouter(container: DependencyContainer = authContainer)
 
   router.get(AUTH_ROUTES.ME, authMiddleware.handle, getCurrentUserController.handle);
 
-  router.post(
-    AUTH_ROUTES.DESKTOP_CODE,
-    authMiddleware.handle,
-    validateBody(createDesktopCodeBodySchema),
-    createDesktopAuthCodeController.handle,
-  );
+  router.post(AUTH_ROUTES.DESKTOP_CODE,authMiddleware.handle,validateBody(createDesktopCodeBodySchema),createDesktopAuthCodeController.handle,)
 
-  router.post(
-    AUTH_ROUTES.DESKTOP_EXCHANGE,
-    validateBody(exchangeDesktopCodeBodySchema),
-    exchangeDesktopAuthCodeController.handle,
-  );
+  router.post(AUTH_ROUTES.DESKTOP_EXCHANGE,validateBody(exchangeDesktopCodeBodySchema),exchangeDesktopAuthCodeController.handle,)
 
   return router;
 }

@@ -70,7 +70,9 @@ export function AppRouter() {
   const handleClearNotice = useCallback(() => setAuthNotice(null), [setAuthNotice]);
 
   const showDesktopHandoff = isAuthenticated && isDesktopHandoff && definition.path === '/login';
-  const isSessionLoading = !isAuthenticated && !isSessionVerified;
+  const isSessionLoading = isDesktopHandoff
+    ? !isSessionVerified
+    : !isAuthenticated && !isSessionVerified;
 
   return (
     <RouteGuard

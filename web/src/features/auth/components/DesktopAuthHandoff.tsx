@@ -52,6 +52,17 @@ function buildDeepLinkUrl(code: string): string {
   return `pattersync://auth?code=${encodeURIComponent(code)}`;
 }
 
+function buildOpenAppUrl(code: string, source: 'desktop' | 'mobile'): string {
+  if (
+    source === 'mobile' &&
+    typeof navigator !== 'undefined' &&
+    /Android/i.test(navigator.userAgent)
+  ) {
+    return `intent://auth?code=${encodeURIComponent(code)}#Intent;scheme=pattersync;package=com.pattersync.mobile;end`;
+  }
+  return buildDeepLinkUrl(code);
+}
+
 export function DesktopAuthHandoff({
   source = 'desktop',
   handoffState,
@@ -61,6 +72,7 @@ export function DesktopAuthHandoff({
   const email = useAuthStore((s) => s.user?.email ?? '');
   const signOutMutation = useSignOutMutation();
   const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
+  const [openAppUrl, setOpenAppUrl] = useState<string | null>(null);
   const [isAuthorizing, setIsAuthorizing] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const labels = CLIENT_LABELS[source];
@@ -75,8 +87,10 @@ export function DesktopAuthHandoff({
           ? await createDesktopHandoffCode({ state: handoffState, codeChallenge })
           : await requestDesktopCodeOnce(handoffState, codeChallenge);
         const targetUrl = buildDeepLinkUrl(code);
+        const launchHref = buildOpenAppUrl(code, source);
         setDeepLinkUrl(targetUrl);
-        window.location.assign(targetUrl);
+        setOpenAppUrl(launchHref);
+        window.location.assign(source === 'mobile' ? launchHref : targetUrl);
       } catch (error) {
         setErrorMessage(
           error instanceof Error
@@ -87,7 +101,7 @@ export function DesktopAuthHandoff({
         setIsAuthorizing(false);
       }
     },
-    [codeChallenge, handoffState, labels.productName],
+    [codeChallenge, handoffState, labels.productName, source],
   );
 
   useEffect(() => {
@@ -125,13 +139,13 @@ export function DesktopAuthHandoff({
         {errorMessage && <FormAlert variant="error" message={errorMessage} />}
 
         <div className="flex justify-center pt-1">
-          {deepLinkUrl ? (
+          {openAppUrl ?? deepLinkUrl ? (
             <ActionButton
+              href={openAppUrl ?? deepLinkUrl ?? undefined}
               variant="glow"
               size="md"
               className="px-10 py-2.5 uppercase whitespace-nowrap"
               icon={<MaterialIcon name="open_in_new" className="text-[16px]" />}
-              onClick={() => window.location.assign(deepLinkUrl)}
             >
               {`Open ${labels.productName}`}
             </ActionButton>

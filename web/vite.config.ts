@@ -28,6 +28,7 @@ function createBackendProxy(): ProxyOptions {
 export default defineConfig({
   plugins: [react()],
   server: {
+    host: true,
     proxy: {
       '/api': createBackendProxy(),
       '/health': createBackendProxy(),
