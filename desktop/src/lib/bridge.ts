@@ -1,9 +1,7 @@
 // [lib] Desktop IPC, clipboard, pairing PIN, and local storage abstraction
 
-import { INITIAL_HISTORY, type TranscriptEntry } from './mockData';
-
 const STORAGE_KEYS = {
-  history: 'pattersync.history',
+  liveDraft: 'pattersync.desktop.liveDraft',
   apiKey: 'pattersync.apiKey',
   legacyMode: 'pattersync.legacyCopyMode',
   autoCopy: 'pattersync.autoCopy',
@@ -11,7 +9,6 @@ const STORAGE_KEYS = {
 } as const;
 
 const DEFAULT_API_KEY = 'ps-stt-key-982348293482';
-const MAX_HISTORY_ITEMS = 50;
 const DEFAULT_WEB_APP_URL = 'http://localhost:5175';
 
 interface ElectronBridge {
@@ -219,40 +216,40 @@ export function windowClose(): void {
   window.dispatchEvent(new CustomEvent('pattersync:window-close'));
 }
 
-export function getHistory(): TranscriptEntry[] {
-  const raw = readStorage(STORAGE_KEYS.history);
-  if (!raw) return INITIAL_HISTORY;
+export interface DesktopLiveDraft {
+  committedText: string;
+  interimText: string;
+}
+
+export function getLiveDraft(): DesktopLiveDraft {
+  const raw = readStorage(STORAGE_KEYS.liveDraft);
+  if (!raw) return { committedText: '', interimText: '' };
+
   try {
-    const parsed = JSON.parse(raw) as TranscriptEntry[];
-    return Array.isArray(parsed) ? parsed : INITIAL_HISTORY;
+    const parsed = JSON.parse(raw) as Partial<DesktopLiveDraft>;
+    return {
+      committedText: typeof parsed.committedText === 'string' ? parsed.committedText : '',
+      interimText: typeof parsed.interimText === 'string' ? parsed.interimText : '',
+    };
   } catch {
-    return INITIAL_HISTORY;
+    return { committedText: '', interimText: '' };
   }
 }
 
-export function saveHistory(entries: TranscriptEntry[]): void {
-  writeStorage(STORAGE_KEYS.history, JSON.stringify(entries));
+export function saveLiveDraft(committedText: string, interimText: string): void {
+  if (!committedText.trim() && !interimText.trim()) {
+    clearLiveDraft();
+    return;
+  }
+  writeStorage(STORAGE_KEYS.liveDraft, JSON.stringify({ committedText, interimText }));
 }
 
-export function appendHistoryItem(entry: TranscriptEntry): TranscriptEntry[] {
-  const current = getHistory();
-  const next = [entry, ...current.filter((item) => item.unicode !== entry.unicode)].slice(
-    0,
-    MAX_HISTORY_ITEMS,
-  );
-  saveHistory(next);
-  return next;
-}
-
-export function deleteHistoryItem(id: string): TranscriptEntry[] {
-  const next = getHistory().filter((item) => item.id !== id);
-  saveHistory(next);
-  return next;
-}
-
-export function clearHistoryItems(): TranscriptEntry[] {
-  saveHistory([]);
-  return [];
+export function clearLiveDraft(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.liveDraft);
+  } catch {
+    writeStorage(STORAGE_KEYS.liveDraft, '');
+  }
 }
 
 export function getApiKey(): string {

@@ -6,6 +6,7 @@ import {
   DesktopShell,
   WindowTitleBar,
 } from './components/layout';
+import { HistoryDrawer } from './components/history';
 import { DevicePairingModal } from './components/settings';
 import { useDesktopAppState, useLiveRelaySession } from './hooks';
 import {
@@ -17,8 +18,8 @@ import {
   type DesktopAuthUser,
 } from './lib/authApi';
 import { bridge } from './lib/bridge';
-import type { TranscriptEntry } from './lib/mockData';
 import { LiveWorkspace } from './pages/LiveWorkspace';
+import type { SavedTranscript } from './storage/transcriptDb';
 
 type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
 
@@ -73,6 +74,7 @@ export function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [isCompletingAuth, setIsCompletingAuth] = useState(false);
   const [pairingModalOpen, setPairingModalOpen] = useState(false);
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
   const [pendingPkce, setPendingPkce] = useState<{ state: string; codeVerifier: string } | null>(
     null,
   );
@@ -97,9 +99,11 @@ export function App() {
 
   const handleOpenPairing = useCallback(() => setPairingModalOpen(true), []);
   const handleClosePairing = useCallback(() => setPairingModalOpen(false), []);
+  const handleOpenHistory = useCallback(() => setHistoryDrawerOpen(true), []);
+  const handleCloseHistory = useCallback(() => setHistoryDrawerOpen(false), []);
 
   const handleLoadToLive = useCallback(
-    (entry: TranscriptEntry) => {
+    (entry: SavedTranscript) => {
       liveRelay.handleLoadEntry(entry);
       setActiveRoute('live');
     },
@@ -322,6 +326,7 @@ export function App() {
       {activeRoute === 'live' && (
         <LiveWorkspace
           sessionId={liveRelay.sessionId}
+          historyCount={history.length}
           committedText={liveRelay.committedText}
           interimText={liveRelay.interimText}
           fullUnicodeText={liveRelay.fullUnicodeText}
@@ -336,6 +341,7 @@ export function App() {
           onToggleAutoCopy={liveRelay.handleToggleAutoCopy}
           onOutputEncodingChange={liveRelay.handleOutputEncodingChange}
           onOpenPairing={handleOpenPairing}
+          onOpenHistory={handleOpenHistory}
           onCopyActive={liveRelay.handleCopyActive}
           onCopyUnicode={liveRelay.handleCopyUnicode}
           onCopyKarthika={liveRelay.handleCopyKarthika}
@@ -381,6 +387,15 @@ export function App() {
         onCopyCode={liveRelay.handleCopySessionCode}
         onNewCode={liveRelay.regeneratePairingSession}
         onClose={handleClosePairing}
+      />
+
+      <HistoryDrawer
+        open={historyDrawerOpen}
+        entries={history}
+        onLoadToLive={handleLoadToLive}
+        onDeleteItem={handleDeleteHistoryItem}
+        onClearAll={handleClearHistory}
+        onClose={handleCloseHistory}
       />
     </DesktopShell>
   );

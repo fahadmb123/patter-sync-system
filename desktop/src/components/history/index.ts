@@ -1,3 +1,2 @@
-// [history] Barrel exports for desktop/src/components/history
-
+export { HistoryDrawer } from './HistoryDrawer';
 export { HistoryEntryCard } from './HistoryEntryCard';

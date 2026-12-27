@@ -21,6 +21,7 @@ import type { TranscriptOutputEncoding } from '../utils/mlttKarthikaConverter';
 
 interface LiveWorkspaceProps {
   sessionId: string;
+  historyCount: number;
   committedText: string;
   interimText: string;
   fullUnicodeText: string;
@@ -35,6 +36,7 @@ interface LiveWorkspaceProps {
   onToggleAutoCopy: (enabled: boolean) => void;
   onOutputEncodingChange: (encoding: TranscriptOutputEncoding) => void;
   onOpenPairing: () => void;
+  onOpenHistory: () => void;
   onCopyActive: () => void;
   onCopyUnicode: () => void;
   onCopyKarthika: () => void;
@@ -44,6 +46,7 @@ interface LiveWorkspaceProps {
 
 export function LiveWorkspace({
   sessionId,
+  historyCount,
   committedText,
   interimText,
   fullUnicodeText,
@@ -58,6 +61,7 @@ export function LiveWorkspace({
   onToggleAutoCopy,
   onOutputEncodingChange,
   onOpenPairing,
+  onOpenHistory,
   onCopyActive,
   onCopyUnicode,
   onCopyKarthika,
@@ -100,6 +104,15 @@ export function LiveWorkspace({
                 onChange={setViewMode}
                 ariaLabel="Workspace layout mode"
               />
+
+              <ActionButton
+                variant="glass"
+                size="sm"
+                icon={<MaterialIcon name="history" className="text-[16px]" />}
+                onClick={onOpenHistory}
+              >
+                {historyCount > 0 ? `History (${historyCount})` : 'History'}
+              </ActionButton>
 
               <ActionButton
                 variant="glass"

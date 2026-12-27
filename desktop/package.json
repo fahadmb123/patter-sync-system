@@ -13,6 +13,7 @@
     "electron:preview": "npm run build && electron ."
   },
   "dependencies": {
+    "dexie": "^4.4.7",
     "framer-motion": "^15.0.3",
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",

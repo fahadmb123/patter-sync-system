@@ -1,5 +1,3 @@
-// [pages] Searchable desktop transcript archive composed from reusable cards & controls
-
 import { AnimatePresence } from 'framer-motion';
 import { useCallback, useMemo, useState } from 'react';
 import { HistoryEntryCard } from '../components/history';
@@ -13,18 +11,19 @@ import {
 } from '../components/ui';
 import { HISTORY_VIEW_OPTIONS, type HistoryFilter } from '../data/desktopConfig';
 import { useCopyFeedback, useTransientState } from '../hooks';
-import type { TranscriptEntry } from '../lib/mockData';
+import {
+  formatTranscriptTimestamp,
+  type SavedTranscript,
+} from '../storage/transcriptDb';
+import { convertUnicodeToMlttKarthika } from '../utils/mlttKarthikaConverter';
 
 interface HistoryPageProps {
-  entries: TranscriptEntry[];
+  entries: SavedTranscript[];
   onDeleteItem: (id: string) => void;
   onClearAll: () => void;
-  onLoadToLive: (entry: TranscriptEntry) => void;
+  onLoadToLive: (entry: SavedTranscript) => void;
 }
 
-/**
- * Local-first desktop transcript archive supporting live search, format toggle, and TXT export.
- */
 export function HistoryPage({
   entries,
   onDeleteItem,
@@ -39,13 +38,20 @@ export function HistoryPage({
   const visibleEntries = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return entries;
-    return entries.filter((item) => item.unicode.toLowerCase().includes(normalized));
+    return entries.filter(
+      (item) =>
+        item.title.toLowerCase().includes(normalized) ||
+        item.text.toLowerCase().includes(normalized),
+    );
   }, [entries, query]);
 
   const handleExportTxt = useCallback(() => {
     if (entries.length === 0) return;
     const content = entries
-      .map((item) => `[${item.timestamp}]\nUnicode: ${item.unicode}\nML-TT: ${item.karthika}\n`)
+      .map(
+        (item) =>
+          `[${item.title}] (${formatTranscriptTimestamp(item.createdAt)})\nUnicode: ${item.text}\nML-TT: ${convertUnicodeToMlttKarthika(item.text)}\n`,
+      )
       .join('\n');
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -156,7 +162,7 @@ export function HistoryPage({
 
         <footer className="pt-gutter-xs text-center">
           <p className="font-body text-label-sm text-on-surface-variant">
-            Stored locally &bull; Zero cloud retention
+            Stored locally in IndexedDB &bull; Zero cloud retention
           </p>
         </footer>
       </div>

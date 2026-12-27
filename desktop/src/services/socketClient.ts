@@ -1,4 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
+import type { SavedTranscript } from '../storage/transcriptDb';
 
 export const SOCKET_EVENTS = {
   SESSION_CREATE: 'session:create',
@@ -8,6 +9,7 @@ export const SOCKET_EVENTS = {
   DEVICE_DISCONNECTED: 'device:disconnected',
   VOICE_STATUS: 'voice:status',
   TRANSCRIPT_UPDATE: 'transcript:update',
+  TRANSCRIPT_SAVE: 'transcript:save',
 } as const;
 
 export type ClientDeviceRole = 'laptop' | 'mobile';
@@ -111,5 +113,18 @@ export function leaveRelaySession(socket: Socket | null, sessionId: string): Pro
 
   return new Promise((resolve) => {
     socket.emit(SOCKET_EVENTS.SESSION_LEAVE, { sessionId: cleanId }, () => resolve());
+  });
+}
+
+export function emitTranscriptSave(
+  socket: Socket | null,
+  sessionId: string,
+  transcript: SavedTranscript,
+): void {
+  const cleanId = sessionId.trim().toUpperCase();
+  if (!socket || !socket.connected || !cleanId) return;
+  socket.emit(SOCKET_EVENTS.TRANSCRIPT_SAVE, {
+    sessionId: cleanId,
+    transcript,
   });
 }

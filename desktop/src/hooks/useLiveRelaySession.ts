@@ -1,24 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import {
+  clearLiveDraft,
   clearSavedSessionId,
   getAutoCopy,
   getLegacyCopyMode,
+  getLiveDraft,
   getSavedSessionId,
+  saveLiveDraft,
   saveSessionId,
   setAutoCopy as persistAutoCopy,
   setLegacyCopyMode,
 } from '../lib/bridge';
-import type { TranscriptEntry } from '../lib/mockData';
 import {
   createDesktopRelaySocket,
   createPairingSession,
+  emitTranscriptSave,
   leaveRelaySession,
   SOCKET_EVENTS,
   type DeviceConnectionBroadcast,
   type TranscriptUpdateBroadcast,
   type VoiceStatusBroadcast,
 } from '../services/socketClient';
+import {
+  createSavedTranscript,
+  parseSavedTranscriptPayload,
+  type SavedTranscript,
+} from '../storage/transcriptDb';
 import {
   convertUnicodeToMlttKarthika,
   formatTranscriptOutput,
@@ -32,7 +40,12 @@ import { useTransientState } from './useTransientState';
 interface UseLiveRelaySessionOptions {
   enabled: boolean;
   karthikaConverter?: MlttKarthikaConverter;
-  onSaveToHistory: (entry: TranscriptEntry) => void;
+  onSaveToHistory: (entry: SavedTranscript) => Promise<void> | void;
+}
+
+function getHydratedDraftText(): string {
+  const draft = getLiveDraft();
+  return [draft.committedText.trim(), draft.interimText.trim()].filter(Boolean).join(' ');
 }
 
 export function useLiveRelaySession({
@@ -41,7 +54,7 @@ export function useLiveRelaySession({
   onSaveToHistory,
 }: UseLiveRelaySessionOptions) {
   const [sessionId, setSessionId] = useState<string>(() => getSavedSessionId() ?? '');
-  const [committedText, setCommittedText] = useState('');
+  const [committedText, setCommittedText] = useState(() => getHydratedDraftText());
   const [interimText, setInterimText] = useState('');
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [isMobileConnected, setIsMobileConnected] = useState(false);
@@ -60,6 +73,7 @@ export function useLiveRelaySession({
   const outputEncodingRef = useRef(outputEncoding);
   const karthikaConverterRef = useRef(karthikaConverter);
   const committedTextRef = useRef(committedText);
+  const onSaveToHistoryRef = useRef(onSaveToHistory);
 
   useEffect(() => {
     sessionIdRef.current = sessionId;
@@ -67,7 +81,19 @@ export function useLiveRelaySession({
     outputEncodingRef.current = outputEncoding;
     karthikaConverterRef.current = karthikaConverter;
     committedTextRef.current = committedText;
-  }, [autoCopy, committedText, karthikaConverter, outputEncoding, sessionId]);
+    onSaveToHistoryRef.current = onSaveToHistory;
+  }, [
+    autoCopy,
+    committedText,
+    karthikaConverter,
+    onSaveToHistory,
+    outputEncoding,
+    sessionId,
+  ]);
+
+  useEffect(() => {
+    saveLiveDraft(committedText, interimText);
+  }, [committedText, interimText]);
 
   useEffect(() => {
     if (!enabled) {
@@ -149,12 +175,20 @@ export function useLiveRelaySession({
       setInterimText(payload.text);
     };
 
+    const handleTranscriptSave = (rawPayload: unknown) => {
+      const saved = parseSavedTranscriptPayload(rawPayload);
+      if (!saved) return;
+      setIsMobileConnected(true);
+      void onSaveToHistoryRef.current(saved);
+    };
+
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on(SOCKET_EVENTS.DEVICE_CONNECTED, handleDeviceConnected);
     socket.on(SOCKET_EVENTS.DEVICE_DISCONNECTED, handleDeviceDisconnected);
     socket.on(SOCKET_EVENTS.VOICE_STATUS, handleVoiceStatus);
     socket.on(SOCKET_EVENTS.TRANSCRIPT_UPDATE, handleTranscriptUpdate);
+    socket.on(SOCKET_EVENTS.TRANSCRIPT_SAVE, handleTranscriptSave);
     socket.connect();
 
     return () => {
@@ -164,6 +198,7 @@ export function useLiveRelaySession({
       socket.off(SOCKET_EVENTS.DEVICE_DISCONNECTED, handleDeviceDisconnected);
       socket.off(SOCKET_EVENTS.VOICE_STATUS, handleVoiceStatus);
       socket.off(SOCKET_EVENTS.TRANSCRIPT_UPDATE, handleTranscriptUpdate);
+      socket.off(SOCKET_EVENTS.TRANSCRIPT_SAVE, handleTranscriptSave);
       socket.disconnect();
       if (socketRef.current === socket) {
         socketRef.current = null;
@@ -243,26 +278,24 @@ export function useLiveRelaySession({
     committedTextRef.current = '';
     setCommittedText('');
     setInterimText('');
+    clearLiveDraft();
   }, []);
 
-  const handleLoadEntry = useCallback((entry: TranscriptEntry) => {
-    committedTextRef.current = entry.unicode;
-    setCommittedText(entry.unicode);
+  const handleLoadEntry = useCallback((entry: SavedTranscript) => {
+    committedTextRef.current = entry.text;
+    setCommittedText(entry.text);
     setInterimText('');
   }, []);
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     const textToSave = fullUnicodeText.trim();
     if (!textToSave) return;
 
-    onSaveToHistory({
-      id: `live-${Date.now()}`,
-      unicode: textToSave,
-      karthika: displayKarthika,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    });
+    const saved = createSavedTranscript(textToSave);
+    await onSaveToHistoryRef.current(saved);
+    emitTranscriptSave(socketRef.current, sessionIdRef.current, saved);
     triggerSaved(true);
-  }, [displayKarthika, fullUnicodeText, onSaveToHistory, triggerSaved]);
+  }, [fullUnicodeText, triggerSaved]);
 
   return {
     sessionId,

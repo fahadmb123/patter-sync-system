@@ -1,27 +1,42 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { AppRoute } from '../data/desktopConfig';
 import {
-  appendHistoryItem,
-  clearHistoryItems,
-  deleteHistoryItem,
-  getHistory,
-} from '../lib/bridge';
-import type { TranscriptEntry } from '../lib/mockData';
+  clearTranscriptRecords,
+  deleteTranscriptRecord,
+  listSavedTranscripts,
+  saveTranscriptRecord,
+  type SavedTranscript,
+} from '../storage/transcriptDb';
 
 export function useDesktopAppState() {
   const [activeRoute, setActiveRoute] = useState<AppRoute>('live');
-  const [history, setHistory] = useState<TranscriptEntry[]>(() => getHistory());
+  const [history, setHistory] = useState<SavedTranscript[]>([]);
 
-  const handleSaveToHistory = useCallback((entry: TranscriptEntry) => {
-    setHistory(appendHistoryItem(entry));
+  useEffect(() => {
+    let mounted = true;
+    void listSavedTranscripts().then((entries) => {
+      if (mounted) {
+        setHistory(entries);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const handleDeleteHistoryItem = useCallback((id: string) => {
-    setHistory(deleteHistoryItem(id));
+  const handleSaveToHistory = useCallback(async (entry: SavedTranscript) => {
+    const next = await saveTranscriptRecord(entry);
+    setHistory(next);
   }, []);
 
-  const handleClearHistory = useCallback(() => {
-    setHistory(clearHistoryItems());
+  const handleDeleteHistoryItem = useCallback(async (id: string) => {
+    const next = await deleteTranscriptRecord(id);
+    setHistory(next);
+  }, []);
+
+  const handleClearHistory = useCallback(async () => {
+    const next = await clearTranscriptRecords();
+    setHistory(next);
   }, []);
 
   return {
