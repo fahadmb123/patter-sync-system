@@ -165,7 +165,7 @@ export function SpeakScreen({
             }`}
           >
             {isRecording
-              ? `${formatDuration(elapsed)} • Listening...`
+              ? `${formatDuration(elapsed)} • Tap Stop to End`
               : pairing.connected
                 ? 'Tap Mic to Speak'
                 : 'Pair Laptop First'}
