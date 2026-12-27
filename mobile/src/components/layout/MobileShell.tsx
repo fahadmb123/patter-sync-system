@@ -16,12 +16,15 @@ interface MobileShellProps {
   pairing: PairingState;
   syncMode: SyncMode;
   autoSend: boolean;
+  userName?: string;
+  userEmail?: string;
   onSelectTab: (tab: MobileTab) => void;
   onOpenPair: () => void;
   onOpenSidebar: () => void;
   onCloseSidebar: () => void;
   onSyncModeChange: (mode: SyncMode) => void;
   onAutoSendChange: (enabled: boolean) => void;
+  onLogOut?: () => void;
   children: ReactNode;
 }
 
@@ -34,12 +37,15 @@ export function MobileShell({
   pairing,
   syncMode,
   autoSend,
+  userName,
+  userEmail,
   onSelectTab,
   onOpenPair,
   onOpenSidebar,
   onCloseSidebar,
   onSyncModeChange,
   onAutoSendChange,
+  onLogOut,
   children,
 }: MobileShellProps) {
   return (
@@ -65,10 +71,13 @@ export function MobileShell({
             pairing={pairing}
             syncMode={syncMode}
             autoSend={autoSend}
+            userName={userName}
+            userEmail={userEmail}
             onClose={onCloseSidebar}
             onNavigate={onSelectTab}
             onSyncModeChange={onSyncModeChange}
             onAutoSendChange={onAutoSendChange}
+            onLogOut={onLogOut}
           />
         </div>
       </MotionConfig>

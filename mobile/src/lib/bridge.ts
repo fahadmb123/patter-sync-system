@@ -1,5 +1,9 @@
-// [lib] Relay, pairing, local storage, and audio capture bridge
+// [lib] Relay, pairing, Capacitor auth bridge, and local storage helpers
 
+import { App as CapApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
 import {
   INITIAL_MOBILE_HISTORY,
   MOCK_LIVE_STREAM,
@@ -13,11 +17,15 @@ const STORAGE_KEYS = {
   syncMode: 'pattersync.mobile.syncMode',
   autoSend: 'pattersync.mobile.autoSend',
   history: 'pattersync.mobile.history',
+  refreshToken: 'pattersync.mobile.refreshToken',
 } as const;
 
 const DEFAULT_DESKTOP_NAME = 'Windows Desktop';
 const DEFAULT_PAIRING_CODE = '482915';
 const MAX_HISTORY_ITEMS = 20;
+const DEFAULT_WEB_APP_URL = Capacitor.isNativePlatform()
+  ? 'http://10.0.2.2:5175'
+  : 'http://localhost:5175';
 
 export const LEVEL_BAR_COUNT = 14;
 export const IDLE_AUDIO_LEVELS: readonly number[] = Array(LEVEL_BAR_COUNT).fill(0.22);
@@ -176,3 +184,133 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
   return false;
 }
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+async function createPkcePair(): Promise<{
+  state: string;
+  codeVerifier: string;
+  codeChallenge: string;
+}> {
+  const stateBytes = new Uint8Array(24);
+  const verifierBytes = new Uint8Array(32);
+  crypto.getRandomValues(stateBytes);
+  crypto.getRandomValues(verifierBytes);
+
+  const state = toBase64Url(stateBytes);
+  const codeVerifier = toBase64Url(verifierBytes);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier));
+  const codeChallenge = toBase64Url(new Uint8Array(digest));
+
+  return { state, codeVerifier, codeChallenge };
+}
+
+export interface BrowserLoginLaunchResult {
+  loginUrl: string;
+  state: string;
+  codeVerifier: string;
+}
+
+export async function openExternalUrl(url: string): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await Browser.open({ url });
+      return true;
+    } catch {
+      // Fallback to window.open when custom tab cannot open
+    }
+  }
+
+  return window.open(url, '_blank', 'noopener,noreferrer') !== null;
+}
+
+export async function openBrowserLogin(): Promise<BrowserLoginLaunchResult> {
+  const webBase = (import.meta.env.VITE_WEB_APP_URL ?? DEFAULT_WEB_APP_URL).replace(/\/+$/, '');
+  const { state, codeVerifier, codeChallenge } = await createPkcePair();
+  const params = new URLSearchParams({
+    source: 'mobile',
+    state,
+    challenge: codeChallenge,
+  });
+  const loginUrl = `${webBase}/login?${params.toString()}`;
+  await openExternalUrl(loginUrl);
+  return { loginUrl, state, codeVerifier };
+}
+
+export function subscribeAuthCallback(callback: (callbackUrl: string) => void): () => void {
+  if (!Capacitor.isNativePlatform()) {
+    return () => {};
+  }
+
+  let active = true;
+  let removeHandle: { remove: () => Promise<void> } | null = null;
+
+  const forwardUrl = (url: string | undefined) => {
+    if (!active || !url) return;
+    if (url.startsWith('pattersync://')) {
+      void Browser.close().catch(() => {});
+    }
+    callback(url);
+  };
+
+  void CapApp.addListener('appUrlOpen', ({ url }) => {
+    forwardUrl(url);
+  }).then((handle) => {
+    if (!active) {
+      void handle.remove();
+      return;
+    }
+    removeHandle = handle;
+  });
+
+  void CapApp.getLaunchUrl().then((result) => {
+    forwardUrl(result?.url);
+  });
+
+  return () => {
+    active = false;
+    void removeHandle?.remove();
+  };
+}
+
+export async function saveRefreshToken(token: string): Promise<void> {
+  const normalized = token.trim();
+  if (!normalized) return;
+
+  await Preferences.set({
+    key: STORAGE_KEYS.refreshToken,
+    value: normalized,
+  });
+}
+
+export async function getRefreshToken(): Promise<string | null> {
+  try {
+    const { value } = await Preferences.get({ key: STORAGE_KEYS.refreshToken });
+    return value && value.trim().length > 0 ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearRefreshToken(): Promise<void> {
+  try {
+    await Preferences.remove({ key: STORAGE_KEYS.refreshToken });
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
+export const authBridge = {
+  openExternalUrl,
+  openBrowserLogin,
+  subscribeAuthCallback,
+  saveRefreshToken,
+  getRefreshToken,
+  clearRefreshToken,
+};

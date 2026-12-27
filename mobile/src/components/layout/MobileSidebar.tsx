@@ -28,10 +28,13 @@ interface MobileSidebarProps {
   pairing: PairingState;
   syncMode: SyncMode;
   autoSend: boolean;
+  userName?: string;
+  userEmail?: string;
   onClose: () => void;
   onNavigate: (tab: MobileTab) => void;
   onSyncModeChange: (mode: SyncMode) => void;
   onAutoSendChange: (enabled: boolean) => void;
+  onLogOut?: () => void;
 }
 
 /**
@@ -43,10 +46,13 @@ export const MobileSidebar = memo(function MobileSidebar({
   pairing,
   syncMode,
   autoSend,
+  userName,
+  userEmail,
   onClose,
   onNavigate,
   onSyncModeChange,
   onAutoSendChange,
+  onLogOut,
 }: MobileSidebarProps) {
   useOverlayBehavior(open, onClose);
 
@@ -173,6 +179,42 @@ export const MobileSidebar = memo(function MobileSidebar({
                   {pairing.connected ? 'Manage' : 'Pair'}
                 </ActionButton>
               </GlassCard>
+
+              {onLogOut && (
+                <GlassCard
+                  variant="tier-3"
+                  className="mt-2 rounded-2xl p-3 flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full glass-tier-2 text-primary inline-flex items-center justify-center shrink-0">
+                      <span className="font-body font-bold text-label-sm">
+                        {(userName?.trim()[0] || userEmail?.trim()[0] || 'P').toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex flex-col min-w-0 leading-tight">
+                      <span className="font-body font-bold text-label-sm text-on-surface truncate">
+                        {userName || 'Synced Account'}
+                      </span>
+                      <span className="font-body text-[11px] text-on-surface-variant truncate">
+                        {userEmail || 'Active Session'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <ActionButton
+                    variant="danger-hover"
+                    size="xs"
+                    className="min-h-0 shrink-0"
+                    icon={<MaterialIcon name="logout" className="text-[14px]" />}
+                    onClick={() => {
+                      onClose();
+                      onLogOut();
+                    }}
+                  >
+                    Sign Out
+                  </ActionButton>
+                </GlassCard>
+              )}
             </div>
           </m.aside>
         </m.div>

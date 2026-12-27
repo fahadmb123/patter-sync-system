@@ -1,20 +1,87 @@
-// [app] Root mobile application shell routing Speak, lazy Pairing, and lazy History screens
+// [app] Root mobile shell with 3-state Auth Gate, Capacitor deep-link exchange, PKCE fallback, and lazy screens
 
-import { Suspense, lazy, useCallback, useState } from 'react';
-import { MobileShell } from './components/layout';
+import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AmbientBackdrop,
+  AuthSplash,
+  MobileShell,
+} from './components/layout';
 import type { MobileTab } from './data/navigation';
 import { useMobileRelayState } from './hooks';
+import {
+  exchangeMobileAuthCode,
+  logoutMobileSession,
+  pollMobileAuthSession,
+  refreshMobileSession,
+  setInMemoryAccessToken,
+  type MobileAuthUser,
+} from './lib/authApi';
+import { authBridge } from './lib/bridge';
 import { SpeakScreen } from './screens/SpeakScreen';
 
+type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
+
+type StartupAuthOutcome =
+  | { status: 'authenticated'; accessToken: string; user?: MobileAuthUser }
+  | { status: 'unauthenticated' };
+
+let startupAuthPromise: Promise<StartupAuthOutcome> | null = null;
+
+function restoreSessionOnStartup(): Promise<StartupAuthOutcome> {
+  if (startupAuthPromise) return startupAuthPromise;
+
+  startupAuthPromise = (async (): Promise<StartupAuthOutcome> => {
+    const storedRefreshToken = await authBridge.getRefreshToken();
+    if (!storedRefreshToken) {
+      return { status: 'unauthenticated' };
+    }
+
+    const refreshResult = await refreshMobileSession(storedRefreshToken);
+    if (refreshResult.ok) {
+      await authBridge.saveRefreshToken(refreshResult.refreshToken);
+      return {
+        status: 'authenticated',
+        accessToken: refreshResult.accessToken,
+        user: refreshResult.user,
+      };
+    }
+
+    await authBridge.clearRefreshToken();
+    return { status: 'unauthenticated' };
+  })().finally(() => {
+    startupAuthPromise = null;
+  });
+
+  return startupAuthPromise;
+}
+
+const AuthScreen = lazy(() =>
+  import('./screens/AuthScreen').then((m) => ({ default: m.AuthScreen })),
+);
 const PairingScreen = lazy(() => import('./screens/PairingScreen'));
 const HistoryScreen = lazy(() => import('./screens/HistoryScreen'));
 
 /**
- * Coordinates top-level tab navigation, persistent relay settings, and route-split screens.
+ * Coordinates mobile startup session gate, browser PKCE/deep-link sign-in, and workspace screens.
  */
 export function App() {
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [sessionUser, setSessionUser] = useState<MobileAuthUser | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isCompletingAuth, setIsCompletingAuth] = useState(false);
+  const [pendingPkce, setPendingPkce] = useState<{ state: string; codeVerifier: string } | null>(
+    null,
+  );
+
   const [activeTab, setActiveTab] = useState<MobileTab>('speak');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const handledCodesRef = useRef<Set<string>>(new Set());
+  const pkceSessionRef = useRef<{ state: string; codeVerifier: string } | null>(null);
+  const authCompletedRef = useRef(false);
+  const exchangeInFlightRef = useRef(false);
 
   const {
     pairing,
@@ -28,10 +95,224 @@ export function App() {
     handleDeleteHistoryItem,
   } = useMobileRelayState();
 
+  useEffect(() => {
+    setInMemoryAccessToken(accessToken);
+  }, [accessToken]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    void restoreSessionOnStartup().then((outcome) => {
+      if (!mounted) return;
+      if (outcome.status === 'authenticated') {
+        setAccessToken(outcome.accessToken);
+        setSessionUser(outcome.user ?? null);
+        setAuthStatus('authenticated');
+        return;
+      }
+
+      setAccessToken(null);
+      setSessionUser(null);
+      setAuthStatus('unauthenticated');
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const finalizeAuthenticatedSession = useCallback(
+    async (
+      nextAccessToken: string,
+      nextRefreshToken: string,
+      nextUser: MobileAuthUser,
+    ): Promise<void> => {
+      authCompletedRef.current = true;
+      exchangeInFlightRef.current = false;
+      pkceSessionRef.current = null;
+      setPendingPkce(null);
+      await authBridge.saveRefreshToken(nextRefreshToken);
+      setAccessToken(nextAccessToken);
+      setSessionUser(nextUser);
+      setAuthError(null);
+      setIsCompletingAuth(false);
+      setAuthStatus('authenticated');
+    },
+    [],
+  );
+
+  const handleOpenBrowserLogin = useCallback(async () => {
+    authCompletedRef.current = false;
+    exchangeInFlightRef.current = false;
+    setAuthError(null);
+    const launch = await authBridge.openBrowserLogin();
+    const nextPkce = { state: launch.state, codeVerifier: launch.codeVerifier };
+    pkceSessionRef.current = nextPkce;
+    setPendingPkce(nextPkce);
+  }, []);
+
+  const handleCancelBrowserLogin = useCallback(() => {
+    pkceSessionRef.current = null;
+    exchangeInFlightRef.current = false;
+    setPendingPkce(null);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingPkce || authStatus !== 'unauthenticated') return;
+
+    let active = true;
+    let requestInFlight = false;
+
+    const timer = window.setInterval(() => {
+      if (
+        !active ||
+        requestInFlight ||
+        exchangeInFlightRef.current ||
+        authCompletedRef.current
+      ) {
+        return;
+      }
+
+      requestInFlight = true;
+
+      void pollMobileAuthSession(pendingPkce.state, pendingPkce.codeVerifier)
+        .then(async (result) => {
+          if (!active || exchangeInFlightRef.current || authCompletedRef.current) return;
+
+          if (result.status === 'authorized') {
+            exchangeInFlightRef.current = true;
+            await finalizeAuthenticatedSession(
+              result.accessToken,
+              result.refreshToken,
+              result.user,
+            );
+            return;
+          }
+
+          if (result.status === 'error') {
+            pkceSessionRef.current = null;
+            setPendingPkce(null);
+            setAuthError(result.message);
+          }
+        })
+        .finally(() => {
+          requestInFlight = false;
+        });
+    }, 1500);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [authStatus, finalizeAuthenticatedSession, pendingPkce]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const unsubscribe = authBridge.subscribeAuthCallback((callbackUrl) => {
+      void (async () => {
+        if (authCompletedRef.current) return;
+
+        let code: string | null = null;
+        try {
+          const parsed = new URL(callbackUrl);
+          if (parsed.protocol !== 'pattersync:') return;
+          code = parsed.searchParams.get('code')?.trim() ?? null;
+        } catch {
+          return;
+        }
+
+        if (!code || handledCodesRef.current.has(code)) return;
+        handledCodesRef.current.add(code);
+        exchangeInFlightRef.current = true;
+
+        if (mounted) {
+          setIsCompletingAuth(true);
+          setAuthError(null);
+        }
+
+        const exchange = await exchangeMobileAuthCode(
+          code,
+          pkceSessionRef.current?.codeVerifier,
+        );
+        if (!mounted || authCompletedRef.current) return;
+
+        if (!exchange.ok) {
+          exchangeInFlightRef.current = false;
+          setIsCompletingAuth(false);
+          setAuthError(exchange.message);
+          return;
+        }
+
+        await finalizeAuthenticatedSession(
+          exchange.accessToken,
+          exchange.refreshToken,
+          exchange.user,
+        );
+      })();
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [finalizeAuthenticatedSession]);
+
+  const handleLogOut = useCallback(() => {
+    void (async () => {
+      authCompletedRef.current = false;
+      exchangeInFlightRef.current = false;
+      pkceSessionRef.current = null;
+      setPendingPkce(null);
+      const storedRefreshToken = await authBridge.getRefreshToken();
+      await logoutMobileSession(storedRefreshToken);
+      await authBridge.clearRefreshToken();
+      setAccessToken(null);
+      setSessionUser(null);
+      setAuthError(null);
+      setSidebarOpen(false);
+      setActiveTab('speak');
+      setAuthStatus('unauthenticated');
+    })();
+  }, []);
+
   const handleOpenPair = useCallback(() => setActiveTab('pair'), []);
   const handleDonePairing = useCallback(() => setActiveTab('speak'), []);
   const handleOpenSidebar = useCallback(() => setSidebarOpen(true), []);
   const handleCloseSidebar = useCallback(() => setSidebarOpen(false), []);
+
+  if (authStatus === 'checking') {
+    return (
+      <LazyMotion features={domMax} strict>
+        <MotionConfig reducedMotion="user">
+          <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
+            <AmbientBackdrop />
+            <AuthSplash />
+          </div>
+        </MotionConfig>
+      </LazyMotion>
+    );
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return (
+      <LazyMotion features={domMax} strict>
+        <MotionConfig reducedMotion="user">
+          <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
+            <AmbientBackdrop />
+            <Suspense fallback={null}>
+              <AuthScreen
+                errorMessage={authError}
+                isCompletingAuth={isCompletingAuth}
+                onOpenBrowserLogin={handleOpenBrowserLogin}
+                onCancelBrowserLogin={handleCancelBrowserLogin}
+              />
+            </Suspense>
+          </div>
+        </MotionConfig>
+      </LazyMotion>
+    );
+  }
 
   return (
     <MobileShell
@@ -40,12 +321,15 @@ export function App() {
       pairing={pairing}
       syncMode={syncMode}
       autoSend={autoSend}
+      userName={sessionUser?.fullName}
+      userEmail={sessionUser?.email}
       onSelectTab={setActiveTab}
       onOpenPair={handleOpenPair}
       onOpenSidebar={handleOpenSidebar}
       onCloseSidebar={handleCloseSidebar}
       onSyncModeChange={handleSyncModeChange}
       onAutoSendChange={handleAutoSendChange}
+      onLogOut={handleLogOut}
     >
       {activeTab === 'speak' && (
         <SpeakScreen
