@@ -1,5 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react';
 import { memo } from 'react';
+import logoMark from '../../assets/logo-mark.png';
 import { formatPairingCode } from '../../data/desktopConfig';
 import { ActionButton, GlassCard, MaterialIcon, StatusBadge } from '../ui';
 
@@ -58,7 +59,13 @@ export const DevicePairingCard = memo(function DevicePairingCard({
             size={180}
             bgColor="#ffffff"
             fgColor="#090d16"
-            level="M"
+            level="H"
+            imageSettings={{
+              src: logoMark,
+              height: 36,
+              width: 36,
+              excavate: true,
+            }}
           />
         ) : (
           <div className="w-[180px] h-[180px] flex flex-col items-center justify-center gap-2 text-on-surface-variant">

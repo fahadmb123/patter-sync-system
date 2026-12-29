@@ -4,6 +4,7 @@ import { OUTPUT_ENCODING_OPTIONS } from '../../data/desktopConfig';
 import type { TranscriptOutputEncoding } from '../../utils/mlttKarthikaConverter';
 import {
   ActionButton,
+  BrandMarkIcon,
   GlassCard,
   IconButton,
   KarthikaBlock,
@@ -142,6 +143,7 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
+            <BrandMarkIcon className="w-5 h-5 shrink-0" />
             <button
               type="button"
               onClick={onOpenPairing}

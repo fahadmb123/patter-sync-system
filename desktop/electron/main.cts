@@ -124,9 +124,34 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function buildPrintablePdfHtml(title: string, text: string, createdAt: number): string {
+async function readBrandIconDataUrl(): Promise<string | null> {
+  const candidates = [
+    path.resolve(__dirname, '../assets/icon.png'),
+    path.resolve(process.resourcesPath ?? '', 'assets/icon.png'),
+  ];
+  for (const candidate of candidates) {
+    if (!existsSync(candidate)) continue;
+    try {
+      const buffer = await fs.readFile(candidate);
+      return `data:image/png;base64,${buffer.toString('base64')}`;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+function buildPrintablePdfHtml(
+  title: string,
+  text: string,
+  createdAt: number,
+  brandIconDataUrl?: string | null,
+): string {
   const safeTitle = escapeHtml(title.trim() || 'PatterSync Transcript');
   const safeDate = escapeHtml(new Date(createdAt).toLocaleString());
+  const logoHtml = brandIconDataUrl
+    ? `<img src="${brandIconDataUrl}" alt="PatterSync" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;" />`
+    : '';
   const paragraphs = text
     .split(/\n{2,}/)
     .map((block) => block.trim())
@@ -155,6 +180,10 @@ function buildPrintablePdfHtml(title: string, text: string, createdAt: number): 
     border-bottom: 1px solid #cbd5e1;
     padding-bottom: 10px;
     margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
   h1 {
     margin: 0 0 4px 0;
@@ -175,8 +204,11 @@ function buildPrintablePdfHtml(title: string, text: string, createdAt: number): 
 </head>
 <body>
   <header>
-    <h1>${safeTitle}</h1>
-    <time>${safeDate}</time>
+    <div>
+      <h1>${safeTitle}</h1>
+      <time>${safeDate} · PatterSync</time>
+    </div>
+    ${logoHtml}
   </header>
   <main lang="ml">${paragraphs}</main>
 </body>
@@ -497,7 +529,8 @@ function registerIpcHandlers(): void {
           show: false,
           webPreferences: { sandbox: true },
         });
-        const html = buildPrintablePdfHtml(title, text, createdAt);
+        const brandIconDataUrl = await readBrandIconDataUrl();
+        const html = buildPrintablePdfHtml(title, text, createdAt, brandIconDataUrl);
         await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
         await Promise.race([
           pdfWindow.webContents.executeJavaScript('document.fonts.ready.then(() => true)'),

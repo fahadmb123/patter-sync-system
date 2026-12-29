@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DevicePairingCard } from '../components/settings';
 import {
   ActionButton,
+  BrandLogo,
   GlassCard,
   MaterialIcon,
   PageHeader,
@@ -291,14 +292,12 @@ export function SettingsPage({
             variant="tier-2"
             className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-wrap items-center justify-between gap-4"
           >
-            <PaneHeader
-              title="PatterSync Desktop"
-              badge={
-                <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
-                  v1.0.0
-                </span>
-              }
-            />
+            <div className="flex flex-wrap items-center gap-3.5">
+              <BrandLogo size="md" subtitle="Desktop Companion" />
+              <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
+                v1.0.0
+              </span>
+            </div>
 
             <ActionButton
               variant="glass"
