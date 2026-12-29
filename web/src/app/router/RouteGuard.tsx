@@ -58,9 +58,7 @@ function SessionGuardScreen() {
     <div className="relative min-h-[100dvh] w-full overflow-x-clip flex items-center justify-center">
       <AmbientBackdrop />
       <div className="relative z-10 glass-tier-2 rounded-2xl px-7 py-5 flex items-center gap-3">
-        <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/95 border border-outline-variant/80 shadow-sm">
-          <img src={logoMark} alt="PatterSync" className="w-6 h-6 object-contain" />
-        </span>
+        <img src={logoMark} alt="PatterSync" className="w-7 h-7 object-contain shrink-0" />
         <span className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
       </div>
     </div>
