@@ -3,7 +3,7 @@
 import type { SegmentOption } from '../components/ui';
 import type { SyncMode } from '../lib/mockData';
 
-export type MobileTab = 'speak' | 'pair' | 'history';
+export type MobileTab = 'speak' | 'pair' | 'history' | 'settings';
 
 export interface MobileNavItem {
   tab: MobileTab;
@@ -24,6 +24,7 @@ export const MOBILE_NAV_ITEMS: readonly MobileNavItem[] = [
   { tab: 'speak', dockLabel: 'Speak', sidebarLabel: 'Speak', icon: 'mic' },
   { tab: 'pair', dockLabel: 'Pair', sidebarLabel: 'Pair Desktop', icon: 'qr_code_2' },
   { tab: 'history', dockLabel: 'History', sidebarLabel: 'History', icon: 'schedule' },
+  { tab: 'settings', dockLabel: 'Settings', sidebarLabel: 'Settings', icon: 'tune' },
 ];
 
 /** Canonical labels for Unicode and ML-TT Karthika output modes. */

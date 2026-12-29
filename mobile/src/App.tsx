@@ -65,6 +65,7 @@ const AuthScreen = lazy(() =>
 );
 const PairingScreen = lazy(() => import('./screens/PairingScreen'));
 const HistoryScreen = lazy(() => import('./screens/HistoryScreen'));
+const SettingsScreen = lazy(() => import('./screens/SettingsScreen'));
 
 export function App() {
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
@@ -322,6 +323,7 @@ export function App() {
 
   const handleOpenPair = useCallback(() => setActiveTab('pair'), []);
   const handleDonePairing = useCallback(() => setActiveTab('speak'), []);
+  const handleOpenHistoryTab = useCallback(() => setActiveTab('history'), []);
   const handleOpenSidebar = useCallback(() => setSidebarOpen(true), []);
   const handleCloseSidebar = useCallback(() => setSidebarOpen(false), []);
   const handleOpenHistoryDrawer = useCallback(() => setHistoryDrawerOpen(true), []);
@@ -437,6 +439,29 @@ export function App() {
               onLoadEntry={handleLoadToSpeak}
               onDeleteItem={handleDeleteHistoryItem}
               onClearAll={handleClearHistory}
+            />
+          )}
+
+          {activeTab === 'settings' && (
+            <SettingsScreen
+              pairedSessionId={voiceStream.pairedSessionId}
+              isSocketConnected={voiceStream.isSocketConnected}
+              isSessionJoined={voiceStream.isSessionJoined}
+              isLaptopConnected={voiceStream.isLaptopConnected}
+              speechAvailable={voiceStream.speechAvailable}
+              hasDraft={Boolean(voiceStream.fullDraftText.trim())}
+              historyCount={history.length}
+              syncMode={syncMode}
+              autoSend={autoSend}
+              userName={sessionUser?.fullName}
+              userEmail={sessionUser?.email}
+              onSyncModeChange={handleSyncModeChange}
+              onAutoSendChange={handleAutoSendChange}
+              onOpenPair={handleOpenPair}
+              onOpenHistory={handleOpenHistoryTab}
+              onClearDraft={voiceStream.clearDraft}
+              onUnpair={voiceStream.unpairSession}
+              onLogOut={handleLogOut}
             />
           )}
         </Suspense>

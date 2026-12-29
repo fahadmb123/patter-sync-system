@@ -23,6 +23,7 @@ const STORAGE_KEYS = {
   autoSend: 'pattersync.mobile.autoSend',
   liveDraft: 'pattersync.mobile.liveDraft',
   refreshToken: 'pattersync.mobile.refreshToken',
+  apiKey: 'pattersync.mobile.apiKey',
 } as const;
 
 const DEFAULT_DESKTOP_NAME = 'Windows Desktop';
@@ -258,6 +259,14 @@ export function getAutoSend(): boolean {
 
 export function setAutoSend(enabled: boolean): void {
   writeStorage(STORAGE_KEYS.autoSend, String(enabled));
+}
+
+export function getApiKey(): string {
+  return readStorage(STORAGE_KEYS.apiKey) ?? '';
+}
+
+export function saveApiKey(key: string): void {
+  writeStorage(STORAGE_KEYS.apiKey, key.trim());
 }
 
 

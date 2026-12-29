@@ -20,7 +20,7 @@ export const BottomDock = memo(function BottomDock({
   return (
     <nav
       aria-label="Mobile navigation"
-      className={`fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[406px] z-30 rounded-2xl ${GLASS_VARIANT_CLASSES.dock} p-1.5 grid grid-cols-3 gap-1`}
+      className={`fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[416px] z-30 rounded-2xl ${GLASS_VARIANT_CLASSES.dock} p-1.5 grid grid-cols-4 gap-1`}
     >
       {MOBILE_NAV_ITEMS.map((item) => {
         const isActive = activeTab === item.tab;
@@ -45,7 +45,7 @@ export const BottomDock = memo(function BottomDock({
               />
             )}
             <MaterialIcon name={item.icon} className="relative z-10 text-[21px]" />
-            <span className="relative z-10 font-body font-bold text-label-sm">
+            <span className="relative z-10 font-body font-bold text-label-sm whitespace-nowrap">
               {item.dockLabel}
             </span>
           </button>
