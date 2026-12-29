@@ -27,6 +27,7 @@ interface TranscriptBackupPayload {
   text: string;
   createdAt: number;
   karthika?: string;
+  overwrite?: boolean;
 }
 
 interface ExportFileResult {

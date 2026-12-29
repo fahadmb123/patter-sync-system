@@ -164,7 +164,12 @@ export async function listSavedTranscripts(): Promise<SavedTranscript[]> {
   return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
 }
 
-async function writeEntryBackup(entry: SavedTranscript): Promise<void> {
+export interface SaveTranscriptOptions {
+  overwrite?: boolean;
+  mergeMatchingText?: boolean;
+}
+
+async function writeEntryBackup(entry: SavedTranscript, overwrite: boolean): Promise<void> {
   const karthika = convertUnicodeToMlttKarthika(entry.text);
   await writeTranscriptBackupFile({
     id: entry.id,
@@ -172,6 +177,7 @@ async function writeEntryBackup(entry: SavedTranscript): Promise<void> {
     text: entry.text,
     createdAt: entry.createdAt,
     ...(karthika && karthika !== entry.text ? { karthika } : {}),
+    overwrite,
   });
 }
 
@@ -182,17 +188,32 @@ export async function syncTranscriptFolderBackups(
   const items =
     entries ?? (await desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray());
   for (const item of items) {
-    await writeEntryBackup(item);
+    await writeEntryBackup(item, false);
   }
 }
 
 export async function saveTranscriptRecord(
   entry: SavedTranscript,
+  options: SaveTranscriptOptions = {},
 ): Promise<SavedTranscript[]> {
   ensurePersistentStorage();
   await migrateLegacyLocalStorageHistory();
+  const normalizedIncomingText = entry.text.trim();
+  const overwrite = options.overwrite !== false;
+
+  if (options.mergeMatchingText) {
+    const existingEntries = await desktopTranscriptDb.transcripts.toArray();
+    const matched = existingEntries.find(
+      (item) => item.text.trim() === normalizedIncomingText,
+    );
+    if (matched) {
+      await writeEntryBackup(matched, false);
+      return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
+    }
+  }
+
   await desktopTranscriptDb.transcripts.put(entry);
-  await writeEntryBackup(entry);
+  await writeEntryBackup(entry, overwrite);
   return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
 }
 

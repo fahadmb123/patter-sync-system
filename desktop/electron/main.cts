@@ -84,6 +84,7 @@ interface TranscriptBackupPayload {
   text: string;
   createdAt: number;
   karthika?: string;
+  overwrite?: boolean;
 }
 
 function formatBackupTextContent(payload: TranscriptBackupPayload): string {
@@ -382,6 +383,7 @@ function registerIpcHandlers(): void {
           : 0;
       const karthika =
         typeof candidate.karthika === 'string' ? candidate.karthika.trim() : undefined;
+      const overwrite = candidate.overwrite === true;
 
       if (!id || !text || createdAt <= 0) return false;
 
@@ -391,6 +393,7 @@ function registerIpcHandlers(): void {
         text,
         createdAt,
         ...(karthika ? { karthika } : {}),
+        overwrite,
       };
 
       try {
@@ -399,11 +402,13 @@ function registerIpcHandlers(): void {
         const baseName = buildBackupFileBaseName(payload.id, payload.createdAt);
         const txtPath = path.join(targetDir, `${baseName}.txt`);
         const jsonPath = path.join(targetDir, `${baseName}.json`);
-        const [hasTxt, hasJson] = await Promise.all([
-          fs.access(txtPath).then(() => true).catch(() => false),
-          fs.access(jsonPath).then(() => true).catch(() => false),
-        ]);
-        if (hasTxt && hasJson) return true;
+        if (!payload.overwrite) {
+          const [hasTxt, hasJson] = await Promise.all([
+            fs.access(txtPath).then(() => true).catch(() => false),
+            fs.access(jsonPath).then(() => true).catch(() => false),
+          ]);
+          if (hasTxt && hasJson) return true;
+        }
         await fs.writeFile(txtPath, formatBackupTextContent(payload), 'utf8');
         await fs.writeFile(jsonPath, JSON.stringify(payload, null, 2), 'utf8');
         return true;

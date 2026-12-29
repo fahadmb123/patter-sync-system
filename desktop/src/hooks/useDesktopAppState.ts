@@ -6,6 +6,7 @@ import {
   listSavedTranscripts,
   saveTranscriptRecord,
   syncTranscriptFolderBackups,
+  type SaveTranscriptOptions,
   type SavedTranscript,
 } from '../storage/transcriptDb';
 
@@ -27,10 +28,13 @@ export function useDesktopAppState() {
     };
   }, []);
 
-  const handleSaveToHistory = useCallback(async (entry: SavedTranscript) => {
-    const next = await saveTranscriptRecord(entry);
-    setHistory(next);
-  }, []);
+  const handleSaveToHistory = useCallback(
+    async (entry: SavedTranscript, options?: SaveTranscriptOptions) => {
+      const next = await saveTranscriptRecord(entry, options);
+      setHistory(next);
+    },
+    [],
+  );
 
   const handleDeleteHistoryItem = useCallback(async (id: string) => {
     const next = await deleteTranscriptRecord(id);

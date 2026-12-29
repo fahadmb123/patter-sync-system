@@ -23,8 +23,9 @@ import {
   type VoiceStatusBroadcast,
 } from '../services/socketClient';
 import {
-  createSavedTranscript,
+  buildTranscriptTitle,
   parseSavedTranscriptPayload,
+  type SaveTranscriptOptions,
   type SavedTranscript,
 } from '../storage/transcriptDb';
 import {
@@ -37,15 +38,47 @@ import {
 import { useCopyFeedback } from './useCopyFeedback';
 import { useTransientState } from './useTransientState';
 
+interface ActiveSessionMeta {
+  id: string;
+  createdAt: number;
+}
+
+const AUTO_SAVE_DEBOUNCE_MS = 1200;
+
 interface UseLiveRelaySessionOptions {
   enabled: boolean;
   karthikaConverter?: MlttKarthikaConverter;
-  onSaveToHistory: (entry: SavedTranscript) => Promise<void> | void;
+  onSaveToHistory: (
+    entry: SavedTranscript,
+    options?: SaveTranscriptOptions,
+  ) => Promise<void> | void;
 }
 
-function getHydratedDraftText(): string {
+function createSessionMeta(): ActiveSessionMeta {
+  const createdAt = Date.now();
+  const id =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `tr-${createdAt}-${Math.random().toString(36).slice(2, 8)}`;
+  return { id, createdAt };
+}
+
+function getInitialDraftState(): {
+  committedText: string;
+  meta: ActiveSessionMeta | null;
+} {
   const draft = getLiveDraft();
-  return [draft.committedText.trim(), draft.interimText.trim()].filter(Boolean).join(' ');
+  const committedText = [draft.committedText.trim(), draft.interimText.trim()]
+    .filter(Boolean)
+    .join(' ');
+  if (!committedText) {
+    return { committedText: '', meta: null };
+  }
+  const meta =
+    draft.id && draft.createdAt
+      ? { id: draft.id, createdAt: draft.createdAt }
+      : createSessionMeta();
+  return { committedText, meta };
 }
 
 export function useLiveRelaySession({
@@ -53,8 +86,16 @@ export function useLiveRelaySession({
   karthikaConverter,
   onSaveToHistory,
 }: UseLiveRelaySessionOptions) {
+  const initialDraftRef = useRef<{
+    committedText: string;
+    meta: ActiveSessionMeta | null;
+  } | null>(null);
+  if (initialDraftRef.current === null) {
+    initialDraftRef.current = getInitialDraftState();
+  }
+
   const [sessionId, setSessionId] = useState<string>(() => getSavedSessionId() ?? '');
-  const [committedText, setCommittedText] = useState(() => getHydratedDraftText());
+  const [committedText, setCommittedText] = useState(() => initialDraftRef.current!.committedText);
   const [interimText, setInterimText] = useState('');
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [isMobileConnected, setIsMobileConnected] = useState(false);
@@ -73,7 +114,61 @@ export function useLiveRelaySession({
   const outputEncodingRef = useRef(outputEncoding);
   const karthikaConverterRef = useRef(karthikaConverter);
   const committedTextRef = useRef(committedText);
+  const interimTextRef = useRef(interimText);
+  const activeSessionMetaRef = useRef<ActiveSessionMeta | null>(initialDraftRef.current.meta);
+  const lastAutoSyncedRef = useRef<string>('');
+  const autoSaveTimerRef = useRef<number | null>(null);
   const onSaveToHistoryRef = useRef(onSaveToHistory);
+
+  const clearScheduledAutoSave = useCallback(() => {
+    if (autoSaveTimerRef.current !== null) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+  }, []);
+
+  const ensureActiveSessionMeta = useCallback((): ActiveSessionMeta => {
+    if (activeSessionMetaRef.current) {
+      return activeSessionMetaRef.current;
+    }
+    const created = createSessionMeta();
+    activeSessionMetaRef.current = created;
+    return created;
+  }, []);
+
+  const flushTranscriptToStorage = useCallback(
+    async (options: { includeInterim?: boolean; emitToMobile?: boolean } = {}) => {
+      clearScheduledAutoSave();
+      const baseCommitted = committedTextRef.current.trim();
+      const baseInterim = options.includeInterim ? interimTextRef.current.trim() : '';
+      const textToPersist = [baseCommitted, baseInterim].filter(Boolean).join(' ').trim();
+      if (!textToPersist) return null;
+
+      const meta = ensureActiveSessionMeta();
+      const signature = `${meta.id}|${meta.createdAt}|${textToPersist}`;
+      const entry: SavedTranscript = {
+        id: meta.id,
+        title: buildTranscriptTitle(textToPersist, meta.createdAt),
+        text: textToPersist,
+        createdAt: meta.createdAt,
+      };
+
+      if (lastAutoSyncedRef.current !== signature) {
+        lastAutoSyncedRef.current = signature;
+        saveLiveDraft(committedTextRef.current, interimTextRef.current, meta);
+        await onSaveToHistoryRef.current(entry, { overwrite: true });
+      }
+
+      if (options.emitToMobile) {
+        emitTranscriptSave(socketRef.current, sessionIdRef.current, entry);
+      }
+
+      return entry;
+    },
+    [clearScheduledAutoSave, ensureActiveSessionMeta],
+  );
+
+  const flushTranscriptRef = useRef(flushTranscriptToStorage);
 
   useEffect(() => {
     sessionIdRef.current = sessionId;
@@ -81,10 +176,14 @@ export function useLiveRelaySession({
     outputEncodingRef.current = outputEncoding;
     karthikaConverterRef.current = karthikaConverter;
     committedTextRef.current = committedText;
+    interimTextRef.current = interimText;
     onSaveToHistoryRef.current = onSaveToHistory;
+    flushTranscriptRef.current = flushTranscriptToStorage;
   }, [
     autoCopy,
     committedText,
+    flushTranscriptToStorage,
+    interimText,
     karthikaConverter,
     onSaveToHistory,
     outputEncoding,
@@ -92,8 +191,53 @@ export function useLiveRelaySession({
   ]);
 
   useEffect(() => {
-    saveLiveDraft(committedText, interimText);
-  }, [committedText, interimText]);
+    const cleanCommitted = committedText.trim();
+    const meta = cleanCommitted ? ensureActiveSessionMeta() : activeSessionMetaRef.current ?? undefined;
+    saveLiveDraft(committedText, interimText, meta);
+  }, [committedText, ensureActiveSessionMeta, interimText]);
+
+  useEffect(() => {
+    if (!enabled) {
+      clearScheduledAutoSave();
+      return;
+    }
+
+    const cleanCommitted = committedText.trim();
+    if (!cleanCommitted) {
+      clearScheduledAutoSave();
+      return;
+    }
+
+    const meta = ensureActiveSessionMeta();
+    const signature = `${meta.id}|${meta.createdAt}|${cleanCommitted}`;
+    if (lastAutoSyncedRef.current === signature) {
+      return;
+    }
+
+    clearScheduledAutoSave();
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      autoSaveTimerRef.current = null;
+      void flushTranscriptToStorage();
+    }, AUTO_SAVE_DEBOUNCE_MS);
+
+    return () => {
+      clearScheduledAutoSave();
+    };
+  }, [clearScheduledAutoSave, committedText, enabled, ensureActiveSessionMeta, flushTranscriptToStorage]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const handleBeforeUnload = () => {
+      void flushTranscriptRef.current();
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      void flushTranscriptRef.current();
+    };
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) {
@@ -143,6 +287,8 @@ export function useLiveRelaySession({
       setIsMobileActive(active);
       if (active) {
         setIsMobileConnected(true);
+      } else {
+        void flushTranscriptRef.current();
       }
     };
 
@@ -179,7 +325,17 @@ export function useLiveRelaySession({
       const saved = parseSavedTranscriptPayload(rawPayload);
       if (!saved) return;
       setIsMobileConnected(true);
-      void onSaveToHistoryRef.current(saved);
+      const cleanCurrent = committedTextRef.current.trim();
+      if (cleanCurrent && cleanCurrent === saved.text.trim()) {
+        const adoptedMeta = { id: saved.id, createdAt: saved.createdAt };
+        activeSessionMetaRef.current = adoptedMeta;
+        lastAutoSyncedRef.current = `${saved.id}|${saved.createdAt}|${saved.text.trim()}`;
+        saveLiveDraft(committedTextRef.current, interimTextRef.current, adoptedMeta);
+      }
+      void onSaveToHistoryRef.current(saved, {
+        overwrite: true,
+        mergeMatchingText: true,
+      });
     };
 
     socket.on('connect', handleConnect);
@@ -275,27 +431,39 @@ export function useLiveRelaySession({
   }, [copy]);
 
   const handleClear = useCallback(() => {
+    clearScheduledAutoSave();
+    activeSessionMetaRef.current = null;
+    lastAutoSyncedRef.current = '';
     committedTextRef.current = '';
+    interimTextRef.current = '';
     setCommittedText('');
     setInterimText('');
     clearLiveDraft();
-  }, []);
+  }, [clearScheduledAutoSave]);
 
-  const handleLoadEntry = useCallback((entry: SavedTranscript) => {
-    committedTextRef.current = entry.text;
-    setCommittedText(entry.text);
-    setInterimText('');
-  }, []);
+  const handleLoadEntry = useCallback(
+    (entry: SavedTranscript) => {
+      clearScheduledAutoSave();
+      const entryMeta = { id: entry.id, createdAt: entry.createdAt };
+      activeSessionMetaRef.current = entryMeta;
+      lastAutoSyncedRef.current = `${entry.id}|${entry.createdAt}|${entry.text.trim()}`;
+      committedTextRef.current = entry.text;
+      interimTextRef.current = '';
+      setCommittedText(entry.text);
+      setInterimText('');
+      saveLiveDraft(entry.text, '', entryMeta);
+    },
+    [clearScheduledAutoSave],
+  );
 
   const handleSave = useCallback(async () => {
-    const textToSave = fullUnicodeText.trim();
-    if (!textToSave) return;
-
-    const saved = createSavedTranscript(textToSave);
-    await onSaveToHistoryRef.current(saved);
-    emitTranscriptSave(socketRef.current, sessionIdRef.current, saved);
+    const saved = await flushTranscriptToStorage({
+      includeInterim: true,
+      emitToMobile: true,
+    });
+    if (!saved) return;
     triggerSaved(true);
-  }, [fullUnicodeText, triggerSaved]);
+  }, [flushTranscriptToStorage, triggerSaved]);
 
   return {
     sessionId,

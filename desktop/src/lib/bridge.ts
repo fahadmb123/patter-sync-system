@@ -17,6 +17,7 @@ export interface TranscriptBackupPayload {
   text: string;
   createdAt: number;
   karthika?: string;
+  overwrite?: boolean;
 }
 
 export interface StorageEstimateInfo {
@@ -264,6 +265,8 @@ export function windowClose(): void {
 }
 
 export interface DesktopLiveDraft {
+  id?: string;
+  createdAt?: number;
   committedText: string;
   interimText: string;
 }
@@ -274,7 +277,14 @@ export function getLiveDraft(): DesktopLiveDraft {
 
   try {
     const parsed = JSON.parse(raw) as Partial<DesktopLiveDraft>;
+    const id = typeof parsed.id === 'string' && parsed.id.trim() ? parsed.id.trim() : undefined;
+    const createdAt =
+      typeof parsed.createdAt === 'number' && Number.isFinite(parsed.createdAt)
+        ? parsed.createdAt
+        : undefined;
     return {
+      ...(id ? { id } : {}),
+      ...(createdAt ? { createdAt } : {}),
       committedText: typeof parsed.committedText === 'string' ? parsed.committedText : '',
       interimText: typeof parsed.interimText === 'string' ? parsed.interimText : '',
     };
@@ -283,12 +293,23 @@ export function getLiveDraft(): DesktopLiveDraft {
   }
 }
 
-export function saveLiveDraft(committedText: string, interimText: string): void {
+export function saveLiveDraft(
+  committedText: string,
+  interimText: string,
+  meta?: { id: string; createdAt: number },
+): void {
   if (!committedText.trim() && !interimText.trim()) {
     clearLiveDraft();
     return;
   }
-  writeStorage(STORAGE_KEYS.liveDraft, JSON.stringify({ committedText, interimText }));
+  writeStorage(
+    STORAGE_KEYS.liveDraft,
+    JSON.stringify({
+      ...(meta ? { id: meta.id, createdAt: meta.createdAt } : {}),
+      committedText,
+      interimText,
+    }),
+  );
 }
 
 export function clearLiveDraft(): void {
