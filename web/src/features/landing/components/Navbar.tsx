@@ -1,6 +1,8 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useState } from 'react';
-import { BrandMarkIcon, GitHubIcon, MaterialIcon } from '../../../shared/components/ui';
+import { GitHubIcon, MaterialIcon } from '../../../shared/components/ui';
+import logoMark from '../../../assets/logo-mark.png';
+import logoText from '../../../assets/logo-text.png';
 import { useAuthStore, useSignOutMutation } from '../../auth';
 import { NAV_LINKS, SITE_LINKS } from '../data';
 import { useNavbarScroll } from '../hooks';
@@ -119,19 +121,17 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
               <motion.span
                 initial={false}
                 animate={{
-                  borderRadius: scrolled ? 16 : 8,
+                  borderRadius: scrolled ? 16 : 10,
                   boxShadow: scrolled
-                    ? 'inset 0 1px 1px rgba(255,255,255,0.45), 0 8px 20px rgba(37,99,235,0.30)'
+                    ? 'inset 0 1px 1px rgba(255,255,255,0.85), 0 8px 20px rgba(37,99,235,0.16)'
                     : 'inset 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(37,99,235,0)',
                 }}
                 transition={NAVBAR_SPRING}
-                className="inline-flex items-center justify-center w-8 h-8 bg-primary text-on-primary"
+                className="inline-flex items-center justify-center w-8 h-8 bg-surface/95 border border-outline-variant/80"
               >
-                <BrandMarkIcon />
+                <img src={logoMark} alt="" className="w-5 h-5 object-contain" />
               </motion.span>
-              <span className="font-headline font-extrabold text-title-md text-on-surface tracking-[-0.02em]">
-                PatterSync
-              </span>
+              <img src={logoText} alt="PatterSync" className="h-[18px] w-auto object-contain" />
             </a>
 
             <div className="ml-auto flex items-center gap-gutter-md lg:gap-gutter-lg xl:gap-gutter-xl shrink-0">

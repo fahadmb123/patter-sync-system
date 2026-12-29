@@ -1,6 +1,7 @@
 // [electron] Main process entry managing frameless window lifecycle, deep links, and safeStorage IPC
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell } from 'electron';
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -520,8 +521,25 @@ function registerIpcHandlers(): void {
   );
 }
 
+function resolveWindowIconPath(): string | undefined {
+  const candidates =
+    process.platform === 'win32'
+      ? [
+          path.join(__dirname, '../assets/icon.ico'),
+          path.join(__dirname, '../assets/icon.png'),
+          path.join(__dirname, '../dist/favicon.png'),
+        ]
+      : [
+          path.join(__dirname, '../assets/icon.png'),
+          path.join(__dirname, '../dist/favicon.png'),
+        ];
+
+  return candidates.find((candidate) => existsSync(candidate));
+}
+
 function createMainWindow(): void {
   const devServerUrl = process.env.VITE_DEV_SERVER_URL;
+  const windowIconPath = resolveWindowIconPath();
 
   mainWindow = new BrowserWindow({
     width: 1360,
@@ -533,6 +551,7 @@ function createMainWindow(): void {
     minimizable: true,
     maximizable: true,
     closable: true,
+    ...(windowIconPath ? { icon: windowIconPath } : {}),
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' as const } : {}),
     backgroundColor: '#f8fafc',
     show: false,
