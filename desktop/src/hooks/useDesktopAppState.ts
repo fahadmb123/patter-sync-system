@@ -5,6 +5,7 @@ import {
   deleteTranscriptRecord,
   listSavedTranscripts,
   saveTranscriptRecord,
+  syncTranscriptFolderBackups,
   type SavedTranscript,
 } from '../storage/transcriptDb';
 
@@ -15,8 +16,10 @@ export function useDesktopAppState() {
   useEffect(() => {
     let mounted = true;
     void listSavedTranscripts().then((entries) => {
-      if (mounted) {
-        setHistory(entries);
+      if (!mounted) return;
+      setHistory(entries);
+      if (entries.length > 0) {
+        void syncTranscriptFolderBackups(entries);
       }
     });
     return () => {

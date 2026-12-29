@@ -32,6 +32,7 @@ import {
   setLegacyCopyMode,
   type StorageEstimateInfo,
 } from '../lib/bridge';
+import { syncTranscriptFolderBackups } from '../storage/transcriptDb';
 
 interface SettingsPageProps {
   sessionId: string;
@@ -119,6 +120,7 @@ export function SettingsPage({
     if (!chosen) return;
     setStoragePath(chosen);
     triggerFolderChanged(true);
+    void syncTranscriptFolderBackups();
   }, [triggerFolderChanged]);
 
   const handleOpenFolder = useCallback(async () => {
@@ -127,6 +129,7 @@ export function SettingsPage({
       return;
     }
     setStorageNotice(null);
+    await syncTranscriptFolderBackups();
     const opened = await openStorageFolder();
     if (!opened) {
       setStorageNotice('Unable to open folder in File Explorer.');

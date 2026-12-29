@@ -397,16 +397,15 @@ function registerIpcHandlers(): void {
         const targetDir = await readTranscriptsDir();
         await fs.mkdir(targetDir, { recursive: true });
         const baseName = buildBackupFileBaseName(payload.id, payload.createdAt);
-        await fs.writeFile(
-          path.join(targetDir, `${baseName}.txt`),
-          formatBackupTextContent(payload),
-          'utf8',
-        );
-        await fs.writeFile(
-          path.join(targetDir, `${baseName}.json`),
-          JSON.stringify(payload, null, 2),
-          'utf8',
-        );
+        const txtPath = path.join(targetDir, `${baseName}.txt`);
+        const jsonPath = path.join(targetDir, `${baseName}.json`);
+        const [hasTxt, hasJson] = await Promise.all([
+          fs.access(txtPath).then(() => true).catch(() => false),
+          fs.access(jsonPath).then(() => true).catch(() => false),
+        ]);
+        if (hasTxt && hasJson) return true;
+        await fs.writeFile(txtPath, formatBackupTextContent(payload), 'utf8');
+        await fs.writeFile(jsonPath, JSON.stringify(payload, null, 2), 'utf8');
         return true;
       } catch {
         return false;

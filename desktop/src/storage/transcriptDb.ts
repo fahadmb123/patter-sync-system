@@ -1,5 +1,9 @@
 import Dexie, { type Table } from 'dexie';
-import { requestPersistentStorage, writeTranscriptBackupFile } from '../lib/bridge';
+import {
+  hasStorageFolderBridge,
+  requestPersistentStorage,
+  writeTranscriptBackupFile,
+} from '../lib/bridge';
 import { convertUnicodeToMlttKarthika } from '../utils/mlttKarthikaConverter';
 
 export interface SavedTranscript {
@@ -160,20 +164,35 @@ export async function listSavedTranscripts(): Promise<SavedTranscript[]> {
   return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
 }
 
-export async function saveTranscriptRecord(
-  entry: SavedTranscript,
-): Promise<SavedTranscript[]> {
-  ensurePersistentStorage();
-  await migrateLegacyLocalStorageHistory();
-  await desktopTranscriptDb.transcripts.put(entry);
+async function writeEntryBackup(entry: SavedTranscript): Promise<void> {
   const karthika = convertUnicodeToMlttKarthika(entry.text);
-  void writeTranscriptBackupFile({
+  await writeTranscriptBackupFile({
     id: entry.id,
     title: entry.title,
     text: entry.text,
     createdAt: entry.createdAt,
     ...(karthika && karthika !== entry.text ? { karthika } : {}),
   });
+}
+
+export async function syncTranscriptFolderBackups(
+  entries?: SavedTranscript[],
+): Promise<void> {
+  if (!hasStorageFolderBridge()) return;
+  const items =
+    entries ?? (await desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray());
+  for (const item of items) {
+    await writeEntryBackup(item);
+  }
+}
+
+export async function saveTranscriptRecord(
+  entry: SavedTranscript,
+): Promise<SavedTranscript[]> {
+  ensurePersistentStorage();
+  await migrateLegacyLocalStorageHistory();
+  await desktopTranscriptDb.transcripts.put(entry);
+  await writeEntryBackup(entry);
   return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
 }
 

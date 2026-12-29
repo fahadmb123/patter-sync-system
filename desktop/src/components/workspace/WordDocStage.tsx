@@ -90,7 +90,7 @@ export const WordDocStage = memo(function WordDocStage({
 
   const resolvedTitle = useMemo(() => {
     if (customTitle.trim()) return customTitle.trim();
-    if (!exportableText) return 'Untitled Malayalam Document';
+    if (!exportableText) return 'Untitled Document';
     return buildTranscriptTitle(exportableText);
   }, [customTitle, exportableText]);
 
@@ -708,7 +708,7 @@ export const WordDocStage = memo(function WordDocStage({
             disabled={!exportableText || isExportingDocx}
             onClick={handleExportDocx}
           >
-            {isExportingDocx ? 'Creating Word...' : 'Download Word (.docx)'}
+            {isExportingDocx ? 'Downloading...' : 'Download Docs'}
           </ActionButton>
 
           <ActionButton
@@ -718,7 +718,7 @@ export const WordDocStage = memo(function WordDocStage({
             disabled={!exportableText || isExportingPdf}
             onClick={handleExportPdf}
           >
-            {isExportingPdf ? 'Creating PDF...' : 'Download PDF (.pdf)'}
+            {isExportingPdf ? 'Downloading...' : 'Download PDF'}
           </ActionButton>
         </div>
       </GlassCard>
