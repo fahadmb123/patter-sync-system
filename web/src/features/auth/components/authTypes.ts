@@ -30,10 +30,10 @@ export const AUTH_VIEW_META: Record<AuthView, AuthViewMeta> = {
   'forgot-password': {
     welcomeTitle: 'Recover Access',
     welcomeSubtitle:
-      'Verify your email address so we can help you reset your password safely',
+      'Receive a secure reset link in your email to recover your PatterSync account',
     formTitle: 'Forgot Password',
     formSubtitle:
-      'Enter your registered email to receive a 6-digit verification code',
+      'Enter your registered email to receive a reset link (valid for 15 minutes)',
   },
   'verify-email': {
     welcomeTitle: 'Check Inbox',

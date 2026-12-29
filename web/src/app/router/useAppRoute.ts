@@ -9,6 +9,7 @@ import {
 export interface NavigateOptions {
   replace?: boolean;
   scrollTop?: boolean;
+  preserveSearch?: boolean;
 }
 
 export type ClientHandoffSource = 'desktop' | 'mobile';
@@ -35,6 +36,11 @@ function readDesktopHandoffQuery(): DesktopHandoffQuery {
   };
 }
 
+function readResetTokenQuery(): string {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('token')?.trim() ?? '';
+}
+
 function syncBrowserUrl(target: AppRoute, replace: boolean, preserveSearch: boolean): void {
   const nextUrl = preserveSearch ? `${target}${window.location.search}` : target;
   if (replace) {
@@ -49,6 +55,7 @@ export function useAppRoute() {
   const [desktopHandoff, setDesktopHandoff] = useState<DesktopHandoffQuery>(() =>
     readDesktopHandoffQuery(),
   );
+  const [resetToken, setResetToken] = useState<string>(() => readResetTokenQuery());
 
   useEffect(() => {
     const initial = resolveAppRoute(window.location.pathname);
@@ -59,6 +66,7 @@ export function useAppRoute() {
       if (next.normalized) syncBrowserUrl(next.route, true, true);
       setRoute(next.route);
       setDesktopHandoff(readDesktopHandoffQuery());
+      setResetToken(readResetTokenQuery());
     };
 
     window.addEventListener('popstate', onPopState);
@@ -67,14 +75,17 @@ export function useAppRoute() {
 
   const navigate = useCallback((nextRoute: AppRoute, options: NavigateOptions = {}) => {
     const { route: target } = resolveAppRoute(nextRoute);
-    const { replace = false, scrollTop = true } = options;
+    const { replace = false, scrollTop = true, preserveSearch } = options;
+    const currentHandoff = readDesktopHandoffQuery();
+    const keepQuery = preserveSearch ?? (target !== '/' && currentHandoff.active);
 
-    if (window.location.pathname !== target) {
-      syncBrowserUrl(target, replace, target !== '/');
+    if (window.location.pathname !== target || (!keepQuery && window.location.search)) {
+      syncBrowserUrl(target, replace, keepQuery);
     }
 
     setRoute(target);
     setDesktopHandoff(target === '/' ? { active: false } : readDesktopHandoffQuery());
+    setResetToken(target === '/reset-password' ? readResetTokenQuery() : '');
     if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -85,6 +96,7 @@ export function useAppRoute() {
     definition,
     isDesktopHandoff: desktopHandoff.active,
     desktopHandoff,
+    resetToken,
     navigate,
   };
 }

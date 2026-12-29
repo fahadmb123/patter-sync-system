@@ -11,7 +11,7 @@ import { useAppRoute } from './useAppRoute';
 const AuthPage = lazy(() => import('../../features/auth/pages/AuthPage'));
 
 export function AppRouter() {
-  const { definition, isDesktopHandoff, desktopHandoff, navigate } = useAppRoute();
+  const { definition, isDesktopHandoff, desktopHandoff, resetToken, navigate } = useAppRoute();
   useAuthSessionSync();
 
   const user = useAuthStore((s) => s.user);
@@ -51,11 +51,6 @@ export function AppRouter() {
     [navigate, setAuthNotice, setRecoveryEmail],
   );
 
-  const handleCodeSent = useCallback(() => {
-    setOtpVerified(false);
-    navigate('/verify-email');
-  }, [navigate, setOtpVerified]);
-
   const handleOtpVerified = useCallback(() => {
     setOtpVerified(true);
     navigate('/reset-password');
@@ -63,8 +58,8 @@ export function AppRouter() {
 
   const handlePasswordUpdated = useCallback(() => {
     setOtpVerified(false);
-    setAuthNotice('Email verified and password updated. You can now sign in.');
-    navigate('/login', { replace: true });
+    setAuthNotice('Password updated successfully. You can now sign in.');
+    navigate('/login', { replace: true, preserveSearch: false });
   }, [navigate, setAuthNotice, setOtpVerified]);
 
   const handleClearNotice = useCallback(() => setAuthNotice(null), [setAuthNotice]);
@@ -95,11 +90,11 @@ export function AppRouter() {
           <AuthPage
             view={definition.authView}
             email={recoveryEmail}
+            resetToken={resetToken}
             notice={authNotice}
             onEmailChange={setRecoveryEmail}
             onNavigate={navigate}
             onClearNotice={handleClearNotice}
-            onCodeSent={handleCodeSent}
             onOtpVerified={handleOtpVerified}
             onPasswordUpdated={handlePasswordUpdated}
             onRegistered={handleRegistered}

@@ -10,11 +10,12 @@ import type {
 import {
   getCurrentUser,
   resetUserPassword,
-  sendPasswordResetOtp,
+  sendPasswordResetLink,
   signInUser,
   signOutUser,
   signUpUser,
   verifyPasswordResetOtp,
+  verifyResetPasswordToken,
 } from '../services';
 import { useAuthStore } from '../stores';
 
@@ -91,7 +92,20 @@ export function useSignUpMutation() {
 export function useForgotPasswordMutation() {
   return useMutation({
     mutationKey: ['auth', 'forgot-password'],
-    mutationFn: (payload: ForgotPasswordFormValues) => sendPasswordResetOtp(payload),
+    mutationFn: (payload: ForgotPasswordFormValues) => sendPasswordResetLink(payload),
+  });
+}
+
+export function useVerifyResetTokenQuery(token: string) {
+  const cleanToken = token.trim();
+
+  return useQuery({
+    queryKey: ['auth', 'verify-reset-token', cleanToken],
+    queryFn: () => verifyResetPasswordToken(cleanToken),
+    enabled: cleanToken.length > 0,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 
@@ -104,9 +118,16 @@ export function useVerifyEmailOtpMutation() {
 }
 
 export function useResetPasswordMutation() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationKey: ['auth', 'reset-password'],
-    mutationFn: (payload: ResetPasswordFormValues & { email: string }) =>
+    mutationFn: (payload: ResetPasswordFormValues & { token: string }) =>
       resetUserPassword(payload),
+    onSuccess: (res) => {
+      if (!res.updated) return;
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      useAuthStore.getState().clearAuth();
+    },
   });
 }

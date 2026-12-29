@@ -32,8 +32,59 @@ function toAuthResult(user: AuthUserDTO, message: string): AuthResult {
   };
 }
 
-function simulateLatency(ms = 280): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
+export async function sendPasswordResetLink(
+  payload: ForgotPasswordFormValues,
+): Promise<{ email: string; sent: boolean; message: string }> {
+  const response = await apiPost<{ email: string; sent: boolean }>(
+    '/api/auth/forgot-password',
+    { email: payload.email.trim() },
+  );
+
+  return {
+    ...response.data,
+    message: response.message,
+  };
+}
+
+export async function verifyResetPasswordToken(
+  token: string,
+): Promise<{ valid: boolean }> {
+  const cleanToken = token.trim();
+  if (!cleanToken) {
+    return { valid: false };
+  }
+
+  const response = await apiGet<{ valid: boolean }>(
+    `/api/auth/reset-password?token=${encodeURIComponent(cleanToken)}`,
+  );
+
+  return response.data;
+}
+
+export async function resetUserPassword(
+  payload: ResetPasswordFormValues & { token: string },
+): Promise<{ updated: boolean; message: string }> {
+  const response = await apiPost<{ updated: boolean }>(
+    '/api/auth/reset-password',
+    {
+      token: payload.token.trim(),
+      password: payload.password,
+      confirmPassword: payload.confirmPassword,
+    },
+  );
+
+  return {
+    ...response.data,
+    message: response.message,
+  };
+}
+
+export const sendPasswordResetOtp = sendPasswordResetLink;
+
+export async function verifyPasswordResetOtp(
+  payload: VerifyEmailFormValues & { email: string },
+): Promise<{ verified: boolean; otp: string }> {
+  return { verified: /^\d{6}$/.test(payload.otp), otp: payload.otp };
 }
 
 export async function signUpUser(payload: SignUpFormValues): Promise<AuthResult> {
@@ -82,25 +133,4 @@ export async function createDesktopHandoffCode(
 ): Promise<string> {
   const response = await apiPost<{ code: string }>('/api/auth/desktop-code', payload ?? {});
   return response.data.code;
-}
-
-export async function sendPasswordResetOtp(
-  payload: ForgotPasswordFormValues,
-): Promise<{ email: string }> {
-  await simulateLatency();
-  return { email: payload.email.trim() };
-}
-
-export async function verifyPasswordResetOtp(
-  payload: VerifyEmailFormValues & { email: string },
-): Promise<{ verified: boolean; otp: string }> {
-  await simulateLatency();
-  return { verified: /^\d{6}$/.test(payload.otp), otp: payload.otp };
-}
-
-export async function resetUserPassword(
-  _payload: ResetPasswordFormValues & { email: string },
-): Promise<{ updated: boolean }> {
-  await simulateLatency();
-  return { updated: true };
 }

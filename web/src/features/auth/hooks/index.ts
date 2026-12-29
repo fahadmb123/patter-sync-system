@@ -9,5 +9,6 @@ export {
   useSignOutMutation,
   useSignUpMutation,
   useVerifyEmailOtpMutation,
+  useVerifyResetTokenQuery,
 } from './useAuthMutations';
 export { useResendCooldown } from './useResendCooldown';

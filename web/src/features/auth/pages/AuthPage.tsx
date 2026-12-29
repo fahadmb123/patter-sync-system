@@ -14,11 +14,11 @@ import {
 interface AuthPageProps {
   view: AuthView;
   email: string;
+  resetToken: string;
   notice: string | null;
   onEmailChange: (next: string) => void;
   onNavigate: (route: AppRoute, options?: NavigateOptions) => void;
   onClearNotice: () => void;
-  onCodeSent: () => void;
   onOtpVerified: () => void;
   onPasswordUpdated: () => void;
   onRegistered: (email: string) => void;
@@ -28,11 +28,11 @@ interface AuthPageProps {
 export function AuthPage({
   view,
   email,
+  resetToken,
   notice,
   onEmailChange,
   onNavigate,
   onClearNotice,
-  onCodeSent,
   onOtpVerified,
   onPasswordUpdated,
   onRegistered,
@@ -72,7 +72,6 @@ export function AuthPage({
         email={email}
         onEmailChange={onEmailChange}
         onBackToSignIn={() => openRoute('/login')}
-        onCodeSent={onCodeSent}
       />
     ),
     'verify-email': () => (
@@ -84,8 +83,9 @@ export function AuthPage({
     ),
     'reset-password': () => (
       <ResetPasswordForm
-        email={email}
-        onBackToVerify={() => openRoute('/verify-email')}
+        token={resetToken}
+        onRequestNewLink={() => onNavigate('/forgot-password', { preserveSearch: false })}
+        onBackToLogin={() => onNavigate('/login', { preserveSearch: false })}
         onPasswordUpdated={onPasswordUpdated}
       />
     ),

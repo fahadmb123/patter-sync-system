@@ -54,10 +54,8 @@ export const ROUTE_DEFINITIONS: Record<AppRoute, RouteDefinition> = {
   },
   '/reset-password': {
     path: '/reset-password',
-    access: 'guest-only',
+    access: 'public',
     authView: 'reset-password',
-    redirectAuthenticatedTo: '/',
-    recoveryPrerequisite: 'otp',
   },
 };
 
