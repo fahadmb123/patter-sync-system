@@ -462,7 +462,7 @@ export const WordDocStage = memo(function WordDocStage({
                       <div className="h-full min-h-[160px] flex flex-col items-center justify-center text-center px-6 text-slate-400">
                         <MaterialIcon name="auto_stories" className="text-[32px] text-slate-300 mb-2" />
                         <p className="font-body text-body-md text-slate-500 max-w-md">
-                          Page 1 is open on your Word sheet. As Malayalam voice streams in, text types here cleanly and completed pages cascade into the card deck on the right.
+                          Page 1 is open on your Word sheet. As Malayalam voice streams in, text types here cleanly and finished pages arrange into the page stack on the right.
                         </p>
                       </div>
                     )}
@@ -511,11 +511,11 @@ export const WordDocStage = memo(function WordDocStage({
             <div className="flex items-center gap-2 min-w-0">
               <MaterialIcon name="layers" className="text-[18px] text-primary shrink-0" />
               <span className="font-headline text-title-md text-on-surface truncate">
-                Completed Stack
+                Completed Pages
               </span>
             </div>
             <span className="px-2.5 py-0.5 rounded-full glass-tier-3 font-mono text-[11px] font-semibold text-on-surface shrink-0">
-              {completedPages.length} {completedPages.length === 1 ? 'card' : 'cards'}
+              {completedPages.length} {completedPages.length === 1 ? 'page' : 'pages'}
             </span>
           </div>
 
@@ -594,7 +594,7 @@ export const WordDocStage = memo(function WordDocStage({
                     Page 1 in progress ({Math.round(livePage.fillRatio * 100)}%)
                   </div>
                   <p className="font-body text-[12px] leading-relaxed text-on-surface-variant">
-                    Completed pages arrange here automatically as stacked cards when dictation rolls onto the next page.
+                    Finished pages arrange here automatically as stacked pages when dictation rolls onto the next page.
                   </p>
                 </div>
               </div>
