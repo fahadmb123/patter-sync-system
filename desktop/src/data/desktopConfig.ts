@@ -2,7 +2,7 @@ import type { SegmentOption } from '../components/ui';
 import type { TranscriptOutputEncoding } from '../utils/mlttKarthikaConverter';
 
 export type AppRoute = 'live' | 'history' | 'settings';
-export type WorkspaceViewMode = 'split' | 'unicode' | 'karthika' | 'live';
+export type WorkspaceViewMode = 'live' | 'document' | 'split' | 'unicode' | 'karthika';
 export type HistoryFilter = 'with-karthika' | 'all';
 export type CopyModeOption = 'karthika' | 'unicode';
 
@@ -14,6 +14,7 @@ export const DESKTOP_NAV_ITEMS: readonly { route: AppRoute; label: string; icon:
 
 export const WORKSPACE_VIEW_OPTIONS: readonly SegmentOption<WorkspaceViewMode>[] = [
   { id: 'live', label: 'Live' },
+  { id: 'document', label: 'Word Doc' },
   { id: 'split', label: 'Split View' },
   { id: 'unicode', label: 'Unicode' },
   { id: 'karthika', label: 'ML-TT' },

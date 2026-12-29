@@ -17,6 +17,8 @@ const IPC_CHANNELS = {
   storageChooseFolder: 'storage:choose-folder',
   storageOpenFolder: 'storage:open-folder',
   storageWriteTranscript: 'storage:write-transcript',
+  documentExportDocx: 'document:export-docx',
+  documentExportPdf: 'document:export-pdf',
 } as const;
 
 interface TranscriptBackupPayload {
@@ -25,6 +27,24 @@ interface TranscriptBackupPayload {
   text: string;
   createdAt: number;
   karthika?: string;
+}
+
+interface ExportFileResult {
+  ok: boolean;
+  filePath?: string;
+  canceled?: boolean;
+}
+
+interface ExportDocxPayload {
+  base64: string;
+  suggestedName: string;
+}
+
+interface ExportPdfPayload {
+  title: string;
+  text: string;
+  createdAt: number;
+  suggestedName: string;
 }
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -59,4 +79,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke(IPC_CHANNELS.storageOpenFolder),
   writeTranscriptBackup: (payload: TranscriptBackupPayload): Promise<boolean> =>
     ipcRenderer.invoke(IPC_CHANNELS.storageWriteTranscript, payload),
+  exportDocxFile: (payload: ExportDocxPayload): Promise<ExportFileResult> =>
+    ipcRenderer.invoke(IPC_CHANNELS.documentExportDocx, payload),
+  exportPdfFile: (payload: ExportPdfPayload): Promise<ExportFileResult> =>
+    ipcRenderer.invoke(IPC_CHANNELS.documentExportPdf, payload),
 });

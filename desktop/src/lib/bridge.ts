@@ -26,6 +26,24 @@ export interface StorageEstimateInfo {
   supported: boolean;
 }
 
+export interface DocumentExportResult {
+  ok: boolean;
+  filePath?: string;
+  canceled?: boolean;
+}
+
+export interface ExportDocxPayload {
+  base64: string;
+  suggestedName: string;
+}
+
+export interface ExportPdfPayload {
+  title: string;
+  text: string;
+  createdAt: number;
+  suggestedName: string;
+}
+
 interface ElectronBridge {
   isElectron?: boolean;
   minimize?: () => void;
@@ -42,6 +60,8 @@ interface ElectronBridge {
   chooseStorageFolder?: () => Promise<string | null>;
   openStorageFolder?: () => Promise<boolean>;
   writeTranscriptBackup?: (payload: TranscriptBackupPayload) => Promise<boolean>;
+  exportDocxFile?: (payload: ExportDocxPayload) => Promise<DocumentExportResult>;
+  exportPdfFile?: (payload: ExportPdfPayload) => Promise<DocumentExportResult>;
 }
 
 declare global {
@@ -421,6 +441,32 @@ export async function writeTranscriptBackupFile(
   return false;
 }
 
+export async function exportDocxDocument(
+  payload: ExportDocxPayload,
+): Promise<DocumentExportResult | null> {
+  if (window.electronAPI?.exportDocxFile) {
+    try {
+      return await window.electronAPI.exportDocxFile(payload);
+    } catch {
+      return { ok: false };
+    }
+  }
+  return null;
+}
+
+export async function exportPdfDocument(
+  payload: ExportPdfPayload,
+): Promise<DocumentExportResult | null> {
+  if (window.electronAPI?.exportPdfFile) {
+    try {
+      return await window.electronAPI.exportPdfFile(payload);
+    } catch {
+      return { ok: false };
+    }
+  }
+  return null;
+}
+
 export const bridge = {
   isElectronRuntime,
   copyToClipboard,
@@ -437,4 +483,6 @@ export const bridge = {
   chooseStorageFolder,
   openStorageFolder,
   writeTranscriptBackupFile,
+  exportDocxDocument,
+  exportPdfDocument,
 };

@@ -9,7 +9,7 @@ import {
   StatusBadge,
   UnicodeTranscript,
 } from '../components/ui';
-import { GeminiLiveStage, LivePaneCard, TelemetryBar } from '../components/workspace';
+import { GeminiLiveStage, LivePaneCard, TelemetryBar, WordDocStage } from '../components/workspace';
 import {
   countWords,
   formatPairingCode,
@@ -143,6 +143,27 @@ export function LiveWorkspace({
             committedText={committedText}
             interimText={interimText}
             karthikaText={displayKarthika}
+            outputEncoding={outputEncoding}
+            isSocketConnected={isSocketConnected}
+            isMobileConnected={isMobileConnected}
+            isMobileActive={isMobileActive}
+            autoCopy={autoCopy}
+            copiedKey={copiedKey}
+            savedBadge={savedBadge}
+            onOutputEncodingChange={onOutputEncodingChange}
+            onToggleAutoCopy={onToggleAutoCopy}
+            onOpenPairing={onOpenPairing}
+            onClear={onClear}
+            onSave={onSave}
+            onCopyActive={onCopyActive}
+          />
+        ) : viewMode === 'document' ? (
+          <WordDocStage
+            sessionId={sessionId}
+            committedText={committedText}
+            interimText={interimText}
+            fullUnicodeText={fullUnicodeText}
+            displayKarthika={displayKarthika}
             outputEncoding={outputEncoding}
             isSocketConnected={isSocketConnected}
             isMobileConnected={isMobileConnected}

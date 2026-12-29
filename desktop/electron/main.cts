@@ -25,6 +25,8 @@ const IPC_CHANNELS = {
   storageChooseFolder: 'storage:choose-folder',
   storageOpenFolder: 'storage:open-folder',
   storageWriteTranscript: 'storage:write-transcript',
+  documentExportDocx: 'document:export-docx',
+  documentExportPdf: 'document:export-pdf',
 } as const;
 
 let mainWindow: BrowserWindow | null = null;
@@ -98,6 +100,85 @@ function formatBackupTextContent(payload: TranscriptBackupPayload): string {
     lines.push('', 'ML-TT Karthika:', karthika);
   }
   return `${lines.join('\n')}\n`;
+}
+
+function sanitizeExportBaseName(rawName: string): string {
+  const cleaned = rawName
+    .trim()
+    .replace(/\.(docx|pdf)$/i, '')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 64);
+  return cleaned || 'PatterSync-Transcript';
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildPrintablePdfHtml(title: string, text: string, createdAt: number): string {
+  const safeTitle = escapeHtml(title.trim() || 'PatterSync Transcript');
+  const safeDate = escapeHtml(new Date(createdAt).toLocaleString());
+  const paragraphs = text
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br />')}</p>`)
+    .join('');
+
+  return `<!doctype html>
+<html lang="ml">
+<head>
+<meta charset="utf-8" />
+<title>${safeTitle}</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600&family=Manjari:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  @page { size: A4; margin: 20mm; }
+  body {
+    margin: 0;
+    color: #0b1220;
+    font-family: 'Noto Sans Malayalam', 'Manjari', 'Nirmala UI', sans-serif;
+    font-weight: 400;
+    font-size: 13pt;
+    line-height: 1.7;
+    letter-spacing: 0.01em;
+  }
+  header {
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    margin: 0 0 4px 0;
+    font-size: 16pt;
+    font-weight: 600;
+  }
+  time {
+    font-size: 9.5pt;
+    color: #475569;
+    font-family: system-ui, sans-serif;
+  }
+  p {
+    margin: 0 0 12px 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>${safeTitle}</h1>
+    <time>${safeDate}</time>
+  </header>
+  <main lang="ml">${paragraphs}</main>
+</body>
+</html>`;
 }
 
 function extractDeepLink(argv: string[]): string | null {
@@ -329,6 +410,107 @@ function registerIpcHandlers(): void {
         return true;
       } catch {
         return false;
+      }
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.documentExportDocx,
+    async (event, rawPayload: unknown): Promise<{ ok: boolean; filePath?: string; canceled?: boolean }> => {
+      if (!rawPayload || typeof rawPayload !== 'object') return { ok: false };
+      const payload = rawPayload as { base64?: unknown; suggestedName?: unknown };
+      const base64 = typeof payload.base64 === 'string' ? payload.base64 : '';
+      const suggestedName =
+        typeof payload.suggestedName === 'string'
+          ? sanitizeExportBaseName(payload.suggestedName)
+          : 'PatterSync-Transcript';
+      if (!base64) return { ok: false };
+
+      try {
+        const target = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+        const defaultDir = await readTranscriptsDir();
+        await fs.mkdir(defaultDir, { recursive: true }).catch(() => {});
+        const saveOptions = {
+          title: 'Save Word Document',
+          defaultPath: path.join(defaultDir, `${suggestedName}.docx`),
+          filters: [{ name: 'Word Document', extensions: ['docx'] }],
+        };
+        const result =
+          target && !target.isDestroyed()
+            ? await dialog.showSaveDialog(target, saveOptions)
+            : await dialog.showSaveDialog(saveOptions);
+
+        if (result.canceled || !result.filePath) return { ok: false, canceled: true };
+        await fs.writeFile(result.filePath, Buffer.from(base64, 'base64'));
+        return { ok: true, filePath: result.filePath };
+      } catch {
+        return { ok: false };
+      }
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.documentExportPdf,
+    async (event, rawPayload: unknown): Promise<{ ok: boolean; filePath?: string; canceled?: boolean }> => {
+      if (!rawPayload || typeof rawPayload !== 'object') return { ok: false };
+      const payload = rawPayload as {
+        title?: unknown;
+        text?: unknown;
+        createdAt?: unknown;
+        suggestedName?: unknown;
+      };
+      const title = typeof payload.title === 'string' ? payload.title.trim() : 'PatterSync Transcript';
+      const text = typeof payload.text === 'string' ? payload.text.trim() : '';
+      const createdAt =
+        typeof payload.createdAt === 'number' && Number.isFinite(payload.createdAt)
+          ? payload.createdAt
+          : Date.now();
+      const suggestedName =
+        typeof payload.suggestedName === 'string'
+          ? sanitizeExportBaseName(payload.suggestedName)
+          : sanitizeExportBaseName(title);
+      if (!text) return { ok: false };
+
+      let pdfWindow: BrowserWindow | null = null;
+      try {
+        const target = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+        const defaultDir = await readTranscriptsDir();
+        await fs.mkdir(defaultDir, { recursive: true }).catch(() => {});
+        const saveOptions = {
+          title: 'Save PDF Document',
+          defaultPath: path.join(defaultDir, `${suggestedName}.pdf`),
+          filters: [{ name: 'PDF Document', extensions: ['pdf'] }],
+        };
+        const saveResult =
+          target && !target.isDestroyed()
+            ? await dialog.showSaveDialog(target, saveOptions)
+            : await dialog.showSaveDialog(saveOptions);
+
+        if (saveResult.canceled || !saveResult.filePath) return { ok: false, canceled: true };
+
+        pdfWindow = new BrowserWindow({
+          show: false,
+          webPreferences: { sandbox: true },
+        });
+        const html = buildPrintablePdfHtml(title, text, createdAt);
+        await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+        await Promise.race([
+          pdfWindow.webContents.executeJavaScript('document.fonts.ready.then(() => true)'),
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 2000)),
+        ]).catch(() => true);
+
+        const pdfBuffer = await pdfWindow.webContents.printToPDF({
+          pageSize: 'A4',
+          printBackground: true,
+        });
+        await fs.writeFile(saveResult.filePath, pdfBuffer);
+        return { ok: true, filePath: saveResult.filePath };
+      } catch {
+        return { ok: false };
+      } finally {
+        if (pdfWindow && !pdfWindow.isDestroyed()) {
+          pdfWindow.destroy();
+        }
       }
     },
   );
