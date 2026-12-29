@@ -6,6 +6,7 @@ import type { IResetPasswordRequestDTO } from '../../../application/dtos/auth/re
 import type { ISignInRequestDTO } from '../../../application/dtos/auth/request/sign-in.request.dto';
 import type { ISignUpRequestDTO } from '../../../application/dtos/auth/request/sign-up.request.dto';
 import type { IVerifyEmailRequestDTO } from '../../../application/dtos/auth/request/verify-email.request.dto';
+import type { IVerifyResetTokenRequestDTO } from '../../../application/dtos/auth/request/verify-reset-token.request.dto';
 import type { IForgotPasswordResponseDTO } from '../../../application/dtos/auth/response/forgot-password.response.dto';
 import type { ILogoutResponseDTO } from '../../../application/dtos/auth/response/logout.response.dto';
 import type { IRefreshTokenResult } from '../../../application/dtos/auth/response/refresh-token.response.dto';
@@ -13,6 +14,7 @@ import type { IResetPasswordResponseDTO } from '../../../application/dtos/auth/r
 import type { ISignInResult } from '../../../application/dtos/auth/response/sign-in.response.dto';
 import type { ISignUpResponseDTO } from '../../../application/dtos/auth/response/sign-up.response.dto';
 import type { IVerifyEmailResponseDTO } from '../../../application/dtos/auth/response/verify-email.response.dto';
+import type { IVerifyResetTokenResponseDTO } from '../../../application/dtos/auth/response/verify-reset-token.response.dto';
 import { ForgotPasswordUseCase } from '../../../application/use-cases/auth/forgot-password.use-case';
 import { LogoutUseCase } from '../../../application/use-cases/auth/logout.use-case';
 import { RefreshTokenUseCase } from '../../../application/use-cases/auth/refresh-token.use-case';
@@ -20,15 +22,21 @@ import { ResetPasswordUseCase } from '../../../application/use-cases/auth/reset-
 import { SignInUseCase } from '../../../application/use-cases/auth/sign-in.use-case';
 import { SignUpUseCase } from '../../../application/use-cases/auth/sign-up.use-case';
 import { VerifyEmailUseCase } from '../../../application/use-cases/auth/verify-email.use-case';
+import { VerifyResetTokenUseCase } from '../../../application/use-cases/auth/verify-reset-token.use-case';
 import type { IAuthRepository } from '../../../domain/repositories/data-repository-interfaces/auth.repository.interface';
+import type { IPasswordResetTokenRepository } from '../../../domain/repositories/data-repository-interfaces/password-reset-token.repository.interface';
 import type { IRefreshTokenRepository } from '../../../domain/repositories/data-repository-interfaces/refresh-token.repository.interface';
+import { ForgotPasswordController } from '../../../presentation/controllers/auth/forgot-password.controller';
 import { LogoutController } from '../../../presentation/controllers/auth/logout.controller';
 import { RefreshTokenController } from '../../../presentation/controllers/auth/refresh-token.controller';
+import { ResetPasswordController } from '../../../presentation/controllers/auth/reset-password.controller';
 import { SignInController } from '../../../presentation/controllers/auth/sign-in.controller';
 import { SignUpController } from '../../../presentation/controllers/auth/sign-up.controller';
+import { VerifyResetTokenController } from '../../../presentation/controllers/auth/verify-reset-token.controller';
 import { DI_TOKENS } from '../../../shared/constants/di-tokens';
 import type { IUseCase } from '../../../shared/interfaces/use-case.interface';
 import { AuthDbRepository } from '../../database/repositories/auth-db.repository';
+import { PasswordResetTokenDbRepository } from '../../database/repositories/password-reset-token-db.repository';
 import { RefreshTokenDbRepository } from '../../database/repositories/refresh-token-db.repository';
 import { parentContainer } from '../container';
 
@@ -39,6 +47,11 @@ export function createAuthChildContainer(parent: DependencyContainer = parentCon
 
   authChild.registerSingleton<IRefreshTokenRepository>(DI_TOKENS.RefreshTokenRepository, RefreshTokenDbRepository);
 
+  authChild.registerSingleton<IPasswordResetTokenRepository>(
+    DI_TOKENS.PasswordResetTokenRepository,
+    PasswordResetTokenDbRepository,
+  );
+
   authChild.registerSingleton<IUseCase<ISignUpRequestDTO, ISignUpResponseDTO>>(DI_TOKENS.SignUpUseCase, SignUpUseCase);
 
   authChild.registerSingleton<IUseCase<ISignInRequestDTO, ISignInResult>>(DI_TOKENS.SignInUseCase, SignInUseCase);
@@ -48,6 +61,11 @@ export function createAuthChildContainer(parent: DependencyContainer = parentCon
   authChild.registerSingleton<IUseCase<ILogoutRequestDTO, ILogoutResponseDTO>>(DI_TOKENS.LogoutUseCase, LogoutUseCase);
 
   authChild.registerSingleton<IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>>(DI_TOKENS.ForgotPasswordUseCase, ForgotPasswordUseCase);
+
+  authChild.registerSingleton<IUseCase<IVerifyResetTokenRequestDTO, IVerifyResetTokenResponseDTO>>(
+    DI_TOKENS.VerifyResetTokenUseCase,
+    VerifyResetTokenUseCase,
+  );
 
   authChild.registerSingleton<IUseCase<IVerifyEmailRequestDTO, IVerifyEmailResponseDTO>>(DI_TOKENS.VerifyEmailUseCase, VerifyEmailUseCase);
 
@@ -60,6 +78,15 @@ export function createAuthChildContainer(parent: DependencyContainer = parentCon
   authChild.registerSingleton<RefreshTokenController>(DI_TOKENS.RefreshTokenController, RefreshTokenController);
 
   authChild.registerSingleton<LogoutController>(DI_TOKENS.LogoutController, LogoutController);
+
+  authChild.registerSingleton<ForgotPasswordController>(DI_TOKENS.ForgotPasswordController, ForgotPasswordController);
+
+  authChild.registerSingleton<VerifyResetTokenController>(
+    DI_TOKENS.VerifyResetTokenController,
+    VerifyResetTokenController,
+  );
+
+  authChild.registerSingleton<ResetPasswordController>(DI_TOKENS.ResetPasswordController, ResetPasswordController);
 
   return authChild;
 }

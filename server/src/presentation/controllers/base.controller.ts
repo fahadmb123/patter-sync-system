@@ -33,6 +33,10 @@ export abstract class BaseController {
 
   protected getQuery<TQuery = Record<string, unknown>>(req: Request): TQuery { return req.query as TQuery; }
 
+  protected getValidatedQuery<TQuery>(req: Request, res: Response): TQuery {
+    return (res.locals.validatedQuery ?? req.query) as TQuery;
+  }
+
   protected getCookie(req: Request, name: string): string | undefined {
     const value = req.cookies?.[name];
 

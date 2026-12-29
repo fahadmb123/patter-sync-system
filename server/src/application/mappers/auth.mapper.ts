@@ -8,10 +8,13 @@ import type { IAuthUserDTO } from '../dtos/auth/response/auth-response-code.inte
 import type { ICreateDesktopCodeResponseDTO } from '../dtos/desktop-auth/response/create-desktop-code.response.dto';
 import type { IExchangeDesktopCodeResponseDTO } from '../dtos/desktop-auth/response/exchange-desktop-code.response.dto';
 import type { ICurrentUserResponseDTO } from '../dtos/user/response/current-user.response.dto';
+import type { IForgotPasswordResponseDTO } from '../dtos/auth/response/forgot-password.response.dto';
 import type { ILogoutResponseDTO } from '../dtos/auth/response/logout.response.dto';
 import type { IRefreshTokenResponseDTO } from '../dtos/auth/response/refresh-token.response.dto';
+import type { IResetPasswordResponseDTO } from '../dtos/auth/response/reset-password.response.dto';
 import type { ISignInResponseDTO } from '../dtos/auth/response/sign-in.response.dto';
 import type { ISignUpResponseDTO } from '../dtos/auth/response/sign-up.response.dto';
+import type { IVerifyResetTokenResponseDTO } from '../dtos/auth/response/verify-reset-token.response.dto';
 
 export interface UserPersistenceRecord {
   id: string;
@@ -133,6 +136,28 @@ export class AuthMapper {
     statusCode: HttpStatusCode = HTTP_STATUS.OK,
   ): ILogoutResponseDTO {
     return { statusCode, success: true, message, data: null };
+  }
+
+  public static toForgotPasswordResponseDTO(
+    email: string,
+    message: string = AUTH_SUCCESS_MESSAGES.PASSWORD_RESET_LINK_SENT,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): IForgotPasswordResponseDTO {
+    return { statusCode, success: true, message, data: { email, sent: true } };
+  }
+
+  public static toVerifyResetTokenResponseDTO(
+    message: string = AUTH_SUCCESS_MESSAGES.RESET_TOKEN_VALID,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): IVerifyResetTokenResponseDTO {
+    return { statusCode, success: true, message, data: { valid: true } };
+  }
+
+  public static toResetPasswordResponseDTO(
+    message: string = AUTH_SUCCESS_MESSAGES.PASSWORD_RESET_SUCCESS,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): IResetPasswordResponseDTO {
+    return { statusCode, success: true, message, data: { updated: true } };
   }
 
   private static toUserEnvelope(

@@ -4,6 +4,7 @@ import { container, instanceCachingFactory, type DependencyContainer } from 'tsy
 import type { ILogger } from '../../application/interfaces/services/logger.interface';
 import type { IPasswordHasher } from '../../application/interfaces/services/password-hasher.interface';
 import type { ITokenService } from '../../application/interfaces/services/token-service.interface';
+import type { IEmailService } from '../../application/interfaces/services/email-service.interface';
 import { envConfig } from '../../config/env.config';
 import { HealthController } from '../../presentation/controllers/health/health.controller';
 import { AuthMiddleware } from '../../presentation/middleware/auth/auth.middleware';
@@ -12,6 +13,7 @@ import { DI_TOKENS } from '../../shared/constants/di-tokens';
 import { createPrismaClient } from '../database/prisma.client';
 import { PinoLogger } from '../logging/pino.logger';
 import { BcryptPasswordHasher } from '../services/bcrypt-password-hasher.service';
+import { BrevoEmailService } from '../services/brevo-email.service';
 import { JwtTokenService } from '../services/jwt-token.service';
 
 export function configureParentContainer(target: DependencyContainer = container): DependencyContainer {
@@ -38,6 +40,8 @@ export function configureParentContainer(target: DependencyContainer = container
   if (!target.isRegistered(DI_TOKENS.PasswordHasher)) target.registerSingleton<IPasswordHasher>(DI_TOKENS.PasswordHasher, BcryptPasswordHasher);
 
   if (!target.isRegistered(DI_TOKENS.TokenService)) target.registerSingleton<ITokenService>(DI_TOKENS.TokenService, JwtTokenService);
+
+  if (!target.isRegistered(DI_TOKENS.EmailService)) target.registerSingleton<IEmailService>(DI_TOKENS.EmailService, BrevoEmailService);
 
   if (!target.isRegistered(DI_TOKENS.ErrorMiddleware)) target.registerSingleton<ErrorMiddleware>(DI_TOKENS.ErrorMiddleware, ErrorMiddleware);
 

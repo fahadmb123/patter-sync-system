@@ -11,6 +11,8 @@ export const AUTH_SUCCESS_MESSAGES = {
   DESKTOP_AUTH_PENDING: 'Waiting for browser authorization.',
   DESKTOP_EXCHANGE_SUCCESS: 'Desktop session authorized successfully.',
   OTP_SENT: 'Verification code sent to your email.',
+  PASSWORD_RESET_LINK_SENT: 'If an account exists for this email, a password reset link has been sent.',
+  RESET_TOKEN_VALID: 'Password reset link is valid.',
   EMAIL_VERIFIED: 'Email address verified successfully.',
   PASSWORD_RESET_SUCCESS: 'Password updated successfully.',
 } as const;
