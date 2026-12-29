@@ -13,10 +13,8 @@ import { SYNC_MODE_OPTIONS } from '../data/navigation';
 import { useCopyFeedback, useTransientState } from '../hooks';
 import {
   formatByteSize,
-  getApiKey,
   getStorageEstimate,
   requestPersistentStorage,
-  saveApiKey,
   type StorageEstimateInfo,
 } from '../lib/bridge';
 import type { SyncMode } from '../lib/mockData';
@@ -75,12 +73,9 @@ export function SettingsScreen({
   onUnpair,
   onLogOut,
 }: SettingsScreenProps) {
-  const [apiKey, setApiKey] = useState(() => getApiKey());
-  const [revealKey, setRevealKey] = useState(false);
   const [unpairing, setUnpairing] = useState(false);
   const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>(EMPTY_STORAGE_INFO);
   const { copiedKey, copy } = useCopyFeedback<'code' | 'server'>(1400);
-  const { value: savedKey, trigger: triggerSavedKey } = useTransientState<boolean>(1500);
   const { value: checkedUpdates, trigger: triggerUpdates } = useTransientState<boolean>(1800);
   const { value: clearedDraft, trigger: triggerClearedDraft } = useTransientState<boolean>(1500);
 
@@ -118,11 +113,6 @@ export function SettingsScreen({
       active = false;
     };
   }, []);
-
-  const handleSaveKey = useCallback(() => {
-    saveApiKey(apiKey);
-    triggerSavedKey(true);
-  }, [apiKey, triggerSavedKey]);
 
   const handleCopyCode = useCallback(() => {
     if (!pairedSessionId) return;
@@ -309,46 +299,6 @@ export function SettingsScreen({
             onClick={handleClearLiveDraft}
           >
             {clearedDraft ? 'Draft Cleared' : 'Clear Draft'}
-          </ActionButton>
-        </div>
-      </GlassCard>
-
-      <GlassCard as="section" variant="tier-2" className="rounded-2xl p-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-headline font-extrabold text-title-md text-on-surface">
-            Speech Engine Key (BYOK)
-          </h2>
-          <span className="inline-flex items-center gap-1 text-on-surface-variant">
-            <MaterialIcon name="lock" className="text-[14px]" />
-            <span className="font-body text-label-sm">Local</span>
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0">
-            <input
-              type={revealKey ? 'text' : 'password'}
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="Optional local key (built-in ml-IN free)"
-              aria-label="Speech engine API key"
-              className="w-full min-h-[40px] pl-3.5 pr-10 py-2 rounded-full glass-tier-3 font-mono text-mono-sm text-on-surface placeholder:font-body placeholder:text-label-sm placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setRevealKey((prev) => !prev)}
-              aria-label={revealKey ? 'Hide API key' : 'Show API key'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-primary"
-            >
-              <MaterialIcon
-                name={revealKey ? 'visibility_off' : 'visibility'}
-                className="text-[16px]"
-              />
-            </button>
-          </div>
-
-          <ActionButton variant="primary" size="md" onClick={handleSaveKey}>
-            {savedKey ? 'Saved!' : 'Save'}
           </ActionButton>
         </div>
       </GlassCard>

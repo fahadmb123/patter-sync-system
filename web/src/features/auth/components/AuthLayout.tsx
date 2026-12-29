@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
-import { BrandMarkIcon, MaterialIcon } from '../../../shared/components/ui';
+import { MaterialIcon } from '../../../shared/components/ui';
+import logoFull from '../../../assets/logo-full.png';
 
 interface AuthLayoutProps {
   viewKey: string;
@@ -38,14 +39,13 @@ export function AuthLayout({
               e.preventDefault();
               onBackHome();
             }}
-            className="inline-flex items-center gap-2 sm:gap-2.5 text-on-primary hover:opacity-90 transition-opacity shrink-0"
+            className="inline-flex items-center hover:opacity-90 transition-opacity shrink-0"
           >
-            <span className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 2xl:w-10 2xl:h-10 rounded-xl bg-surface/25 border border-surface/55 text-on-primary backdrop-blur-md shadow-sm">
-              <BrandMarkIcon className="w-4 h-4 2xl:w-5 2xl:h-5" />
-            </span>
-            <span className="font-headline font-black text-sm sm:text-title-md 2xl:text-headline-md tracking-[-0.02em] text-on-primary drop-shadow-sm">
-              PatterSync
-            </span>
+            <img
+              src={logoFull}
+              alt="PatterSync"
+              className="h-6 sm:h-7 2xl:h-8 w-auto object-contain brightness-0 invert drop-shadow-sm"
+            />
           </a>
 
           <a

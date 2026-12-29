@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { HistoryEntryCard } from '../components/history';
 import {
   ActionButton,
+  BrandMarkIcon,
   GlassCard,
   MaterialIcon,
   PageHeader,
@@ -137,7 +138,11 @@ export function HistoryPage({
               variant="tier-2"
               className="xl:col-span-2 3xl:col-span-3 rounded-xl p-gutter-xl text-center flex flex-col items-center gap-2"
             >
-              <MaterialIcon name="history_toggle_off" className="text-[32px] text-on-surface-variant" />
+              {query ? (
+                <MaterialIcon name="history_toggle_off" className="text-[32px] text-on-surface-variant" />
+              ) : (
+                <BrandMarkIcon className="w-9 h-9 mb-0.5" />
+              )}
               <p className="font-headline text-title-md text-on-surface">
                 {query ? 'No matching transcripts' : 'No local history yet'}
               </p>
@@ -160,7 +165,8 @@ export function HistoryPage({
           )}
         </section>
 
-        <footer className="pt-gutter-xs text-center">
+        <footer className="pt-gutter-xs flex items-center justify-center gap-2 text-center">
+          <BrandMarkIcon className="w-4 h-4 shrink-0" />
           <p className="font-body text-label-sm text-on-surface-variant">
             Stored locally in IndexedDB &bull; Zero cloud retention
           </p>

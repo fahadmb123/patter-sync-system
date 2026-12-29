@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from 'framer-motion';
 import { memo, useEffect } from 'react';
-import { GlassCard, IconButton } from '../ui';
+import { BrandMarkIcon, GlassCard, IconButton } from '../ui';
 import { DevicePairingCard } from './DevicePairingCard';
 
 interface DevicePairingModalProps {
@@ -62,13 +62,16 @@ export const DevicePairingModal = memo(function DevicePairingModal({
               className="rounded-2xl p-5 sm:p-6 flex flex-col gap-4 border border-surface/95"
             >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-surface/70">
-                <div>
-                  <h2 className="font-headline font-extrabold text-title-lg text-on-surface">
-                    Device Pairing
-                  </h2>
-                  <p className="font-body text-label-sm text-on-surface-variant">
-                    Connect PatterSync Mobile to this laptop
-                  </p>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <BrandMarkIcon className="w-7 h-7 shrink-0" />
+                  <div className="min-w-0">
+                    <h2 className="font-headline font-extrabold text-title-lg text-on-surface">
+                      Device Pairing
+                    </h2>
+                    <p className="font-body text-label-sm text-on-surface-variant">
+                      Connect PatterSync Mobile to this laptop
+                    </p>
+                  </div>
                 </div>
                 <IconButton
                   icon="close"

@@ -10,6 +10,7 @@ import {
   Paragraph,
   TextRun,
 } from 'docx';
+import logoFull from '../assets/logo-full.png';
 import {
   exportDocxDocument,
   exportPdfDocument,
@@ -397,6 +398,8 @@ export async function exportDocumentPdf(input: DocumentExportInput): Promise<Doc
     .map((line) => `<p>${escapeHtml(line)}</p>`)
     .join('');
 
+  const resolvedLogoUrl = new URL(logoFull, window.location.href).href;
+
   popup.document.write(`<!doctype html>
 <html lang="ml">
   <head>
@@ -406,16 +409,20 @@ export async function exportDocumentPdf(input: DocumentExportInput): Promise<Doc
     <style>
       @page { size: A4; margin: 22mm 20mm; }
       body { font-family: 'Noto Sans Malayalam', 'Nirmala UI', sans-serif; color: #0b1220; margin: 0; padding: 24px; }
-      header { border-bottom: 1px solid #cbd5e1; padding-bottom: 12px; margin-bottom: 20px; }
+      header { border-bottom: 1px solid #cbd5e1; padding-bottom: 12px; margin-bottom: 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
       h1 { font-size: 20px; margin: 0 0 6px; }
       .meta { font-size: 12px; color: #475569; }
+      .brand { height: 26px; width: auto; object-fit: contain; flex-shrink: 0; }
       p { font-size: 14px; line-height: 1.8; margin: 0 0 12px; white-space: pre-wrap; }
     </style>
   </head>
   <body>
     <header>
-      <h1>${escapeHtml(resolvedTitle)}</h1>
-      <div class="meta">${escapeHtml(formatTranscriptTimestamp(createdAt))} · PatterSync Document</div>
+      <div>
+        <h1>${escapeHtml(resolvedTitle)}</h1>
+        <div class="meta">${escapeHtml(formatTranscriptTimestamp(createdAt))} · PatterSync Document</div>
+      </div>
+      <img class="brand" src="${escapeHtml(resolvedLogoUrl)}" alt="PatterSync" />
     </header>
     <main>${paragraphsHtml || `<p>${escapeHtml(cleanText)}</p>`}</main>
   </body>

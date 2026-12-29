@@ -2,6 +2,8 @@ import { AnimatePresence, m } from 'framer-motion';
 import { memo, useMemo, useState } from 'react';
 import {
   ActionButton,
+  BrandLogo,
+  BrandMarkIcon,
   GlassCard,
   IconButton,
   MaterialIcon,
@@ -410,8 +412,9 @@ export const WordDocStage = memo(function WordDocStage({
             <div className="w-full max-w-[760px] h-full rounded-[16px] bg-white border border-slate-200/90 shadow-[0_18px_46px_rgba(15,23,42,0.08)] flex flex-col overflow-hidden">
               <div className="h-6 px-6 bg-slate-50/95 border-b border-slate-200/80 flex items-center justify-between font-mono text-[10px] text-slate-400 shrink-0">
                 <span>| 22mm Margin</span>
-                <span className="tracking-wider uppercase text-slate-500">
-                  A4 Portrait · Word Sheet
+                <span className="inline-flex items-center gap-1.5 tracking-wider uppercase text-slate-500">
+                  <BrandMarkIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>A4 Portrait · PatterSync Sheet</span>
                 </span>
                 <span>22mm |</span>
               </div>
@@ -460,7 +463,7 @@ export const WordDocStage = memo(function WordDocStage({
                       </div>
                     ) : (
                       <div className="h-full min-h-[160px] flex flex-col items-center justify-center text-center px-6 text-slate-400">
-                        <MaterialIcon name="auto_stories" className="text-[32px] text-slate-300 mb-2" />
+                        <BrandLogo size="lg" className="mb-3" />
                         <p className="font-body text-body-md text-slate-500 max-w-md">
                           Page 1 is open on your Word sheet. As Malayalam voice streams in, text types here cleanly and finished pages arrange into the page stack on the right.
                         </p>
@@ -586,7 +589,7 @@ export const WordDocStage = memo(function WordDocStage({
                   <div className="absolute inset-x-2 top-1 h-11 rounded-md bg-white/75 border border-slate-200 -rotate-6 shadow-sm" />
                   <div className="absolute inset-x-2 top-1 h-11 rounded-md bg-white/90 border border-slate-200 rotate-3 shadow-sm" />
                   <div className="relative w-12 h-11 rounded-md bg-white border border-slate-300 shadow-sm flex items-center justify-center">
-                    <MaterialIcon name="layers" className="text-[18px] text-primary" />
+                    <BrandMarkIcon className="w-6 h-6" />
                   </div>
                 </div>
                 <div className="space-y-1 max-w-[230px]">

@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useState } from 'react';
-import { BrandMarkIcon, GitHubIcon, MaterialIcon } from '../../../shared/components/ui';
+import { GitHubIcon, MaterialIcon } from '../../../shared/components/ui';
+import logoFull from '../../../assets/logo-full.png';
 import { useAuthStore, useSignOutMutation } from '../../auth';
 import { NAV_LINKS, SITE_LINKS } from '../data';
 import { useNavbarScroll } from '../hooks';
@@ -115,23 +116,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
             transition={NAVBAR_SPRING}
             className="w-full flex items-center justify-between gap-gutter-md"
           >
-            <a href="#top" className="inline-flex items-center gap-gutter-sm text-on-surface shrink-0">
-              <motion.span
-                initial={false}
-                animate={{
-                  borderRadius: scrolled ? 16 : 8,
-                  boxShadow: scrolled
-                    ? 'inset 0 1px 1px rgba(255,255,255,0.45), 0 8px 20px rgba(37,99,235,0.30)'
-                    : 'inset 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(37,99,235,0)',
-                }}
-                transition={NAVBAR_SPRING}
-                className="inline-flex items-center justify-center w-8 h-8 bg-primary text-on-primary"
-              >
-                <BrandMarkIcon />
-              </motion.span>
-              <span className="font-headline font-extrabold text-title-md text-on-surface tracking-[-0.02em]">
-                PatterSync
-              </span>
+            <a href="#top" className="inline-flex items-center shrink-0">
+              <img src={logoFull} alt="PatterSync" className="h-6 sm:h-7 w-auto object-contain" />
             </a>
 
             <div className="ml-auto flex items-center gap-gutter-md lg:gap-gutter-lg xl:gap-gutter-xl shrink-0">

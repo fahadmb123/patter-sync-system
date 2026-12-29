@@ -1,4 +1,4 @@
-// [ui] Reusable brand mark SVG and Material Symbols icon span for desktop
+import logoMark from '../../assets/logo-mark.png';
 
 interface IconProps {
   className?: string;
@@ -9,25 +9,18 @@ interface MaterialIconProps {
   className?: string;
 }
 
-/** Waveform brand vector shared across desktop titlebar, sidebar, and sign-in panel. */
 export function BrandMarkIcon({ className = 'w-4 h-4' }: IconProps) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+    <img
+      src={logoMark}
+      alt=""
       aria-hidden="true"
-    >
-      <path d="M2 12h3l2.5-6 4 12 3.5-8 2.5 2H22" />
-    </svg>
+      draggable={false}
+      className={`${className} object-contain select-none`}
+    />
   );
 }
 
-/** Accessible Material Symbols icon helper. */
 export function MaterialIcon({ name, className = 'text-[18px]' }: MaterialIconProps) {
   return (
     <span className={`material-symbols-outlined ${className}`} aria-hidden="true">

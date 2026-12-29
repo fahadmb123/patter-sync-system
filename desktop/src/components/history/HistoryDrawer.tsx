@@ -5,6 +5,7 @@ import { useCopyFeedback } from '../../hooks';
 import type { SavedTranscript } from '../../storage/transcriptDb';
 import {
   ActionButton,
+  BrandMarkIcon,
   GlassCard,
   IconButton,
   MaterialIcon,
@@ -96,7 +97,7 @@ export const HistoryDrawer = memo(function HistoryDrawer({
             >
               <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-surface/70">
                 <div className="flex items-center gap-2 min-w-0">
-                  <MaterialIcon name="history" className="text-[20px] text-primary shrink-0" />
+                  <BrandMarkIcon className="w-5 h-5 shrink-0" />
                   <h2 className="font-headline font-bold text-title-md text-on-surface truncate">
                     Saved History
                   </h2>
@@ -147,10 +148,14 @@ export const HistoryDrawer = memo(function HistoryDrawer({
                     variant="tier-2"
                     className="rounded-xl p-6 text-center flex flex-col items-center gap-2 my-auto"
                   >
-                    <MaterialIcon
-                      name="history_toggle_off"
-                      className="text-[28px] text-on-surface-variant"
-                    />
+                    {query ? (
+                      <MaterialIcon
+                        name="history_toggle_off"
+                        className="text-[28px] text-on-surface-variant"
+                      />
+                    ) : (
+                      <BrandMarkIcon className="w-8 h-8 mb-0.5" />
+                    )}
                     <p className="font-headline text-title-md text-on-surface">
                       {query ? 'No matching transcripts' : 'No saved transcripts yet'}
                     </p>

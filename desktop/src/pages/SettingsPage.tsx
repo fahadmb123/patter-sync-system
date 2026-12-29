@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { DevicePairingCard } from '../components/settings';
 import {
   ActionButton,
+  BrandLogo,
   GlassCard,
   MaterialIcon,
   PageHeader,
   PaneHeader,
   SegmentedControl,
-  TextInput,
   ToggleSwitch,
 } from '../components/ui';
 import {
@@ -18,7 +18,6 @@ import { useTransientState } from '../hooks';
 import {
   chooseStorageFolder,
   formatByteSize,
-  getApiKey,
   getAutoCopy,
   getLegacyCopyMode,
   getStorageEstimate,
@@ -27,7 +26,6 @@ import {
   isElectronRuntime,
   openStorageFolder,
   requestPersistentStorage,
-  saveApiKey,
   setAutoCopy as persistAutoCopy,
   setLegacyCopyMode,
   type StorageEstimateInfo,
@@ -64,7 +62,6 @@ export function SettingsPage({
   onNewCode,
   onLogOut,
 }: SettingsPageProps) {
-  const [apiKey, setApiKey] = useState(() => getApiKey());
   const [legacyMode, setLegacyMode] = useState(() => getLegacyCopyMode());
   const [autoCopy, setAutoCopyState] = useState(() => getAutoCopy());
   const [storagePath, setStoragePath] = useState('');
@@ -73,7 +70,6 @@ export function SettingsPage({
   const electronAvailable = isElectronRuntime();
   const folderBridgeReady = hasStorageFolderBridge();
 
-  const { value: savedKey, trigger: triggerSavedKey } = useTransientState<boolean>(1500);
   const { value: folderChanged, trigger: triggerFolderChanged } = useTransientState<boolean>(1600);
   const { value: checkedUpdates, trigger: triggerUpdates } = useTransientState<boolean>(1800);
 
@@ -93,11 +89,6 @@ export function SettingsPage({
       active = false;
     };
   }, []);
-
-  const handleSaveKey = useCallback(() => {
-    saveApiKey(apiKey);
-    triggerSavedKey(true);
-  }, [apiKey, triggerSavedKey]);
 
   const handleOutputModeChange = useCallback((next: CopyModeOption) => {
     const isKarthika = next === 'karthika';
@@ -245,39 +236,7 @@ export function SettingsPage({
           <GlassCard
             as="article"
             variant="tier-2"
-            className="rounded-xl p-5 xl:p-6 flex flex-col justify-between gap-4"
-          >
-            <PaneHeader
-              title="Speech Engine Key (BYOK)"
-              badge={
-                <span className="inline-flex items-center gap-1 text-on-surface-variant">
-                  <MaterialIcon name="lock" className="text-[14px]" />
-                  <span className="font-body text-label-sm">Local</span>
-                </span>
-              }
-            />
-
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-              <div className="flex-1 min-w-[180px]">
-                <TextInput
-                  label="Speech-to-Text API Key"
-                  hideLabel
-                  type="password"
-                  mono
-                  value={apiKey}
-                  onChange={setApiKey}
-                />
-              </div>
-              <ActionButton variant="primary" size="md" onClick={handleSaveKey}>
-                {savedKey ? 'Saved!' : 'Save'}
-              </ActionButton>
-            </div>
-          </GlassCard>
-
-          <GlassCard
-            as="article"
-            variant="tier-2"
-            className="rounded-xl p-5 xl:p-6 flex flex-col justify-between gap-4"
+            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-col justify-between gap-4"
           >
             <PaneHeader title="Output & Clipboard" />
 
@@ -333,14 +292,12 @@ export function SettingsPage({
             variant="tier-2"
             className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-wrap items-center justify-between gap-4"
           >
-            <PaneHeader
-              title="PatterSync Desktop"
-              badge={
-                <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
-                  v1.0.0
-                </span>
-              }
-            />
+            <div className="flex flex-wrap items-center gap-3.5">
+              <BrandLogo size="md" subtitle="Desktop Companion" />
+              <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
+                v1.0.0
+              </span>
+            </div>
 
             <ActionButton
               variant="glass"

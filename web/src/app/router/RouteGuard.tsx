@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
+import logoMark from '../../assets/logo-mark.png';
 import { AmbientBackdrop } from '../../shared/components/layout';
-import { BrandMarkIcon } from '../../shared/components/ui';
 import type { AppRoute, RouteDefinition } from './routeConfig';
 import type { NavigateOptions } from './useAppRoute';
 
@@ -58,9 +58,7 @@ function SessionGuardScreen() {
     <div className="relative min-h-[100dvh] w-full overflow-x-clip flex items-center justify-center">
       <AmbientBackdrop />
       <div className="relative z-10 glass-tier-2 rounded-2xl px-7 py-5 flex items-center gap-3">
-        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl btn-sapphire text-on-primary">
-          <BrandMarkIcon className="w-4 h-4" />
-        </span>
+        <img src={logoMark} alt="PatterSync" className="w-7 h-7 object-contain shrink-0" />
         <span className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
       </div>
     </div>
