@@ -2,13 +2,11 @@
 
 const STORAGE_KEYS = {
   liveDraft: 'pattersync.desktop.liveDraft',
-  apiKey: 'pattersync.apiKey',
   legacyMode: 'pattersync.legacyCopyMode',
   autoCopy: 'pattersync.autoCopy',
   pairingSession: 'pattersync_session',
 } as const;
 
-const DEFAULT_API_KEY = 'ps-stt-key-982348293482';
 const DEFAULT_WEB_APP_URL = 'http://localhost:5175';
 
 export interface TranscriptBackupPayload {
@@ -318,14 +316,6 @@ export function clearLiveDraft(): void {
   } catch {
     writeStorage(STORAGE_KEYS.liveDraft, '');
   }
-}
-
-export function getApiKey(): string {
-  return readStorage(STORAGE_KEYS.apiKey) ?? DEFAULT_API_KEY;
-}
-
-export function saveApiKey(key: string): void {
-  writeStorage(STORAGE_KEYS.apiKey, key);
 }
 
 export function getLegacyCopyMode(): boolean {
