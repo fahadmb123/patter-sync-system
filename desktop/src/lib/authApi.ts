@@ -6,6 +6,32 @@ const API_BASE_URL = (
 ).replace(/\/+$/, '');
 
 let inMemoryAccessToken: string | null = null;
+const HEALTH_REQUEST_TIMEOUT_MS = 10_000;
+
+export async function pingHealthEndpoint(signal?: AbortSignal): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+
+  const controller = new AbortController();
+  const handleCallerAbort = () => controller.abort();
+  signal?.addEventListener('abort', handleCallerAbort, { once: true });
+  const timeoutId = window.setTimeout(() => controller.abort(), HEALTH_REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/health`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', handleCallerAbort);
+  }
+}
 
 export function setInMemoryAccessToken(token: string | null): void {
   inMemoryAccessToken = token;

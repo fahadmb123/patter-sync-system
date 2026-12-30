@@ -1,4 +1,4 @@
-import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
+import { AnimatePresence, domMax, LazyMotion, MotionConfig } from 'framer-motion';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AmbientBackdrop,
@@ -8,7 +8,11 @@ import {
 } from './components/layout';
 import { HistoryDrawer } from './components/history';
 import { DevicePairingModal } from './components/settings';
-import { useDesktopAppState, useLiveRelaySession } from './hooks';
+import {
+  useDesktopAppState,
+  useLiveRelaySession,
+  useServiceReadiness,
+} from './hooks';
 import {
   exchangeDesktopAuthCode,
   logoutDesktopSession,
@@ -108,6 +112,16 @@ export function App() {
   const exchangeInFlightRef = useRef(false);
 
   const {
+    isWaking,
+    isVerified: isServiceVerified,
+    statusMessage: wakeStatusMessage,
+    errorMessage: healthErrorMessage,
+    ensureReady,
+    retryCheck,
+    clearError: clearHealthError,
+  } = useServiceReadiness();
+
+  const {
     activeRoute,
     history,
     setActiveRoute,
@@ -142,10 +156,56 @@ export function App() {
     void requestPersistentStorage();
   }, []);
 
+  const runStartupAuthFlow = useCallback(
+    async (forceHealthRetry = false): Promise<boolean> => {
+      const ready = await (forceHealthRetry ? retryCheck() : ensureReady());
+      if (!ready) {
+        setAccessToken(null);
+        setSessionUser(null);
+        setCanRetrySavedSession(false);
+        setAuthStatus('unauthenticated');
+        return false;
+      }
+
+      const outcome = await restoreSessionOnStartup();
+      if (outcome.status === 'authenticated') {
+        setAccessToken(outcome.accessToken);
+        setSessionUser(outcome.user ?? null);
+        setCanRetrySavedSession(false);
+        setAuthError(null);
+        setAuthStatus('authenticated');
+        return true;
+      }
+
+      setAccessToken(null);
+      setSessionUser(null);
+      setCanRetrySavedSession(outcome.transientFailure);
+      setAuthError(
+        outcome.transientFailure
+          ? "Can't connect right now. Check your internet connection and try again."
+          : null,
+      );
+      setAuthStatus('unauthenticated');
+      return false;
+    },
+    [ensureReady, retryCheck],
+  );
+
   useEffect(() => {
     let mounted = true;
 
-    void restoreSessionOnStartup().then((outcome) => {
+    void (async () => {
+      const ready = await ensureReady();
+      if (!mounted) return;
+      if (!ready) {
+        setAccessToken(null);
+        setSessionUser(null);
+        setCanRetrySavedSession(false);
+        setAuthStatus('unauthenticated');
+        return;
+      }
+
+      const outcome = await restoreSessionOnStartup();
       if (!mounted) return;
       if (outcome.status === 'authenticated') {
         setAccessToken(outcome.accessToken);
@@ -161,16 +221,16 @@ export function App() {
       setCanRetrySavedSession(outcome.transientFailure);
       setAuthError(
         outcome.transientFailure
-          ? "Can't connect right now. Make sure PatterSync is reachable, then retry."
+          ? "Can't connect right now. Check your internet connection and try again."
           : null,
       );
       setAuthStatus('unauthenticated');
-    });
+    })();
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [ensureReady]);
 
   useEffect(() => {
     if (authStatus !== 'authenticated') return;
@@ -215,27 +275,10 @@ export function App() {
 
   const handleRetrySavedSession = useCallback(async () => {
     setAuthError(null);
+    clearHealthError();
     setAuthStatus('checking');
-    const outcome = await restoreSessionOnStartup();
-    if (outcome.status === 'authenticated') {
-      setAccessToken(outcome.accessToken);
-      setSessionUser(outcome.user ?? null);
-      setCanRetrySavedSession(false);
-      setAuthError(null);
-      setAuthStatus('authenticated');
-      return;
-    }
-
-    setAccessToken(null);
-    setSessionUser(null);
-    setCanRetrySavedSession(outcome.transientFailure);
-    setAuthError(
-      outcome.transientFailure
-        ? "Still can't connect right now. Check your connection and try again."
-        : null,
-    );
-    setAuthStatus('unauthenticated');
-  }, []);
+    await runStartupAuthFlow(true);
+  }, [clearHealthError, runStartupAuthFlow]);
 
   const finalizeAuthenticatedSession = useCallback(
     async (
@@ -251,22 +294,33 @@ export function App() {
       setAccessToken(nextAccessToken);
       setSessionUser(nextUser);
       setCanRetrySavedSession(false);
+      clearHealthError();
       setAuthError(null);
       setIsCompletingAuth(false);
       setAuthStatus('authenticated');
     },
-    [],
+    [clearHealthError],
   );
 
-  const handleOpenBrowserLogin = useCallback(async () => {
+  const handleOpenBrowserLogin = useCallback(async (): Promise<boolean> => {
     authCompletedRef.current = false;
     exchangeInFlightRef.current = false;
     setAuthError(null);
+    clearHealthError();
+
+    if (!isServiceVerified) {
+      const ready = await ensureReady();
+      if (!ready) {
+        return false;
+      }
+    }
+
     const launch = await bridge.openBrowserLogin();
     const nextPkce = { state: launch.state, codeVerifier: launch.codeVerifier };
     pkceSessionRef.current = nextPkce;
     setPendingPkce(nextPkce);
-  }, []);
+    return true;
+  }, [clearHealthError, ensureReady, isServiceVerified]);
 
   const handleCancelBrowserLogin = useCallback(() => {
     pkceSessionRef.current = null;
@@ -403,7 +457,7 @@ export function App() {
           <div className="relative h-screen w-full overflow-hidden flex flex-col">
             <AmbientBackdrop />
             <WindowTitleBar />
-            <AuthSplash />
+            <AuthSplash statusMessage={wakeStatusMessage} />
           </div>
         </MotionConfig>
       </LazyMotion>
@@ -411,6 +465,9 @@ export function App() {
   }
 
   if (authStatus === 'unauthenticated') {
+    const displayedAuthError = authError ?? healthErrorMessage;
+    const canTryAgain = Boolean(healthErrorMessage || canRetrySavedSession);
+
     return (
       <LazyMotion features={domMax} strict>
         <MotionConfig reducedMotion="user">
@@ -419,14 +476,17 @@ export function App() {
             <WindowTitleBar />
             <Suspense fallback={null}>
               <AuthPage
-                errorMessage={authError}
+                errorMessage={displayedAuthError}
                 isCompletingAuth={isCompletingAuth}
-                canRetrySession={canRetrySavedSession}
-                onRetrySession={handleRetrySavedSession}
+                canTryAgain={canTryAgain}
+                onTryAgain={handleRetrySavedSession}
                 onOpenBrowserLogin={handleOpenBrowserLogin}
                 onCancelBrowserLogin={handleCancelBrowserLogin}
               />
             </Suspense>
+            <AnimatePresence>
+              {isWaking && <AuthSplash overlay statusMessage={wakeStatusMessage} />}
+            </AnimatePresence>
           </div>
         </MotionConfig>
       </LazyMotion>

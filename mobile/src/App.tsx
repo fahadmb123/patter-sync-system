@@ -1,4 +1,4 @@
-import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
+import { AnimatePresence, domMax, LazyMotion, MotionConfig } from 'framer-motion';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HistoryDrawer } from './components/history';
 import {
@@ -8,7 +8,11 @@ import {
 } from './components/layout';
 import { AppUpdateBanner } from './components/ui';
 import type { MobileTab } from './data/navigation';
-import { useMobileRelayState, useMobileVoiceStream } from './hooks';
+import {
+  useMobileRelayState,
+  useMobileVoiceStream,
+  useServiceReadiness,
+} from './hooks';
 import {
   exchangeMobileAuthCode,
   logoutMobileSession,
@@ -34,9 +38,17 @@ type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
 
 type StartupAuthOutcome =
   | { status: 'authenticated'; accessToken: string; user?: MobileAuthUser }
-  | { status: 'unauthenticated' };
+  | { status: 'unauthenticated'; transientFailure: boolean };
+
+const STARTUP_RETRY_DELAYS_MS = [700, 1200, 1800] as const;
 
 let startupAuthPromise: Promise<StartupAuthOutcome> | null = null;
+
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
 
 function restoreSessionOnStartup(): Promise<StartupAuthOutcome> {
   if (startupAuthPromise) return startupAuthPromise;
@@ -44,21 +56,34 @@ function restoreSessionOnStartup(): Promise<StartupAuthOutcome> {
   startupAuthPromise = (async (): Promise<StartupAuthOutcome> => {
     const storedRefreshToken = await authBridge.getRefreshToken();
     if (!storedRefreshToken) {
-      return { status: 'unauthenticated' };
+      return { status: 'unauthenticated', transientFailure: false };
     }
 
-    const refreshResult = await refreshMobileSession(storedRefreshToken);
-    if (refreshResult.ok) {
-      await authBridge.saveRefreshToken(refreshResult.refreshToken);
-      return {
-        status: 'authenticated',
-        accessToken: refreshResult.accessToken,
-        user: refreshResult.user,
-      };
+    for (let attempt = 0; attempt <= STARTUP_RETRY_DELAYS_MS.length; attempt += 1) {
+      const refreshResult = await refreshMobileSession(storedRefreshToken);
+      if (refreshResult.ok) {
+        await authBridge.saveRefreshToken(refreshResult.refreshToken);
+        return {
+          status: 'authenticated',
+          accessToken: refreshResult.accessToken,
+          user: refreshResult.user,
+        };
+      }
+
+      if (refreshResult.unauthorized) {
+        await authBridge.clearRefreshToken();
+        return { status: 'unauthenticated', transientFailure: false };
+      }
+
+      const retryDelay = STARTUP_RETRY_DELAYS_MS[attempt];
+      if (retryDelay === undefined) {
+        return { status: 'unauthenticated', transientFailure: true };
+      }
+
+      await waitMs(retryDelay);
     }
 
-    await authBridge.clearRefreshToken();
-    return { status: 'unauthenticated' };
+    return { status: 'unauthenticated', transientFailure: true };
   })().finally(() => {
     startupAuthPromise = null;
   });
@@ -78,6 +103,7 @@ export function App() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [sessionUser, setSessionUser] = useState<MobileAuthUser | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [canRetrySavedSession, setCanRetrySavedSession] = useState(false);
   const [isCompletingAuth, setIsCompletingAuth] = useState(false);
   const [pendingPkce, setPendingPkce] = useState<{ state: string; codeVerifier: string } | null>(
     null,
@@ -94,6 +120,16 @@ export function App() {
   const pkceSessionRef = useRef<{ state: string; codeVerifier: string } | null>(null);
   const authCompletedRef = useRef(false);
   const exchangeInFlightRef = useRef(false);
+
+  const {
+    isWaking,
+    isVerified: isServiceVerified,
+    statusMessage: wakeStatusMessage,
+    errorMessage: healthErrorMessage,
+    ensureReady,
+    retryCheck,
+    clearError: clearHealthError,
+  } = useServiceReadiness();
 
   const {
     syncMode,
@@ -142,27 +178,88 @@ export function App() {
     };
   }, []);
 
+  const runStartupAuthFlow = useCallback(
+    async (forceHealthRetry = false): Promise<boolean> => {
+      const ready = await (forceHealthRetry ? retryCheck() : ensureReady());
+      if (!ready) {
+        setAccessToken(null);
+        setSessionUser(null);
+        setCanRetrySavedSession(false);
+        setAuthStatus('unauthenticated');
+        return false;
+      }
+
+      const outcome = await restoreSessionOnStartup();
+      if (outcome.status === 'authenticated') {
+        setAccessToken(outcome.accessToken);
+        setSessionUser(outcome.user ?? null);
+        setCanRetrySavedSession(false);
+        setAuthError(null);
+        setAuthStatus('authenticated');
+        return true;
+      }
+
+      setAccessToken(null);
+      setSessionUser(null);
+      setCanRetrySavedSession(outcome.transientFailure);
+      setAuthError(
+        outcome.transientFailure
+          ? "Can't connect right now. Check your internet connection and try again."
+          : null,
+      );
+      setAuthStatus('unauthenticated');
+      return false;
+    },
+    [ensureReady, retryCheck],
+  );
+
   useEffect(() => {
     let mounted = true;
 
-    void restoreSessionOnStartup().then((outcome) => {
+    void (async () => {
+      const ready = await ensureReady();
+      if (!mounted) return;
+      if (!ready) {
+        setAccessToken(null);
+        setSessionUser(null);
+        setCanRetrySavedSession(false);
+        setAuthStatus('unauthenticated');
+        return;
+      }
+
+      const outcome = await restoreSessionOnStartup();
       if (!mounted) return;
       if (outcome.status === 'authenticated') {
         setAccessToken(outcome.accessToken);
         setSessionUser(outcome.user ?? null);
+        setCanRetrySavedSession(false);
+        setAuthError(null);
         setAuthStatus('authenticated');
         return;
       }
 
       setAccessToken(null);
       setSessionUser(null);
+      setCanRetrySavedSession(outcome.transientFailure);
+      setAuthError(
+        outcome.transientFailure
+          ? "Can't connect right now. Check your internet connection and try again."
+          : null,
+      );
       setAuthStatus('unauthenticated');
-    });
+    })();
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [ensureReady]);
+
+  const handleRetryConnection = useCallback(async () => {
+    setAuthError(null);
+    clearHealthError();
+    setAuthStatus('checking');
+    await runStartupAuthFlow(true);
+  }, [clearHealthError, runStartupAuthFlow]);
 
   const finalizeAuthenticatedSession = useCallback(
     async (
@@ -177,17 +274,27 @@ export function App() {
       await authBridge.saveRefreshToken(nextRefreshToken);
       setAccessToken(nextAccessToken);
       setSessionUser(nextUser);
+      setCanRetrySavedSession(false);
+      clearHealthError();
       setAuthError(null);
       setIsCompletingAuth(false);
       setAuthStatus('authenticated');
     },
-    [],
+    [clearHealthError],
   );
 
-  const handleOpenBrowserLogin = useCallback(async () => {
+  const handleOpenBrowserLogin = useCallback(async (): Promise<boolean> => {
     authCompletedRef.current = false;
     exchangeInFlightRef.current = false;
     setAuthError(null);
+    clearHealthError();
+
+    if (!isServiceVerified) {
+      const ready = await ensureReady();
+      if (!ready) {
+        return false;
+      }
+    }
 
     try {
       const launch = await authBridge.openBrowserLogin();
@@ -195,6 +302,7 @@ export function App() {
       pkceSessionRef.current = nextPkce;
       setPendingPkce(nextPkce);
       setBrowserLoginUrl(launch.loginUrl);
+      return true;
     } catch (error) {
       pkceSessionRef.current = null;
       setPendingPkce(null);
@@ -204,8 +312,9 @@ export function App() {
           ? error.message
           : 'Unable to open browser for sign-in. Please try again.',
       );
+      return false;
     }
-  }, []);
+  }, [clearHealthError, ensureReady, isServiceVerified]);
 
   const handleCancelBrowserLogin = useCallback(() => {
     pkceSessionRef.current = null;
@@ -351,6 +460,7 @@ export function App() {
       setAccessToken(null);
       setSessionUser(null);
       setAuthError(null);
+      setCanRetrySavedSession(false);
       setSidebarOpen(false);
       setActiveTab('speak');
       setAuthStatus('unauthenticated');
@@ -413,7 +523,7 @@ export function App() {
           <MotionConfig reducedMotion="user">
             <div className="relative min-h-[100dvh] w-full overflow-x-hidden">
               <AmbientBackdrop />
-              <AuthSplash />
+              <AuthSplash statusMessage={wakeStatusMessage} />
             </div>
           </MotionConfig>
         </LazyMotion>
@@ -423,6 +533,9 @@ export function App() {
   }
 
   if (authStatus === 'unauthenticated') {
+    const displayedAuthError = authError ?? healthErrorMessage;
+    const canTryAgain = Boolean(healthErrorMessage || canRetrySavedSession);
+
     return (
       <>
         <LazyMotion features={domMax} strict>
@@ -431,13 +544,18 @@ export function App() {
               <AmbientBackdrop />
               <Suspense fallback={null}>
                 <AuthScreen
-                  errorMessage={authError}
+                  errorMessage={displayedAuthError}
                   isCompletingAuth={isCompletingAuth}
                   loginUrl={browserLoginUrl}
+                  canTryAgain={canTryAgain}
+                  onTryAgain={handleRetryConnection}
                   onOpenBrowserLogin={handleOpenBrowserLogin}
                   onCancelBrowserLogin={handleCancelBrowserLogin}
                 />
               </Suspense>
+              <AnimatePresence>
+                {isWaking && <AuthSplash overlay statusMessage={wakeStatusMessage} />}
+              </AnimatePresence>
             </div>
           </MotionConfig>
         </LazyMotion>

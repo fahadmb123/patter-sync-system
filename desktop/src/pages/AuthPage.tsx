@@ -15,8 +15,10 @@ interface AuthPageProps {
   errorMessage?: string | null;
   isCompletingAuth?: boolean;
   canRetrySession?: boolean;
+  canTryAgain?: boolean;
   onRetrySession?: () => Promise<unknown> | void;
-  onOpenBrowserLogin?: () => Promise<unknown> | void;
+  onTryAgain?: () => Promise<unknown> | void;
+  onOpenBrowserLogin?: () => Promise<boolean | unknown> | void;
   onCancelBrowserLogin?: () => void;
 }
 
@@ -27,7 +29,9 @@ export function AuthPage({
   errorMessage,
   isCompletingAuth = false,
   canRetrySession = false,
+  canTryAgain = false,
   onRetrySession,
+  onTryAgain,
   onOpenBrowserLogin,
   onCancelBrowserLogin,
 }: AuthPageProps) {
@@ -42,10 +46,20 @@ export function AuthPage({
   const launchBrowserLogin = useCallback(() => {
     setWaitingForBrowser(true);
     if (onOpenBrowserLogin) {
-      void onOpenBrowserLogin();
+      void Promise.resolve(onOpenBrowserLogin())
+        .then((opened) => {
+          if (opened === false) {
+            setWaitingForBrowser(false);
+          }
+        })
+        .catch(() => {
+          setWaitingForBrowser(false);
+        });
       return;
     }
-    void bridge.openBrowserLogin();
+    void bridge.openBrowserLogin().catch(() => {
+      setWaitingForBrowser(false);
+    });
   }, [onOpenBrowserLogin]);
 
   const handleCancel = useCallback(() => {
@@ -86,9 +100,19 @@ export function AuthPage({
               {errorMessage && (
                 <div
                   role="alert"
-                  className="w-full mt-1 rounded-xl bg-error-container text-on-error-container px-4 py-2.5 font-body text-label-sm font-medium"
+                  className="w-full mt-1 rounded-xl bg-error-container text-on-error-container px-4 py-2.5 font-body text-label-sm font-medium leading-relaxed break-words flex flex-col items-center gap-2"
                 >
-                  {errorMessage}
+                  <span>{errorMessage}</span>
+                  {canTryAgain && onTryAgain && (
+                    <button
+                      type="button"
+                      onClick={() => void onTryAgain()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-on-error-container/10 hover:bg-on-error-container/20 font-body text-label-sm font-semibold text-on-error-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-error-container/40"
+                    >
+                      <MaterialIcon name="refresh" className="text-[15px]" />
+                      <span>Try Again</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
