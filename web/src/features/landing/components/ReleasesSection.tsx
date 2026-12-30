@@ -93,6 +93,9 @@ export function ReleasesSection({ onDownload }: ReleasesSectionProps) {
                     variant="primary"
                     size="lg"
                     fullWidthOnMobile
+                    href={data.downloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
                     icon={<MaterialIcon name="download" className="text-[18px]" />}
                     onClick={() => onDownload(data.artifact)}
                     className="py-3.5"

@@ -55,7 +55,14 @@ export function ActionButton({
 
   if (href) {
     return (
-      <a href={href} target={target} rel={rel} aria-label={ariaLabel} className={sharedClass}>
+      <a
+        href={href}
+        target={target}
+        rel={rel}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        className={sharedClass}
+      >
         {icon}
         <span>{children}</span>
       </a>

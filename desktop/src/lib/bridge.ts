@@ -129,7 +129,10 @@ export interface BrowserLoginLaunchResult {
 }
 
 export async function openBrowserLogin(): Promise<BrowserLoginLaunchResult> {
-  const webBase = (import.meta.env.VITE_WEB_APP_URL ?? DEFAULT_WEB_APP_URL).replace(/\/+$/, '');
+  const webBase = (
+    import.meta.env.VITE_WEB_APP_URL?.trim() ||
+    DEFAULT_WEB_APP_URL
+  ).replace(/\/+$/, '');
   const { state, codeVerifier, codeChallenge } = await createPkcePair();
   const params = new URLSearchParams({
     source: 'desktop',

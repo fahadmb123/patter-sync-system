@@ -51,6 +51,9 @@ function ReleaseDownloadActions({
       <ActionButton
         variant="glass"
         size="sm"
+        href={row.androidUrl}
+        target="_blank"
+        rel="noreferrer"
         icon={<MaterialIcon name="android" className="text-[15px]" />}
         onClick={() => onDownload(row.androidArtifact!)}
       >
@@ -149,6 +152,9 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
                     <ActionButton
                       variant="glass"
                       size="sm"
+                      href={row.androidUrl}
+                      target="_blank"
+                      rel="noreferrer"
                       icon={<MaterialIcon name="android" className="text-[15px]" />}
                       onClick={() => onDownload(row.androidArtifact!)}
                     >

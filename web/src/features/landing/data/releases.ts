@@ -1,3 +1,5 @@
+import { SITE_LINKS } from './site';
+
 export interface PlatformReleaseCard {
   key: 'desktop' | 'android';
   platform: string;
@@ -7,6 +9,7 @@ export interface PlatformReleaseCard {
   releaseDate: string;
   compatibility: string;
   downloadLabel: string;
+  downloadUrl?: string;
   artifact: string;
   fileSize: string;
   icon: string;
@@ -23,6 +26,7 @@ export interface ReleaseHistoryRow {
   windowsArtifact?: string;
   windowsLabel: string;
   androidArtifact?: string;
+  androidUrl?: string;
   androidLabel: string;
   summary: string;
 }
@@ -34,9 +38,10 @@ export const LATEST_ARTIFACTS = {
     shortLabel: 'Win (.exe) • 42.8 MB',
   },
   android: {
-    artifact: 'PatterSync-1.0.0.apk',
+    artifact: 'app-release.apk',
     size: '18.4 MB',
     shortLabel: 'APK • 18.4 MB',
+    downloadUrl: SITE_LINKS.androidApk,
   },
 } as const;
 
@@ -69,6 +74,7 @@ export const LATEST_RELEASE_CARDS: PlatformReleaseCard[] = [
     releaseDate: 'Dec 25, 2026',
     compatibility: 'Android 9.0+',
     downloadLabel: 'Download for Android (.apk)',
+    downloadUrl: LATEST_ARTIFACTS.android.downloadUrl,
     artifact: LATEST_ARTIFACTS.android.artifact,
     fileSize: LATEST_ARTIFACTS.android.size,
     icon: 'android',
@@ -91,6 +97,7 @@ export const RELEASE_HISTORY_ROWS: ReleaseHistoryRow[] = [
     windowsArtifact: LATEST_ARTIFACTS.windows.artifact,
     windowsLabel: LATEST_ARTIFACTS.windows.shortLabel,
     androidArtifact: LATEST_ARTIFACTS.android.artifact,
+    androidUrl: LATEST_ARTIFACTS.android.downloadUrl,
     androidLabel: LATEST_ARTIFACTS.android.shortLabel,
     summary:
       'Frameless desktop workspace, Word 2007 ML-TT Karthika converter, QR/PIN phone pairing, and local history.',

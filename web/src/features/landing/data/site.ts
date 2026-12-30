@@ -11,6 +11,8 @@ export interface HighlightMetric {
 export const SITE_LINKS = {
   github: 'https://github.com/fahadmb123/patter-sync-system',
   releases: 'https://github.com/fahadmb123/patter-sync-system/releases',
+  androidApk:
+    'https://github.com/fahadmb123/patter-sync-system/releases/latest/download/app-release.apk',
 } as const;
 
 export const NAV_LINKS: NavLinkItem[] = [

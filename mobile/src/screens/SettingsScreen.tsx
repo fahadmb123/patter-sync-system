@@ -85,7 +85,7 @@ export function SettingsScreen({
 }: SettingsScreenProps) {
   const [unpairing, setUnpairing] = useState(false);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
-  const [installedVersion, setInstalledVersion] = useState('1.0.0');
+  const [installedVersion, setInstalledVersion] = useState('1.0.1');
   const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>(EMPTY_STORAGE_INFO);
   const { copiedKey, copy } = useCopyFeedback<'code' | 'server'>(1400);
   const { value: checkedUpdates, trigger: triggerUpdates } = useTransientState<boolean>(1800);

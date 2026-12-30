@@ -40,6 +40,9 @@ export function HeroSection({ downloadNote, onDownload }: HeroSectionProps) {
             variant="glass"
             size="lg"
             fullWidthOnMobile
+            href={LATEST_ARTIFACTS.android.downloadUrl}
+            target="_blank"
+            rel="noreferrer"
             icon={<MaterialIcon name="android" className="text-[18px] shrink-0" />}
             onClick={() => onDownload(LATEST_ARTIFACTS.android.artifact)}
           >

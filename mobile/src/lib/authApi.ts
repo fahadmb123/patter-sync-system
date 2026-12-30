@@ -3,8 +3,8 @@
 import { Capacitor } from '@capacitor/core';
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ??
-  import.meta.env.VITE_API_BASE_URL ??
+  import.meta.env.VITE_API_URL?.trim() ||
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
   (Capacitor.isNativePlatform() ? 'http://10.0.2.2:5000' : '')
 ).replace(/\/+$/, '');
 

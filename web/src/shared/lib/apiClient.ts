@@ -1,4 +1,8 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL?.trim() ||
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
+  ''
+).replace(/\/+$/, '');
 const AUTH_REFRESH_PATH = '/api/auth/refresh';
 const REFRESH_BYPASS_PATHS = new Set<string>([
   '/api/auth/signin',

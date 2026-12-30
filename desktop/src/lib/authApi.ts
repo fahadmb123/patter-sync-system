@@ -1,7 +1,8 @@
 // [lib] Desktop auth exchange, refresh, and logout HTTP client with in-memory access token state
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ??
+  import.meta.env.VITE_API_URL?.trim() ||
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
   (window.location.protocol === 'file:' ? 'http://localhost:5000' : '')
 ).replace(/\/+$/, '');
 
