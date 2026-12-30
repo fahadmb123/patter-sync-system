@@ -216,18 +216,18 @@ export function SpeakScreen({
         {errorMessage && (
           <GlassCard
             variant="tier-3"
-            className="w-full rounded-2xl px-3.5 py-2.5 border border-error/30 flex items-center justify-between gap-2"
+            className="w-full rounded-2xl px-3.5 py-2.5 border border-error/30 flex items-start justify-between gap-2.5"
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <MaterialIcon name="error" className="text-[18px] text-error shrink-0" />
-              <span className="font-body text-label-sm text-error break-words">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <MaterialIcon name="error" className="text-[18px] text-error shrink-0 mt-0.5" />
+              <span className="min-w-0 flex-1 font-body text-label-sm text-error break-words leading-relaxed">
                 {errorMessage}
               </span>
             </div>
             <button
               type="button"
               onClick={onClearError}
-              className="font-body text-label-sm font-bold text-on-surface-variant hover:text-on-surface shrink-0"
+              className="font-body text-label-sm font-bold text-on-surface-variant hover:text-on-surface shrink-0 pt-0.5"
             >
               Dismiss
             </button>

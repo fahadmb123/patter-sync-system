@@ -211,7 +211,7 @@ export function useMobileVoiceStream({
     const handles = nativeListenersRef.current;
     nativeListenersRef.current = [];
     for (const handle of handles) {
-      await handle.remove().catch(() => {});
+      await handle.remove().catch(() => { });
     }
   }, []);
 
@@ -302,10 +302,10 @@ export function useMobileVoiceStream({
         };
       });
 
-      await SpeechRecognition.stop().catch(() => {});
+      await SpeechRecognition.stop().catch(() => { });
       const status = await SpeechRecognition.isListening().catch(() => ({ listening: false }));
       if (status.listening && stoppingFlushSeqRef.current === activeSeq) {
-        await SpeechRecognition.forceStop({ timeout: 200 }).catch(() => {});
+        await SpeechRecognition.forceStop({ timeout: 200 }).catch(() => { });
       }
 
       await flushComplete;
@@ -621,7 +621,7 @@ export function useMobileVoiceStream({
                 useOnDeviceRef.current = true;
               }
             })
-            .catch(() => {});
+            .catch(() => { });
           return;
         }
 
@@ -695,11 +695,11 @@ export function useMobileVoiceStream({
       });
 
       if (!micActiveRef.current || sessionSeqRef.current !== mySeq) {
-        await partialHandle.remove().catch(() => {});
-        await segmentHandle.remove().catch(() => {});
-        await levelHandle.remove().catch(() => {});
-        await errorHandle.remove().catch(() => {});
-        await stateHandle.remove().catch(() => {});
+        await partialHandle.remove().catch(() => { });
+        await segmentHandle.remove().catch(() => { });
+        await levelHandle.remove().catch(() => { });
+        await errorHandle.remove().catch(() => { });
+        await stateHandle.remove().catch(() => { });
         return;
       }
 
@@ -844,7 +844,8 @@ export function useMobileVoiceStream({
 
       const socket = await waitForSocketConnection();
       if (!socket) {
-        const message = 'Unable to connect to PatterSync server. Check LAN/Wi-Fi connection.';
+        const message =
+          "Can't reach PatterSync. Make sure the desktop app is open and both devices are on the same Wi-Fi.";
         setPairingError(message);
         return { ok: false, error: message };
       }
