@@ -1,119 +1,22 @@
-import { useState } from 'react';
-import {
-  ActionButton,
-  BrandLogo,
-  GlassCard,
-  MaterialIcon,
-  StatusPill,
-} from '../../../shared/components/ui';
-import { useCopyFeedback } from '../../../shared/hooks';
-import { MALAYALAM_SAMPLES } from '../data';
-
-const PREVIEW_NAV_TABS = [
-  { id: 'live', label: 'Live', icon: 'mic', sampleIdx: 0 },
-  { id: 'history', label: 'History', icon: 'schedule', sampleIdx: 1 },
-] as const;
+import desktopPreviewImage from '../../../assets/desktop-preview.jpg';
+import { GlassCard } from '../../../shared/components/ui';
 
 export function DesktopPreviewCard() {
-  const [sampleIndex, setSampleIndex] = useState(0);
-  const [showKarthika, setShowKarthika] = useState(false);
-  const { copiedKey, copy } = useCopyFeedback<'unicode' | 'karthika'>();
-
-  const sample = MALAYALAM_SAMPLES[sampleIndex];
-
   return (
     <GlassCard
       as="section"
       variant="tier-2"
       aria-label="PatterSync Desktop Preview"
-      className="w-full max-w-5xl 2xl:max-w-6xl mt-gutter-sm sm:mt-gutter-md rounded-xl p-3 sm:p-gutter-md flex flex-col md:flex-row gap-gutter-md text-left"
+      className="w-full max-w-5xl 2xl:max-w-6xl mt-gutter-sm sm:mt-gutter-md rounded-2xl p-2 sm:p-3 text-left"
     >
-      <GlassCard
-        variant="tier-1"
-        className="w-full md:w-52 shrink-0 rounded-lg p-3.5 sm:p-gutter-md flex flex-col justify-between gap-gutter-md sm:gap-gutter-lg"
-      >
-        <div className="flex flex-col gap-gutter-md sm:gap-gutter-lg">
-          <BrandLogo size="sm" />
-
-          <div className="flex md:flex-col gap-gutter-xs overflow-x-auto pb-0.5 md:pb-0">
-            {PREVIEW_NAV_TABS.map((tab) => {
-              const active = sampleIndex === tab.sampleIdx;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSampleIndex(tab.sampleIdx)}
-                  className={`flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT whitespace-nowrap shrink-0 transition-colors duration-state-change ${
-                    active
-                      ? 'bg-surface/[0.72] text-primary border border-surface/85'
-                      : 'text-on-surface-variant hover:bg-surface/40'
-                  }`}
-                >
-                  <MaterialIcon name={tab.icon} className="text-[16px]" />
-                  <span className="font-body font-bold text-label-sm">{tab.label}</span>
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => setShowKarthika((prev) => !prev)}
-              className="flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT whitespace-nowrap shrink-0 text-on-surface-variant hover:bg-surface/40 transition-colors duration-state-change"
-            >
-              <MaterialIcon name="tune" className="text-[16px]" />
-              <span className="font-body font-bold text-label-sm">ML-TT Preview</span>
-            </button>
-          </div>
-        </div>
-
-        <StatusPill label="Phone Live" tone="emerald" className="rounded-DEFAULT" />
-      </GlassCard>
-
-      <GlassCard
-        variant="tier-2"
-        className="flex-1 rounded-lg p-4 sm:p-6 lg:p-gutter-xl flex flex-col justify-between gap-gutter-lg"
-      >
-        <div className="flex items-center justify-between gap-gutter-md">
-          <span className="font-headline font-extrabold text-title-md text-on-surface">
-            {sample.title}
-          </span>
-          <StatusPill label="Listening" tone="primary" pulse compact />
-        </div>
-
-        <div className="py-gutter-sm flex flex-col gap-gutter-sm">
-          <p className="font-malayalam text-2xl sm:text-3xl lg:text-malayalam-hero leading-[1.75] py-1 text-on-surface text-pretty">
-            {sample.unicode}
-          </p>
-
-          {showKarthika && (
-            <code className="font-mono text-mono-sm text-on-surface-variant glass-tier-3 px-3 py-2 rounded-DEFAULT break-words">
-              {sample.karthika}
-            </code>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-sm">
-          <ActionButton
-            variant="glass"
-            size="md"
-            fullWidthOnMobile
-            icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
-            onClick={() => copy(sample.unicode, 'unicode')}
-          >
-            {copiedKey === 'unicode' ? 'Copied Unicode' : 'Copy Unicode'}
-          </ActionButton>
-
-          <ActionButton
-            variant="primary"
-            size="md"
-            fullWidthOnMobile
-            icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
-            onClick={() => copy(sample.karthika, 'karthika')}
-          >
-            {copiedKey === 'karthika' ? 'Copied ML-TT' : 'Copy ML-TT Karthika'}
-          </ActionButton>
-        </div>
-      </GlassCard>
+      <div className="overflow-hidden rounded-xl border border-surface/85 shadow-[0_20px_54px_rgba(15,23,42,0.12)] bg-surface/60">
+        <img
+          src={desktopPreviewImage}
+          alt="PatterSync Windows Desktop app displaying live Malayalam speech transcription and Word Doc sheet view"
+          draggable={false}
+          className="w-full h-auto block select-none"
+        />
+      </div>
     </GlassCard>
   );
 }
