@@ -84,21 +84,62 @@ export type PairResult =
   | { ok: true; sessionId: string }
   | { ok: false; error: string };
 
-const MALAYALAM_LOCALE = 'ml-IN';
-const SEGMENTED_KEEP_LISTENING_MS = 60000;
+const MALAYALAM_LOCALES = ['ml-IN', 'ml'] as const;
 const RESTART_DELAY_MS = 40;
 const BUSY_RETRY_DELAY_MS = 350;
 const STOP_FLUSH_TIMEOUT_MS = 450;
+const SUPPORTED_LANG_PROBE_TIMEOUT_MS = 800;
 const RAPID_EMPTY_CYCLE_MS = 250;
 const MAX_CONSECUTIVE_FAST_FAILURES = 4;
 const SILENCE_ERROR_CODES = new Set(['NO_MATCH', 'SPEECH_TIMEOUT']);
 const NETWORK_ERROR_CODES = new Set(['NETWORK', 'NETWORK_TIMEOUT']);
+const LOCALE_ERROR_CODES = new Set(['UNSUPPORTED_LOCALE', 'UNKNOWN_12', 'UNKNOWN_13']);
 const FATAL_ERROR_CODES = new Set([
   'INSUFFICIENT_PERMISSIONS',
   'AUDIO',
   'NOT_AVAILABLE',
   'RECREATE_FAILED',
 ]);
+
+function extractAccumulatedDelta(
+  previousAccumulated: string,
+  nextAccumulated: string,
+  fallbackMatch: string,
+): string {
+  const prev = previousAccumulated.trim();
+  const next = nextAccumulated.trim();
+  if (!next) return fallbackMatch.trim();
+  if (!prev) return next;
+  if (next === prev) return '';
+  if (next.startsWith(prev)) {
+    return next.slice(prev.length).trim();
+  }
+  return fallbackMatch.trim() || next;
+}
+
+async function resolvePreferredMalayalamLocale(): Promise<(typeof MALAYALAM_LOCALES)[number]> {
+  try {
+    const result = await Promise.race([
+      SpeechRecognition.getSupportedLanguages(),
+      new Promise<null>((resolve) => {
+        window.setTimeout(() => resolve(null), SUPPORTED_LANG_PROBE_TIMEOUT_MS);
+      }),
+    ]);
+    if (!result || !Array.isArray(result.languages)) {
+      return MALAYALAM_LOCALES[0];
+    }
+    const normalized = result.languages.map((lang) => lang.replace('_', '-').toLowerCase());
+    console.info('[VoiceStream] Supported speech languages check:', {
+      total: normalized.length,
+      malayalamMatches: normalized.filter((lang) => lang === 'ml' || lang.startsWith('ml-')),
+    });
+    if (normalized.includes('ml-in')) return 'ml-IN';
+    if (normalized.includes('ml')) return 'ml';
+  } catch (error) {
+    console.warn('[VoiceStream] Could not query supported speech languages:', error);
+  }
+  return MALAYALAM_LOCALES[0];
+}
 
 function mapLevelToBars(normalizedLevel: number): number[] {
   const clamped = Math.max(0.18, Math.min(1, normalizedLevel));
@@ -146,12 +187,11 @@ export function useMobileVoiceStream({
   const [liveInterimText, setLiveInterimText] = useState('');
   const [draftCommittedText, setDraftCommittedText] = useState(() => getHydratedMobileDraft());
   const [lastRecognizedText, setLastRecognizedText] = useState('');
-  const [elapsed, setElapsed] = useState(0);
-  const [levels, setLevels] = useState<readonly number[]>(IDLE_AUDIO_LEVELS);
   const [sentBadge, setSentBadge] = useState(false);
   const { value: savedBadge, trigger: triggerSavedBadge } = useTransientState<boolean>(1500);
 
   const socketRef = useRef<Socket | null>(null);
+  const levelListenersRef = useRef<Set<(levels: readonly number[]) => void>>(new Set());
   const pairedSessionIdRef = useRef(pairedSessionId);
   const isSessionJoinedRef = useRef(isSessionJoined);
   const enabledRef = useRef(enabled);
@@ -162,7 +202,9 @@ export function useMobileVoiceStream({
   const fatalErrorRef = useRef(false);
   const useOnDeviceRef = useRef(false);
   const onDeviceDisabledRef = useRef(false);
-  const keepListeningDisabledRef = useRef(false);
+  const continuousPttDisabledRef = useRef(false);
+  const nativeAccumulatedRef = useRef('');
+  const activeLocaleIndexRef = useRef(0);
   const cycleStartedAtRef = useRef(0);
   const receivedSpeechInCycleRef = useRef(false);
   const consecutiveFastFailuresRef = useRef(0);
@@ -184,8 +226,35 @@ export function useMobileVoiceStream({
   }, [draftCommittedText, enabled, isSessionJoined, onTranscriptSaved, pairedSessionId]);
 
   useEffect(() => {
-    saveMobileLiveDraft(draftCommittedText, liveInterimText);
+    if (!liveInterimText) {
+      saveMobileLiveDraft(draftCommittedText, '');
+      return;
+    }
+
+    const saveTimer = window.setTimeout(() => {
+      saveMobileLiveDraft(draftCommittedText, liveInterimText);
+    }, 600);
+
+    return () => {
+      window.clearTimeout(saveTimer);
+    };
   }, [draftCommittedText, liveInterimText]);
+
+  const emitAudioLevels = useCallback((nextLevels: readonly number[]) => {
+    for (const listener of levelListenersRef.current) {
+      listener(nextLevels);
+    }
+  }, []);
+
+  const subscribeAudioLevels = useCallback(
+    (listener: (levels: readonly number[]) => void) => {
+      levelListenersRef.current.add(listener);
+      return () => {
+        levelListenersRef.current.delete(listener);
+      };
+    },
+    [],
+  );
 
   const clearRestartTimer = useCallback(() => {
     if (restartTimerRef.current !== null) {
@@ -242,12 +311,23 @@ export function useMobileVoiceStream({
       setDraftCommittedText(nextDraft);
 
       if (canTransmitToRoom()) {
+        console.info('[VoiceStream] Sending final transcript chunk:', {
+          sessionId: pairedSessionIdRef.current,
+          length: text.length,
+        });
         emitTranscriptUpdate(socketRef.current, {
           sessionId: pairedSessionIdRef.current,
           text,
           isFinal: true,
         });
         setSentBadge(true);
+      } else {
+        console.info('[VoiceStream] Stored local transcript chunk (room not connected):', {
+          pairedSessionId: pairedSessionIdRef.current,
+          isSessionJoined: isSessionJoinedRef.current,
+          socketConnected: Boolean(socketRef.current?.connected),
+          length: text.length,
+        });
       }
     },
     [canTransmitToRoom],
@@ -279,7 +359,7 @@ export function useMobileVoiceStream({
     clearRestartTimer();
     stopMeterTimer();
     setIsRecording(false);
-    setLevels(IDLE_AUDIO_LEVELS);
+    emitAudioLevels(IDLE_AUDIO_LEVELS);
 
     if (canTransmitToRoom()) {
       emitVoiceStatus(socketRef.current, {
@@ -302,6 +382,7 @@ export function useMobileVoiceStream({
         };
       });
 
+      await SpeechRecognition.setPTTState({ held: false }).catch(() => { });
       await SpeechRecognition.stop().catch(() => { });
       const status = await SpeechRecognition.isListening().catch(() => ({ listening: false }));
       if (status.listening && stoppingFlushSeqRef.current === activeSeq) {
@@ -353,6 +434,7 @@ export function useMobileVoiceStream({
     canTransmitToRoom,
     clearRestartTimer,
     commitFinalUtterance,
+    emitAudioLevels,
     removeNativeListeners,
     stopMeterTimer,
   ]);
@@ -367,18 +449,20 @@ export function useMobileVoiceStream({
         return;
       }
 
+      const activeLocale = MALAYALAM_LOCALES[activeLocaleIndexRef.current] ?? 'ml-IN';
       const useOnDevice = useOnDeviceRef.current && !onDeviceDisabledRef.current;
-      const keepListeningMs = keepListeningDisabledRef.current ? 0 : SEGMENTED_KEEP_LISTENING_MS;
+      const useContinuousPTT = !continuousPttDisabledRef.current;
       cycleStartedAtRef.current = Date.now();
       receivedSpeechInCycleRef.current = false;
       lastErrorCodeRef.current = null;
+      nativeAccumulatedRef.current = '';
 
-      const buildStartOptions = (withKeepListening: boolean, withOnDevice: boolean) => ({
-        language: MALAYALAM_LOCALE,
+      const buildStartOptions = (withContinuousPTT: boolean, withOnDevice: boolean) => ({
+        language: activeLocale,
         partialResults: true,
         popup: false,
-        muteRecognizerBeep: false,
-        ...(withKeepListening && keepListeningMs > 0 ? { keepListeningMs } : {}),
+        continuousPTT: withContinuousPTT,
+        muteRecognizerBeep: true,
         ...(withOnDevice ? { useOnDeviceRecognition: true } : {}),
       });
 
@@ -389,11 +473,35 @@ export function useMobileVoiceStream({
         }, BUSY_RETRY_DELAY_MS);
       };
 
+      const listeningStatus = await SpeechRecognition.isListening().catch(() => ({
+        listening: false,
+      }));
+      if (!micActiveRef.current || sessionSeqRef.current !== expectedSeq) return;
+      if (listeningStatus.listening) {
+        scheduleBusyRetry();
+        return;
+      }
+
+      if (useContinuousPTT) {
+        await SpeechRecognition.setPTTState({ held: true, mute: true }).catch(() => { });
+        if (!micActiveRef.current || sessionSeqRef.current !== expectedSeq) return;
+      }
+
+      const startOptions = buildStartOptions(useContinuousPTT, useOnDevice);
+      console.info('[VoiceStream] Starting native speech recognition cycle:', startOptions);
+
       try {
-        await SpeechRecognition.start(buildStartOptions(true, useOnDevice));
+        await SpeechRecognition.start(startOptions);
       } catch (error) {
         if (!micActiveRef.current || sessionSeqRef.current !== expectedSeq) return;
         const message = formatErrorMessage(error, '').toLowerCase();
+        console.warn('[VoiceStream] SpeechRecognition.start rejected:', {
+          locale: activeLocale,
+          useOnDevice,
+          useContinuousPTT,
+          message,
+          error,
+        });
 
         if (message.includes('already running')) {
           scheduleBusyRetry();
@@ -404,7 +512,7 @@ export function useMobileVoiceStream({
           onDeviceDisabledRef.current = true;
           useOnDeviceRef.current = false;
           try {
-            await SpeechRecognition.start(buildStartOptions(true, false));
+            await SpeechRecognition.start(buildStartOptions(useContinuousPTT, false));
             return;
           } catch (fallbackError) {
             if (!micActiveRef.current || sessionSeqRef.current !== expectedSeq) return;
@@ -415,8 +523,9 @@ export function useMobileVoiceStream({
           }
         }
 
-        if (keepListeningMs > 0) {
-          keepListeningDisabledRef.current = true;
+        if (useContinuousPTT) {
+          continuousPttDisabledRef.current = true;
+          await SpeechRecognition.setPTTState({ held: false }).catch(() => { });
           try {
             await SpeechRecognition.start(buildStartOptions(false, false));
             return;
@@ -454,9 +563,14 @@ export function useMobileVoiceStream({
     }
 
     const recognition = new RecognitionCtor();
-    recognition.lang = MALAYALAM_LOCALE;
+    recognition.lang = MALAYALAM_LOCALES[0];
     recognition.interimResults = true;
     recognition.continuous = true;
+    console.info('[VoiceStream] Starting Web Speech API recognition:', {
+      lang: recognition.lang,
+      interimResults: recognition.interimResults,
+      continuous: recognition.continuous,
+    });
 
     recognition.onresult = (event) => {
       let interimChunk = '';
@@ -473,6 +587,9 @@ export function useMobileVoiceStream({
       }
 
       if (finalChunk.trim()) {
+        console.info('[VoiceStream] Web Speech final chunk received:', {
+          length: finalChunk.trim().length,
+        });
         void commitFinalUtterance(finalChunk);
       }
       if (interimChunk.trim()) {
@@ -482,6 +599,15 @@ export function useMobileVoiceStream({
 
     recognition.onerror = (event) => {
       if (event.error === 'no-speech' || event.error === 'aborted') return;
+      console.error('[VoiceStream] Web Speech recognition error:', event.error);
+      if (event.error === 'language-not-supported') {
+        fatalErrorRef.current = true;
+        setErrorMessage(
+          'Malayalam (ml-IN) speech recognition is not supported by this browser. Use Chrome or the Android app.',
+        );
+        void stopMic();
+        return;
+      }
       fatalErrorRef.current = true;
       setErrorMessage(`Speech recognition error: ${event.error}`);
       void stopMic();
@@ -504,7 +630,7 @@ export function useMobileVoiceStream({
     stopMeterTimer();
     meterTimerRef.current = window.setInterval(() => {
       const wave = Math.sin(Date.now() / 160) * 0.28 + 0.56;
-      setLevels(mapLevelToBars(wave));
+      emitAudioLevels(mapLevelToBars(wave));
     }, 110);
 
     try {
@@ -528,13 +654,14 @@ export function useMobileVoiceStream({
     fatalErrorRef.current = false;
     useOnDeviceRef.current = false;
     onDeviceDisabledRef.current = false;
-    keepListeningDisabledRef.current = false;
+    continuousPttDisabledRef.current = false;
+    nativeAccumulatedRef.current = '';
+    activeLocaleIndexRef.current = 0;
     consecutiveFastFailuresRef.current = 0;
     currentPartialRef.current = '';
 
     setErrorMessage(null);
     setSentBadge(false);
-    setElapsed(0);
     setLiveInterimText('');
     setIsRecording(true);
 
@@ -553,6 +680,7 @@ export function useMobileVoiceStream({
       const availability = await SpeechRecognition.available();
       if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
 
+      console.info('[VoiceStream] Native SpeechRecognition.available():', availability);
       setSpeechAvailable(availability.available);
       if (!availability.available) {
         setErrorMessage(
@@ -565,11 +693,17 @@ export function useMobileVoiceStream({
       const permission = await SpeechRecognition.requestPermissions();
       if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
 
+      console.info('[VoiceStream] Native speech permission:', permission);
       if (permission.speechRecognition !== 'granted') {
         setErrorMessage('Microphone permission is required for Malayalam speech streaming.');
         await stopMic();
         return;
       }
+
+      const preferredLocale = await resolvePreferredMalayalamLocale();
+      if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
+      const preferredIndex = MALAYALAM_LOCALES.indexOf(preferredLocale);
+      activeLocaleIndexRef.current = preferredIndex >= 0 ? preferredIndex : 0;
 
       await removeNativeListeners();
       if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
@@ -580,15 +714,70 @@ export function useMobileVoiceStream({
 
       const partialHandle = await SpeechRecognition.addListener('partialResults', (event) => {
         if (!isAcceptingSequence()) return;
-        const spoken = event.matches?.[0]?.trim() ?? '';
-        if (spoken) {
-          emitInterimUtterance(spoken);
+        const latestMatch = event.matches?.[0]?.trim() ?? '';
+        const accumulated = event.accumulated?.trim() ?? '';
+        const accumulatedFull = event.accumulatedText?.trim() ?? '';
+        console.debug('[VoiceStream] partialResults event:', {
+          hasMatches: Boolean(latestMatch),
+          hasAccumulated: Boolean(accumulated),
+          hasAccumulatedText: Boolean(accumulatedFull),
+          isRestarting: Boolean(event.isRestarting),
+          forced: Boolean(event.forced),
+        });
+
+        if (accumulatedFull || event.forced) {
+          const finalPhrase = extractAccumulatedDelta(
+            nativeAccumulatedRef.current,
+            accumulatedFull,
+            latestMatch || currentPartialRef.current,
+          );
+          nativeAccumulatedRef.current = accumulatedFull || nativeAccumulatedRef.current;
+          currentPartialRef.current = '';
+          setLiveInterimText('');
+          if (finalPhrase) {
+            void commitFinalUtterance(finalPhrase);
+          }
+          return;
+        }
+
+        if (event.isRestarting) {
+          const finalizedPhrase = extractAccumulatedDelta(
+            nativeAccumulatedRef.current,
+            accumulated,
+            latestMatch || currentPartialRef.current,
+          );
+          nativeAccumulatedRef.current =
+            accumulated ||
+            [nativeAccumulatedRef.current, finalizedPhrase].filter(Boolean).join(' ');
+          currentPartialRef.current = '';
+          setLiveInterimText('');
+          if (finalizedPhrase) {
+            void commitFinalUtterance(finalizedPhrase);
+          }
+          return;
+        }
+
+        if (accumulated && accumulated !== nativeAccumulatedRef.current) {
+          const promotedPhrase = extractAccumulatedDelta(
+            nativeAccumulatedRef.current,
+            accumulated,
+            currentPartialRef.current,
+          );
+          nativeAccumulatedRef.current = accumulated;
+          if (promotedPhrase) {
+            void commitFinalUtterance(promotedPhrase);
+          }
+        }
+
+        if (latestMatch) {
+          emitInterimUtterance(latestMatch);
         }
       });
 
       const segmentHandle = await SpeechRecognition.addListener('segmentResults', (event) => {
         if (!isAcceptingSequence()) return;
         const finalized = event.matches?.[0]?.trim() ?? '';
+        console.debug('[VoiceStream] segmentResults event:', { length: finalized.length });
         if (finalized) {
           void commitFinalUtterance(finalized);
         }
@@ -596,17 +785,38 @@ export function useMobileVoiceStream({
 
       const levelHandle = await SpeechRecognition.addListener('audioLevel', (event) => {
         if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
-        setLevels(mapLevelToBars(event.level));
+        emitAudioLevels(mapLevelToBars(event.level));
       });
 
       const errorHandle = await SpeechRecognition.addListener('error', (event) => {
         if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
         lastErrorCodeRef.current = event.code;
+        console.warn('[VoiceStream] Native speech error event:', {
+          code: event.code,
+          message: event.message,
+          locale: MALAYALAM_LOCALES[activeLocaleIndexRef.current],
+          useOnDevice: useOnDeviceRef.current,
+        });
         if (SILENCE_ERROR_CODES.has(event.code)) return;
 
-        if (event.code === 'UNSUPPORTED_LOCALE' && useOnDeviceRef.current) {
-          onDeviceDisabledRef.current = true;
-          useOnDeviceRef.current = false;
+        if (LOCALE_ERROR_CODES.has(event.code)) {
+          if (useOnDeviceRef.current) {
+            onDeviceDisabledRef.current = true;
+            useOnDeviceRef.current = false;
+            return;
+          }
+          if (activeLocaleIndexRef.current < MALAYALAM_LOCALES.length - 1) {
+            activeLocaleIndexRef.current += 1;
+            console.info('[VoiceStream] Switching Malayalam locale fallback:', {
+              nextLocale: MALAYALAM_LOCALES[activeLocaleIndexRef.current],
+            });
+            return;
+          }
+          fatalErrorRef.current = true;
+          setErrorMessage(
+            'Malayalam (ml-IN) speech recognition is not enabled on this device. Install or update Google Speech Services and enable Malayalam language support.',
+          );
+          void stopMic();
           return;
         }
 
@@ -615,10 +825,16 @@ export function useMobileVoiceStream({
           !useOnDeviceRef.current &&
           !onDeviceDisabledRef.current
         ) {
-          void SpeechRecognition.isOnDeviceRecognitionAvailable({ language: MALAYALAM_LOCALE })
+          const currentLocale = MALAYALAM_LOCALES[activeLocaleIndexRef.current] ?? 'ml-IN';
+          void SpeechRecognition.isOnDeviceRecognitionAvailable({ language: currentLocale })
             .then(({ available }) => {
               if (available && micActiveRef.current && sessionSeqRef.current === mySeq) {
                 useOnDeviceRef.current = true;
+              } else if (!available && micActiveRef.current && sessionSeqRef.current === mySeq) {
+                onDeviceDisabledRef.current = true;
+                setErrorMessage(
+                  'Speech recognition needs an active internet connection for Malayalam (ml-IN).',
+                );
               }
             })
             .catch(() => { });
@@ -633,6 +849,7 @@ export function useMobileVoiceStream({
       });
 
       const stateHandle = await SpeechRecognition.addListener('listeningState', (event) => {
+        console.debug('[VoiceStream] listeningState event:', event);
         const stopped = event.state === 'stopped' || event.status === 'stopped';
         if (!stopped) return;
 
@@ -674,11 +891,14 @@ export function useMobileVoiceStream({
         }
 
         if (consecutiveFastFailuresRef.current >= MAX_CONSECUTIVE_FAST_FAILURES) {
-          setErrorMessage(
-            errorCode
-              ? `Speech recognition stopped (${errorCode}). Check microphone or Google Speech Services and tap Mic again.`
-              : 'Speech recognition stopped repeatedly. Check internet or Google Speech Services.',
-          );
+          const failureMessage = errorCode
+            ? `Malayalam speech recognition stopped (${errorCode}). Verify Google Speech Services and microphone access, then tap Mic again.`
+            : 'Malayalam speech recognition stopped repeatedly without transcript output. Check Google Speech Services and internet connection.';
+          console.error('[VoiceStream] Aborting after repeated engine failures:', {
+            errorCode,
+            failures: consecutiveFastFailuresRef.current,
+          });
+          setErrorMessage(failureMessage);
           void stopMic();
           return;
         }
@@ -730,6 +950,7 @@ export function useMobileVoiceStream({
     canTransmitToRoom,
     clearRestartTimer,
     commitFinalUtterance,
+    emitAudioLevels,
     emitInterimUtterance,
     removeNativeListeners,
     resolveStopFlush,
@@ -888,14 +1109,6 @@ export function useMobileVoiceStream({
   }, [stopMic]);
 
   useEffect(() => {
-    if (!isRecording) return;
-    const timer = window.setInterval(() => {
-      setElapsed((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isRecording]);
-
-  useEffect(() => {
     if (!enabled) {
       setIsSocketConnected(false);
       setIsSessionJoined(false);
@@ -1025,11 +1238,10 @@ export function useMobileVoiceStream({
     draftCommittedText,
     fullDraftText,
     lastRecognizedText,
-    elapsed,
-    levels,
     sentBadge,
     savedBadge,
     currentPhrase,
+    subscribeAudioLevels,
     pairWithCode,
     unpairSession,
     toggleMic,

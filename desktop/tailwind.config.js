@@ -59,7 +59,7 @@ export default {
       fontFamily: {
         display: ['"Plus Jakarta Sans"', 'sans-serif'],
         headline: ['"Plus Jakarta Sans"', 'sans-serif'],
-        malayalam: ["'Noto Sans Malayalam'", "'Manjari'", 'sans-serif'],
+        malayalam: ["'Noto Sans Malayalam'", "'Manjari'", "'Nirmala UI'", 'sans-serif'],
         title: ['"Inter"', 'sans-serif'],
         body: ['"Inter"', 'sans-serif'],
         label: ['"Inter"', 'sans-serif'],

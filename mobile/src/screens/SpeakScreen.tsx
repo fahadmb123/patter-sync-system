@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AudioLevelMeter,
   GlassCard,
@@ -20,13 +20,12 @@ interface SpeakScreenProps {
   isRecording: boolean;
   isSocketConnected: boolean;
   isLaptopConnected: boolean;
-  elapsed: number;
-  levels: readonly number[];
   liveInterimText: string;
   currentPhrase: MobileTranscript;
   sentBadge: boolean;
   savedBadge: boolean | null;
   errorMessage: string | null;
+  subscribeLevels: (listener: (levels: readonly number[]) => void) => () => void;
   onToggleMic: () => Promise<void> | void;
   onSyncModeChange: (mode: SyncMode) => void;
   onSaveSession: () => Promise<void> | void;
@@ -42,20 +41,56 @@ function formatDuration(seconds: number): string {
   return `${mins}:${secs}`;
 }
 
-export function SpeakScreen({
+const RecordingClock = memo(function RecordingClock({
+  isRecording,
+  hasPairingCode,
+}: {
+  isRecording: boolean;
+  hasPairingCode: boolean;
+}) {
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!isRecording) {
+      setElapsed(0);
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setElapsed((prev) => prev + 1);
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isRecording]);
+
+  return (
+    <p
+      className={`font-headline font-black text-headline-md tracking-[-0.02em] tabular-nums ${
+        isRecording ? 'text-error' : 'text-on-surface'
+      }`}
+    >
+      {isRecording
+        ? `${formatDuration(elapsed)} • Tap Stop to End`
+        : hasPairingCode
+          ? 'Tap Mic to Speak'
+          : 'Pair Laptop First'}
+    </p>
+  );
+});
+
+export const SpeakScreen = memo(function SpeakScreen({
   pairing,
   syncMode,
   historyCount,
   isRecording,
   isSocketConnected,
   isLaptopConnected,
-  elapsed,
-  levels,
   liveInterimText,
   currentPhrase,
   sentBadge,
   savedBadge,
   errorMessage,
+  subscribeLevels,
   onToggleMic,
   onSyncModeChange,
   onSaveSession,
@@ -78,12 +113,12 @@ export function SpeakScreen({
   }, [onSaveSession]);
 
   const handleToggle = useCallback(() => {
-    if (!pairing.connected) {
+    if (!pairing.pairingCode) {
       onOpenPair();
       return;
     }
     void onToggleMic();
-  }, [onOpenPair, onToggleMic, pairing.connected]);
+  }, [onOpenPair, onToggleMic, pairing.pairingCode]);
 
   const isPairedHealthy = Boolean(pairing.pairingCode) && pairing.connected && isSocketConnected;
 
@@ -198,19 +233,12 @@ export function SpeakScreen({
         <MicCaptureOrb recording={isRecording} onToggle={handleToggle} />
 
         <div className="flex flex-col items-center gap-2.5 text-center">
-          <p
-            className={`font-headline font-black text-headline-md tracking-[-0.02em] tabular-nums ${
-              isRecording ? 'text-error' : 'text-on-surface'
-            }`}
-          >
-            {isRecording
-              ? `${formatDuration(elapsed)} • Tap Stop to End`
-              : pairing.connected
-                ? 'Tap Mic to Speak'
-                : 'Pair Laptop First'}
-          </p>
+          <RecordingClock
+            isRecording={isRecording}
+            hasPairingCode={Boolean(pairing.pairingCode)}
+          />
 
-          <AudioLevelMeter levels={levels} active={isRecording} />
+          <AudioLevelMeter subscribeLevels={subscribeLevels} active={isRecording} />
         </div>
 
         {errorMessage && (
@@ -244,7 +272,7 @@ export function SpeakScreen({
         statusSlot={statusSlot}
         isLive={Boolean(liveInterimText)}
         placeholder={
-          pairing.connected
+          pairing.pairingCode
             ? 'Tap the mic button above and speak in Malayalam to stream live to your laptop.'
             : 'Pair with PatterSync Desktop using QR or the 6-character code to stream live speech.'
         }
@@ -259,6 +287,6 @@ export function SpeakScreen({
       />
     </div>
   );
-}
+});
 
 export default SpeakScreen;

@@ -1,6 +1,6 @@
 // [ui] Reusable liquid-glass surface primitive aligned with Fluent Bloom tiers
 
-import type { AriaAttributes, ReactNode } from 'react';
+import { memo, type AriaAttributes, type ReactNode } from 'react';
 
 export type GlassVariant = 'tier-1' | 'tier-2' | 'tier-3' | 'dock';
 
@@ -18,10 +18,7 @@ interface GlassCardProps extends AriaAttributes {
   children: ReactNode;
 }
 
-/**
- * Shared frosted glass container mapping component tiers cleanly to Fluent Bloom CSS tokens.
- */
-export function GlassCard({
+export const GlassCard = memo(function GlassCard({
   variant = 'tier-2',
   as: Tag = 'div',
   className = '',
@@ -33,4 +30,4 @@ export function GlassCard({
       {children}
     </Tag>
   );
-}
+});

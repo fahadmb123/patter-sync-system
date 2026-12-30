@@ -1,6 +1,3 @@
-// [layout] Fixed safe-area glassmorphism bottom navigation dock
-
-import { m } from 'framer-motion';
 import { memo } from 'react';
 import { MOBILE_NAV_ITEMS, type MobileTab } from '../../data/navigation';
 import { GLASS_VARIANT_CLASSES, MaterialIcon } from '../ui';
@@ -10,9 +7,6 @@ interface BottomDockProps {
   onSelectTab: (tab: MobileTab) => void;
 }
 
-/**
- * Three-tab floating liquid-glass dock powered by shared MOBILE_NAV_ITEMS metadata.
- */
 export const BottomDock = memo(function BottomDock({
   activeTab,
   onSelectTab,
@@ -33,19 +27,12 @@ export const BottomDock = memo(function BottomDock({
             aria-current={isActive ? 'page' : undefined}
             className={`relative min-h-[52px] flex flex-col items-center justify-center gap-0.5 py-2 rounded-xl transition-colors duration-state-change ${
               isActive
-                ? 'text-primary'
-                : 'text-on-surface-variant hover:text-on-surface'
+                ? 'bg-surface/95 text-primary border border-surface shadow-sm'
+                : 'text-on-surface-variant hover:text-on-surface border border-transparent'
             }`}
           >
-            {isActive && (
-              <m.span
-                layoutId="mobile-dock-active"
-                transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-                className="absolute inset-0 rounded-xl bg-surface/85 border border-surface/95 shadow-sm"
-              />
-            )}
-            <MaterialIcon name={item.icon} className="relative z-10 text-[21px]" />
-            <span className="relative z-10 font-body font-bold text-label-sm whitespace-nowrap">
+            <MaterialIcon name={item.icon} className="text-[21px]" />
+            <span className="font-body font-bold text-label-sm whitespace-nowrap">
               {item.dockLabel}
             </span>
           </button>

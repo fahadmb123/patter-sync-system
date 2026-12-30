@@ -262,6 +262,11 @@ export class RelaySocketGateway {
       if (!payload || !this.sessions.has(payload.sessionId)) return;
       if (socket.data.sessionId !== payload.sessionId) return;
 
+      this._logger.debug('Relaying transcript update', {
+        sessionId: payload.sessionId,
+        isFinal: payload.isFinal,
+        length: payload.text.length,
+      });
       const broadcast: ITranscriptUpdateBroadcast = { text: payload.text, isFinal: payload.isFinal };
       socket.to(payload.sessionId).emit(SOCKET_EVENTS.TRANSCRIPT_UPDATE, broadcast);
     });

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { SavedTranscriptCard } from '../components/history';
 import {
   ActionButton,
@@ -21,7 +21,7 @@ interface HistoryScreenProps {
   onClearAll: () => void;
 }
 
-export function HistoryScreen({
+export const HistoryScreen = memo(function HistoryScreen({
   history,
   syncMode,
   onSyncModeChange,
@@ -97,7 +97,11 @@ export function HistoryScreen({
         )}
       </div>
 
-      <section aria-label="Saved transcripts" className="flex flex-col gap-3">
+      <section
+        aria-label="Saved transcripts"
+        className="flex flex-col gap-3"
+        style={{ contain: 'layout style' }}
+      >
         {visibleHistory.length === 0 ? (
           <GlassCard
             variant="tier-2"
@@ -126,6 +130,6 @@ export function HistoryScreen({
       </p>
     </div>
   );
-}
+});
 
 export default HistoryScreen;

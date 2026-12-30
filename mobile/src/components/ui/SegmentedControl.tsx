@@ -1,5 +1,7 @@
 // [ui] Generic two- or multi-option segmented glass toggle control
 
+import { memo } from 'react';
+
 export interface SegmentOption<T extends string> {
   id: T;
   label: string;
@@ -12,10 +14,7 @@ interface SegmentedControlProps<T extends string> {
   ariaLabel: string;
 }
 
-/**
- * Accessible segmented pill selector built over Tier 3 glass.
- */
-export function SegmentedControl<T extends string>({
+function SegmentedControlBase<T extends string>({
   options,
   value,
   onChange,
@@ -48,3 +47,5 @@ export function SegmentedControl<T extends string>({
     </div>
   );
 }
+
+export const SegmentedControl = memo(SegmentedControlBase) as typeof SegmentedControlBase;

@@ -296,6 +296,11 @@ export function useLiveRelaySession({
       if (!payload || typeof payload.text !== 'string') return;
       setIsMobileConnected(true);
       const chunk = payload.text.trim();
+      console.info('[LiveRelay] Received transcript:update:', {
+        isFinal: payload.isFinal,
+        length: chunk.length,
+        hasMalayalamScript: /[\u0D00-\u0D7F]/.test(chunk),
+      });
 
       if (payload.isFinal) {
         setInterimText('');

@@ -1,5 +1,5 @@
 import { domMax, LazyMotion, MotionConfig } from 'framer-motion';
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { MobileTab } from '../../data/navigation';
 import type { PairingState } from '../../lib/bridge';
 import type { SyncMode } from '../../lib/mockData';
@@ -29,7 +29,7 @@ interface MobileShellProps {
   children: ReactNode;
 }
 
-export function MobileShell({
+export const MobileShell = memo(function MobileShell({
   activeTab,
   sidebarOpen,
   pairing,
@@ -87,4 +87,4 @@ export function MobileShell({
       </MotionConfig>
     </LazyMotion>
   );
-}
+});

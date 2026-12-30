@@ -1,6 +1,6 @@
 // [ui] Unified mobile pill CTA button across primary sapphire, glass, and danger-hover states
 
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 
 export type ActionVariant = 'primary' | 'glass' | 'danger-hover' | 'subtle';
 export type ActionSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -32,10 +32,7 @@ const SIZE_CLASSES: Record<ActionSize, string> = {
   lg: 'min-h-[44px] sm:min-h-[46px] px-5 py-2.5 sm:py-3 text-label-lg gap-2',
 };
 
-/**
- * Shared rounded pill action button with consistent touch targets and focus styling.
- */
-export function ActionButton({
+export const ActionButton = memo(function ActionButton({
   variant = 'primary',
   size = 'sm',
   type = 'button',
@@ -58,4 +55,4 @@ export function ActionButton({
       <span>{children}</span>
     </button>
   );
-}
+});

@@ -98,16 +98,16 @@ export const MobileSidebar = memo(function MobileSidebar({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex justify-end items-stretch overflow-x-hidden bg-secondary/25 backdrop-blur-sm pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] pl-6 pr-3"
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 flex justify-end items-stretch overflow-x-hidden bg-secondary/30 pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] pl-6 pr-3"
           onClick={onClose}
         >
           <m.aside
-            initial={{ x: '110%' }}
+            initial={{ x: '100%' }}
             animate={{ x: 0 }}
-            exit={{ x: '110%' }}
-            transition={{ type: 'spring', stiffness: 310, damping: 32 }}
-            className={`h-full max-h-full w-full max-w-[312px] rounded-[28px] ${GLASS_VARIANT_CLASSES['tier-1']} flex flex-col p-4`}
+            exit={{ x: '100%' }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            className={`h-full max-h-full w-full max-w-[312px] rounded-[28px] ${GLASS_VARIANT_CLASSES['tier-1']} flex flex-col p-4 will-change-transform`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="shrink-0 flex items-center justify-between gap-2 pb-4 border-b border-surface/60">

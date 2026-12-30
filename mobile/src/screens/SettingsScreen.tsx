@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import {
   ActionButton,
   GlassCard,
@@ -60,7 +60,7 @@ const SETTINGS_OUTPUT_OPTIONS = SYNC_MODE_OPTIONS.map((item) => ({
   label: item.badgeLabel,
 }));
 
-export function SettingsScreen({
+export const SettingsScreen = memo(function SettingsScreen({
   pairedSessionId,
   isSocketConnected,
   isSessionJoined,
@@ -434,6 +434,6 @@ export function SettingsScreen({
       </GlassCard>
     </div>
   );
-}
+});
 
 export default SettingsScreen;

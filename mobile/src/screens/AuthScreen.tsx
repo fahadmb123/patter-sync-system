@@ -77,11 +77,11 @@ export function AuthScreen({
             as="section"
             variant="tier-2"
             aria-label="PatterSync mobile browser sign-in"
-            className="relative overflow-hidden w-full rounded-[28px] bg-gradient-to-b from-surface/[0.88] via-surface/[0.78] to-surface/[0.70] backdrop-blur-2xl border border-surface/95 shadow-[inset_0_1px_2px_rgba(255,255,255,0.98),0_24px_64px_rgba(15,23,42,0.16)] flex flex-col text-center"
+            className="relative overflow-hidden w-full rounded-[28px] bg-gradient-to-b from-surface/[0.94] via-surface/[0.88] to-surface/[0.84] border border-surface/95 shadow-lg flex flex-col text-center"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-16 inset-x-8 h-28 rounded-full bg-bloom-blue/40 blur-2xl"
+              className="pointer-events-none absolute -top-16 inset-x-8 h-28 rounded-full bg-bloom-blue/30"
             />
 
             <div className="relative z-10 px-6 pt-8 pb-6 flex flex-col items-center gap-3">

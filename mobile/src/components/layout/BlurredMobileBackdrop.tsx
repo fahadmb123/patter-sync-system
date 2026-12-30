@@ -16,7 +16,7 @@ export const BlurredMobileBackdrop = memo(function BlurredMobileBackdrop() {
       aria-hidden="true"
       className="pointer-events-none select-none fixed inset-0 z-0 overflow-hidden"
     >
-      <div className="w-full h-full max-w-[430px] mx-auto flex flex-col justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] blur-[6px] scale-[1.02] opacity-90">
+      <div className="w-full h-full max-w-[430px] mx-auto flex flex-col justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] blur-[4px] opacity-80">
         <div className="flex items-center justify-between py-1">
           <div className="flex items-center gap-2">
             <span className="w-8 h-8 rounded-full bg-primary/80" />
@@ -41,7 +41,6 @@ export const BlurredMobileBackdrop = memo(function BlurredMobileBackdrop() {
           </div>
 
           <div className="relative w-28 h-28 rounded-full flex items-center justify-center">
-            <span className="absolute inset-0 rounded-full bg-bloom-blue/55 blur-xl" />
             <span className="w-20 h-20 rounded-full btn-sapphire" />
           </div>
 
@@ -63,7 +62,7 @@ export const BlurredMobileBackdrop = memo(function BlurredMobileBackdrop() {
         </div>
       </div>
 
-      <div className="absolute inset-0 bg-background/20 backdrop-blur-[2px]" />
+      <div className="absolute inset-0 bg-background/25" />
     </div>
   );
 });

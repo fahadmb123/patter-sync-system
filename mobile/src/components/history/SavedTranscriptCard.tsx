@@ -27,7 +27,10 @@ export const SavedTranscriptCard = memo(function SavedTranscriptCard({
   onLoad,
   onDelete,
 }: SavedTranscriptCardProps) {
-  const timestamp = formatTranscriptTimestamp(entry.createdAt);
+  const timestamp = useMemo(
+    () => formatTranscriptTimestamp(entry.createdAt),
+    [entry.createdAt],
+  );
   const karthika = useMemo(
     () => (showKarthika ? convertUnicodeToMlttKarthika(entry.text) : ''),
     [entry.text, showKarthika],
@@ -37,7 +40,7 @@ export const SavedTranscriptCard = memo(function SavedTranscriptCard({
     <GlassCard
       as="article"
       variant="tier-2"
-      className={`w-full rounded-2xl ${compact ? 'p-3.5 gap-2.5' : 'p-4 sm:p-5 gap-3'} flex flex-col`}
+      className={`history-list-item w-full rounded-2xl ${compact ? 'p-3.5 gap-2.5' : 'p-4 sm:p-5 gap-3'} flex flex-col`}
     >
       <div className="flex items-start justify-between gap-2 min-w-0">
         <h3 className="font-headline font-bold text-body-md text-on-surface truncate">

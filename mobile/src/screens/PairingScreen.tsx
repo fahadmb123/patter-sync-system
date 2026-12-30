@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { memo, useEffect, useState, type FormEvent } from 'react';
 import {
   ActionButton,
   GlassCard,
@@ -24,7 +24,7 @@ interface PairingScreenProps {
   onDone: () => void;
 }
 
-export function PairingScreen({
+export const PairingScreen = memo(function PairingScreen({
   pairedSessionId,
   isSocketConnected,
   isSessionJoined,
@@ -245,6 +245,6 @@ export function PairingScreen({
       </form>
     </div>
   );
-}
+});
 
 export default PairingScreen;

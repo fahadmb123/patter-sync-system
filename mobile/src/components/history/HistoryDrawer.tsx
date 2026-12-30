@@ -76,15 +76,15 @@ export const HistoryDrawer = memo(function HistoryDrawer({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex justify-end bg-secondary/25 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex justify-end bg-secondary/30"
         >
           <m.aside
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-[390px] h-full p-2.5 sm:p-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col"
+            className="w-full max-w-[390px] h-full p-2.5 sm:p-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col will-change-transform"
           >
             <GlassCard
               variant="tier-1"
@@ -143,7 +143,10 @@ export const HistoryDrawer = memo(function HistoryDrawer({
                 )}
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 flex flex-col gap-2.5">
+              <div
+                className="flex-1 min-h-0 overflow-y-auto pr-0.5 flex flex-col gap-2.5"
+                style={{ contain: 'layout style' }}
+              >
                 {visibleHistory.length === 0 ? (
                   <GlassCard
                     variant="tier-2"

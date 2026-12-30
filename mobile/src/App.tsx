@@ -91,12 +91,13 @@ function restoreSessionOnStartup(): Promise<StartupAuthOutcome> {
   return startupAuthPromise;
 }
 
+import { HistoryScreen } from './screens/HistoryScreen';
+import { PairingScreen } from './screens/PairingScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+
 const AuthScreen = lazy(() =>
   import('./screens/AuthScreen').then((m) => ({ default: m.AuthScreen })),
 );
-const PairingScreen = lazy(() => import('./screens/PairingScreen'));
-const HistoryScreen = lazy(() => import('./screens/HistoryScreen'));
-const SettingsScreen = lazy(() => import('./screens/SettingsScreen'));
 
 export function App() {
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
@@ -608,13 +609,12 @@ export function App() {
           isRecording={voiceStream.isRecording}
           isSocketConnected={voiceStream.isSocketConnected}
           isLaptopConnected={voiceStream.isLaptopConnected}
-          elapsed={voiceStream.elapsed}
-          levels={voiceStream.levels}
           liveInterimText={voiceStream.liveInterimText}
           currentPhrase={voiceStream.currentPhrase}
           sentBadge={voiceStream.sentBadge}
           savedBadge={voiceStream.savedBadge}
           errorMessage={voiceStream.errorMessage}
+          subscribeLevels={voiceStream.subscribeAudioLevels}
           onToggleMic={voiceStream.toggleMic}
           onSyncModeChange={handleSyncModeChange}
           onSaveSession={voiceStream.saveSession}
@@ -625,58 +625,54 @@ export function App() {
         />
       )}
 
-      {activeTab !== 'speak' && (
-        <Suspense fallback={null}>
-          {activeTab === 'pair' && (
-            <PairingScreen
-              pairedSessionId={voiceStream.pairedSessionId}
-              isSocketConnected={voiceStream.isSocketConnected}
-              isSessionJoined={voiceStream.isSessionJoined}
-              isLaptopConnected={voiceStream.isLaptopConnected}
-              pairingError={voiceStream.pairingError}
-              onPairWithCode={voiceStream.pairWithCode}
-              onUnpair={voiceStream.unpairSession}
-              onDone={handleDonePairing}
-            />
-          )}
+      {activeTab === 'pair' && (
+        <PairingScreen
+          pairedSessionId={voiceStream.pairedSessionId}
+          isSocketConnected={voiceStream.isSocketConnected}
+          isSessionJoined={voiceStream.isSessionJoined}
+          isLaptopConnected={voiceStream.isLaptopConnected}
+          pairingError={voiceStream.pairingError}
+          onPairWithCode={voiceStream.pairWithCode}
+          onUnpair={voiceStream.unpairSession}
+          onDone={handleDonePairing}
+        />
+      )}
 
-          {activeTab === 'history' && (
-            <HistoryScreen
-              history={history}
-              syncMode={syncMode}
-              onSyncModeChange={handleSyncModeChange}
-              onLoadEntry={handleLoadToSpeak}
-              onDeleteItem={handleDeleteHistoryItem}
-              onClearAll={handleClearHistory}
-            />
-          )}
+      {activeTab === 'history' && (
+        <HistoryScreen
+          history={history}
+          syncMode={syncMode}
+          onSyncModeChange={handleSyncModeChange}
+          onLoadEntry={handleLoadToSpeak}
+          onDeleteItem={handleDeleteHistoryItem}
+          onClearAll={handleClearHistory}
+        />
+      )}
 
-          {activeTab === 'settings' && (
-            <SettingsScreen
-              pairedSessionId={voiceStream.pairedSessionId}
-              isSocketConnected={voiceStream.isSocketConnected}
-              isSessionJoined={voiceStream.isSessionJoined}
-              isLaptopConnected={voiceStream.isLaptopConnected}
-              speechAvailable={voiceStream.speechAvailable}
-              hasDraft={Boolean(voiceStream.fullDraftText.trim())}
-              historyCount={history.length}
-              syncMode={syncMode}
-              autoSend={autoSend}
-              userName={sessionUser?.fullName}
-              userEmail={sessionUser?.email}
-              availableUpdate={availableUpdate}
-              onSyncModeChange={handleSyncModeChange}
-              onAutoSendChange={handleAutoSendChange}
-              onOpenPair={handleOpenPair}
-              onOpenHistory={handleOpenHistoryTab}
-              onClearDraft={voiceStream.clearDraft}
-              onUnpair={voiceStream.unpairSession}
-              onCheckForUpdates={handleCheckForUpdates}
-              onDownloadUpdate={handleDownloadUpdate}
-              onLogOut={handleLogOut}
-            />
-          )}
-        </Suspense>
+      {activeTab === 'settings' && (
+        <SettingsScreen
+          pairedSessionId={voiceStream.pairedSessionId}
+          isSocketConnected={voiceStream.isSocketConnected}
+          isSessionJoined={voiceStream.isSessionJoined}
+          isLaptopConnected={voiceStream.isLaptopConnected}
+          speechAvailable={voiceStream.speechAvailable}
+          hasDraft={Boolean(voiceStream.fullDraftText.trim())}
+          historyCount={history.length}
+          syncMode={syncMode}
+          autoSend={autoSend}
+          userName={sessionUser?.fullName}
+          userEmail={sessionUser?.email}
+          availableUpdate={availableUpdate}
+          onSyncModeChange={handleSyncModeChange}
+          onAutoSendChange={handleAutoSendChange}
+          onOpenPair={handleOpenPair}
+          onOpenHistory={handleOpenHistoryTab}
+          onClearDraft={voiceStream.clearDraft}
+          onUnpair={voiceStream.unpairSession}
+          onCheckForUpdates={handleCheckForUpdates}
+          onDownloadUpdate={handleDownloadUpdate}
+          onLogOut={handleLogOut}
+        />
       )}
 
       <HistoryDrawer

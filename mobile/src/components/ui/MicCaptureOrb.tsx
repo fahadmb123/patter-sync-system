@@ -32,7 +32,7 @@ export const MicCaptureOrb = memo(function MicCaptureOrb({
             ? { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }
             : IDLE_TRANSITION
         }
-        className="absolute inset-0 rounded-full border border-surface/75 bg-surface/20 backdrop-blur-sm will-change-transform"
+        className="absolute inset-0 rounded-full border border-surface/75 bg-surface/25 will-change-transform"
       />
       <m.div
         aria-hidden="true"
