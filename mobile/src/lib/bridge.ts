@@ -416,6 +416,7 @@ export async function openBrowserLogin(): Promise<BrowserLoginLaunchResult> {
     source: 'mobile',
     state,
     challenge: codeChallenge,
+    redirect_uri: 'pattersync://auth/callback',
   });
   const loginUrl = `${webBase}/login?${params.toString()}`;
   const opened = await openExternalUrl(loginUrl);
@@ -432,7 +433,7 @@ export function subscribeAuthCallback(callback: (callbackUrl: string) => void): 
 
   const forwardUrl = (url: string | undefined) => {
     if (!active || !url) return;
-    if (url.startsWith('pattersync://')) {
+    if (url.toLowerCase().startsWith('pattersync://')) {
       void Browser.close().catch(() => {});
     }
     callback(url);

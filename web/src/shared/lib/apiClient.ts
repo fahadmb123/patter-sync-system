@@ -13,6 +13,11 @@ const REFRESH_BYPASS_PATHS = new Set<string>([
 
 let activeRefreshPromise: Promise<boolean> | null = null;
 let unauthorizedHandler: (() => void) | null = null;
+let webAccessToken: string | null = null;
+
+export function setWebAccessToken(token: string | null): void {
+  webAccessToken = token?.trim() || null;
+}
 
 export function registerUnauthorizedHandler(handler: () => void): void {
   unauthorizedHandler = handler;
@@ -29,6 +34,9 @@ async function tryRefreshSession(): Promise<boolean> {
         method: 'POST',
         credentials: 'include',
       });
+      if (!response.ok) {
+        webAccessToken = null;
+      }
       return response.ok;
     } catch {
       return false;
@@ -86,11 +94,19 @@ async function requestJson<TData>(
 ): Promise<ApiResponseEnvelope<TData>> {
   let response: Response;
 
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (webAccessToken && !REFRESH_BYPASS_PATHS.has(path)) {
+    headers.Authorization = `Bearer ${webAccessToken}`;
+  }
+
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials: 'include',
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers: Object.keys(headers).length > 0 ? headers : undefined,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -106,6 +122,7 @@ async function requestJson<TData>(
     if (refreshed) {
       return requestJson<TData>(method, path, body, true);
     }
+    webAccessToken = null;
     unauthorizedHandler?.();
   }
 

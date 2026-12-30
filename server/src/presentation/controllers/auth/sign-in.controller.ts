@@ -22,6 +22,12 @@ export class SignInController extends BaseController {
 
     this.setAuthCookies(res, accessToken, refreshToken);
 
-    this.sendResponse(res, response);
+    this.sendResponse(res, {
+      ...response,
+      data: {
+        ...response.data,
+        accessToken,
+      },
+    });
   }
 }

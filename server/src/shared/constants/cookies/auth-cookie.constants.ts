@@ -6,10 +6,11 @@ export const AUTH_ACCESS_COOKIE_NAME = 'pattersync_access_token';
 export const AUTH_REFRESH_COOKIE_NAME = 'pattersync_refresh_token';
 
 function buildBaseCookieOptions(path: string): CookieOptions {
+  const isProduction = envConfig.NODE_ENV === 'production';
   return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: envConfig.NODE_ENV === 'production',
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
     path,
   };
 }

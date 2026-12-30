@@ -16,6 +16,14 @@
   "build": {
     "appId": "com.pattersync.app",
     "productName": "PatterSync",
+    "protocols": [
+      {
+        "name": "PatterSync",
+        "schemes": [
+          "pattersync"
+        ]
+      }
+    ],
     "directories": {
       "output": "release",
       "buildResources": "assets"

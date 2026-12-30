@@ -20,6 +20,7 @@ import { createUserRouter } from '../routes/user/user.routes';
 
 export function createApp(): Express {
   const app = express();
+  app.set('trust proxy', 1);
   const errorMiddleware = parentContainer.resolve<ErrorMiddleware>(DI_TOKENS.ErrorMiddleware);
 
   app.use(cors(createCorsOptions()));

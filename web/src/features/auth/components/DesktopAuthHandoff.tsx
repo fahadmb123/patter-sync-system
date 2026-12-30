@@ -10,6 +10,7 @@ interface DesktopAuthHandoffProps {
   source?: 'desktop' | 'mobile';
   handoffState?: string;
   codeChallenge?: string;
+  redirectUri?: string;
   onBackHome: () => void;
 }
 
@@ -48,25 +49,50 @@ function requestDesktopCodeOnce(state?: string, codeChallenge?: string): Promise
   return inFlightCodeRequest;
 }
 
-function buildDeepLinkUrl(code: string): string {
-  return `pattersync://auth?code=${encodeURIComponent(code)}`;
+const CANONICAL_DEEP_LINK_BASE = 'pattersync://auth/callback';
+
+function buildDeepLinkUrl(
+  code: string,
+  state?: string,
+  redirectUri?: string,
+): string {
+  const baseUrl =
+    redirectUri && redirectUri.toLowerCase().startsWith('pattersync://')
+      ? redirectUri
+      : CANONICAL_DEEP_LINK_BASE;
+  const parsed = new URL(baseUrl);
+  parsed.searchParams.set('code', code);
+  if (state) {
+    parsed.searchParams.set('state', state);
+  }
+  return parsed.toString();
 }
 
-function buildOpenAppUrl(code: string, source: 'desktop' | 'mobile'): string {
+function buildOpenAppUrl(
+  code: string,
+  source: 'desktop' | 'mobile',
+  state?: string,
+  redirectUri?: string,
+): string {
+  const deepLink = buildDeepLinkUrl(code, state, redirectUri);
   if (
     source === 'mobile' &&
     typeof navigator !== 'undefined' &&
     /Android/i.test(navigator.userAgent)
   ) {
-    return `intent://auth?code=${encodeURIComponent(code)}#Intent;scheme=pattersync;package=com.pattersync.app;end`;
+    const parsed = new URL(deepLink);
+    const trimmedPath = parsed.pathname.replace(/^\/+/, '');
+    const target = trimmedPath ? `${parsed.hostname}/${trimmedPath}` : parsed.hostname;
+    return `intent://${target}${parsed.search}#Intent;scheme=pattersync;package=com.pattersync.app;end`;
   }
-  return buildDeepLinkUrl(code);
+  return deepLink;
 }
 
 export function DesktopAuthHandoff({
   source = 'desktop',
   handoffState,
   codeChallenge,
+  redirectUri,
   onBackHome,
 }: DesktopAuthHandoffProps) {
   const email = useAuthStore((s) => s.user?.email ?? '');
@@ -86,8 +112,8 @@ export function DesktopAuthHandoff({
         const code = forceFresh
           ? await createDesktopHandoffCode({ state: handoffState, codeChallenge })
           : await requestDesktopCodeOnce(handoffState, codeChallenge);
-        const targetUrl = buildDeepLinkUrl(code);
-        const launchHref = buildOpenAppUrl(code, source);
+        const targetUrl = buildDeepLinkUrl(code, handoffState, redirectUri);
+        const launchHref = buildOpenAppUrl(code, source, handoffState, redirectUri);
         setDeepLinkUrl(targetUrl);
         setOpenAppUrl(launchHref);
         window.location.assign(source === 'mobile' ? launchHref : targetUrl);
@@ -101,7 +127,7 @@ export function DesktopAuthHandoff({
         setIsAuthorizing(false);
       }
     },
-    [codeChallenge, handoffState, labels.productName, source],
+    [codeChallenge, handoffState, labels.productName, redirectUri, source],
   );
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { ApiRequestError, apiGet, apiPost } from '../../../shared/lib';
+import { ApiRequestError, apiGet, apiPost, setWebAccessToken } from '../../../shared/lib';
 import type {
   ForgotPasswordFormValues,
   ResetPasswordFormValues,
@@ -99,10 +99,12 @@ export async function signUpUser(payload: SignUpFormValues): Promise<AuthResult>
 }
 
 export async function signInUser(payload: SignInFormValues): Promise<AuthResult> {
-  const response = await apiPost<{ user: AuthUserDTO }>('/api/auth/signin', {
+  const response = await apiPost<{ user: AuthUserDTO; accessToken?: string }>('/api/auth/signin', {
     email: payload.email.trim(),
     password: payload.password,
   });
+
+  setWebAccessToken(response.data.accessToken ?? null);
 
   return toAuthResult(response.data.user, response.message);
 }
@@ -120,7 +122,11 @@ export async function getCurrentUser(): Promise<AuthUserDTO | null> {
 }
 
 export async function signOutUser(): Promise<void> {
-  await apiPost<null>('/api/auth/logout');
+  try {
+    await apiPost<null>('/api/auth/logout');
+  } finally {
+    setWebAccessToken(null);
+  }
 }
 
 export interface DesktopHandoffPayload {

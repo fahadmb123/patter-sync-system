@@ -19,21 +19,106 @@ export interface DesktopHandoffQuery {
   source?: ClientHandoffSource;
   state?: string;
   codeChallenge?: string;
+  redirectUri?: string;
 }
 
-function readDesktopHandoffQuery(): DesktopHandoffQuery {
+const HANDOFF_STORAGE_KEY = 'pattersync.web.authHandoff';
+const CANONICAL_REDIRECT_URI = 'pattersync://auth/callback';
+
+function parseValidRedirectUri(raw: string | null | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol.toLowerCase() === 'pattersync:' ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function readStoredHandoff(): DesktopHandoffQuery | null {
+  try {
+    const raw = sessionStorage.getItem(HANDOFF_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DesktopHandoffQuery> | null;
+    if (!parsed || (parsed.source !== 'desktop' && parsed.source !== 'mobile')) {
+      return null;
+    }
+    return {
+      active: true,
+      source: parsed.source,
+      state: typeof parsed.state === 'string' && parsed.state.trim() ? parsed.state.trim() : undefined,
+      codeChallenge:
+        typeof parsed.codeChallenge === 'string' && parsed.codeChallenge.trim()
+          ? parsed.codeChallenge.trim()
+          : undefined,
+      redirectUri: parseValidRedirectUri(parsed.redirectUri),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredHandoff(handoff: DesktopHandoffQuery): void {
+  try {
+    if (!handoff.active || !handoff.source) {
+      sessionStorage.removeItem(HANDOFF_STORAGE_KEY);
+      return;
+    }
+    sessionStorage.setItem(
+      HANDOFF_STORAGE_KEY,
+      JSON.stringify({
+        source: handoff.source,
+        state: handoff.state,
+        codeChallenge: handoff.codeChallenge,
+        redirectUri: handoff.redirectUri,
+      }),
+    );
+  } catch {
+    // Ignore restricted sessionStorage errors
+  }
+}
+
+export function clearStoredHandoff(): void {
+  try {
+    sessionStorage.removeItem(HANDOFF_STORAGE_KEY);
+  } catch {
+    // Ignore restricted sessionStorage errors
+  }
+}
+
+function readDesktopHandoffQuery(currentPath: AppRoute): DesktopHandoffQuery {
   const params = new URLSearchParams(window.location.search);
-  const source = params.get('source');
-  if (source !== 'desktop' && source !== 'mobile') {
-    return { active: false };
+  const rawSource = (params.get('source') ?? params.get('platform'))?.trim().toLowerCase();
+  if (rawSource === 'desktop' || rawSource === 'mobile') {
+    const parsed: DesktopHandoffQuery = {
+      active: true,
+      source: rawSource,
+      state: params.get('state')?.trim() || undefined,
+      codeChallenge:
+        (params.get('challenge') ?? params.get('code_challenge'))?.trim() || undefined,
+      redirectUri: parseValidRedirectUri(params.get('redirect_uri')) ?? CANONICAL_REDIRECT_URI,
+    };
+    writeStoredHandoff(parsed);
+    return parsed;
   }
 
-  return {
-    active: true,
-    source,
-    state: params.get('state')?.trim() || undefined,
-    codeChallenge: params.get('challenge')?.trim() || undefined,
-  };
+  if (currentPath !== '/') {
+    const stored = readStoredHandoff();
+    if (stored) return stored;
+  }
+
+  return { active: false };
+}
+
+function buildHandoffSearchString(handoff: DesktopHandoffQuery): string {
+  if (!handoff.active || !handoff.source) return '';
+  const params = new URLSearchParams({ source: handoff.source });
+  if (handoff.state) params.set('state', handoff.state);
+  if (handoff.codeChallenge) params.set('challenge', handoff.codeChallenge);
+  if (handoff.redirectUri) params.set('redirect_uri', handoff.redirectUri);
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : '';
 }
 
 function readResetTokenQuery(): string {
@@ -41,8 +126,17 @@ function readResetTokenQuery(): string {
   return params.get('token')?.trim() ?? '';
 }
 
-function syncBrowserUrl(target: AppRoute, replace: boolean, preserveSearch: boolean): void {
-  const nextUrl = preserveSearch ? `${target}${window.location.search}` : target;
+function syncBrowserUrl(
+  target: AppRoute,
+  replace: boolean,
+  preserveSearch: boolean,
+  handoff?: DesktopHandoffQuery,
+): void {
+  let search = '';
+  if (preserveSearch) {
+    search = window.location.search || (handoff ? buildHandoffSearchString(handoff) : '');
+  }
+  const nextUrl = `${target}${search}`;
   if (replace) {
     window.history.replaceState(null, '', nextUrl);
     return;
@@ -53,19 +147,22 @@ function syncBrowserUrl(target: AppRoute, replace: boolean, preserveSearch: bool
 export function useAppRoute() {
   const [route, setRoute] = useState<AppRoute>(() => resolveAppRoute(window.location.pathname).route);
   const [desktopHandoff, setDesktopHandoff] = useState<DesktopHandoffQuery>(() =>
-    readDesktopHandoffQuery(),
+    readDesktopHandoffQuery(resolveAppRoute(window.location.pathname).route),
   );
   const [resetToken, setResetToken] = useState<string>(() => readResetTokenQuery());
 
   useEffect(() => {
     const initial = resolveAppRoute(window.location.pathname);
-    if (initial.normalized) syncBrowserUrl(initial.route, true, true);
+    if (initial.normalized) {
+      syncBrowserUrl(initial.route, true, true, readDesktopHandoffQuery(initial.route));
+    }
 
     const onPopState = () => {
       const next = resolveAppRoute(window.location.pathname);
-      if (next.normalized) syncBrowserUrl(next.route, true, true);
+      const nextHandoff = readDesktopHandoffQuery(next.route);
+      if (next.normalized) syncBrowserUrl(next.route, true, true, nextHandoff);
       setRoute(next.route);
-      setDesktopHandoff(readDesktopHandoffQuery());
+      setDesktopHandoff(nextHandoff);
       setResetToken(readResetTokenQuery());
     };
 
@@ -76,15 +173,28 @@ export function useAppRoute() {
   const navigate = useCallback((nextRoute: AppRoute, options: NavigateOptions = {}) => {
     const { route: target } = resolveAppRoute(nextRoute);
     const { replace = false, scrollTop = true, preserveSearch } = options;
-    const currentHandoff = readDesktopHandoffQuery();
-    const keepQuery = preserveSearch ?? (target !== '/' && currentHandoff.active);
+
+    if (target === '/') {
+      clearStoredHandoff();
+      if (window.location.pathname !== '/' || window.location.search) {
+        syncBrowserUrl('/', replace, false);
+      }
+      setRoute('/');
+      setDesktopHandoff({ active: false });
+      setResetToken('');
+      if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const currentHandoff = readDesktopHandoffQuery(target);
+    const keepQuery = preserveSearch ?? currentHandoff.active;
 
     if (window.location.pathname !== target || (!keepQuery && window.location.search)) {
-      syncBrowserUrl(target, replace, keepQuery);
+      syncBrowserUrl(target, replace, keepQuery, currentHandoff);
     }
 
     setRoute(target);
-    setDesktopHandoff(target === '/' ? { active: false } : readDesktopHandoffQuery());
+    setDesktopHandoff(currentHandoff);
     setResetToken(target === '/reset-password' ? readResetTokenQuery() : '');
     if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);

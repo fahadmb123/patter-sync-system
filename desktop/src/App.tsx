@@ -390,7 +390,22 @@ export function App() {
         let code: string | null = null;
         try {
           const parsed = new URL(callbackUrl);
-          if (parsed.protocol !== 'pattersync:') return;
+          const normalizedPath = parsed.pathname.replace(/\/+$/, '');
+          if (
+            parsed.protocol !== 'pattersync:' ||
+            parsed.hostname.toLowerCase() !== 'auth' ||
+            (normalizedPath !== '' && normalizedPath !== '/callback')
+          ) {
+            return;
+          }
+          const callbackState = parsed.searchParams.get('state')?.trim();
+          if (
+            callbackState &&
+            pkceSessionRef.current?.state &&
+            callbackState !== pkceSessionRef.current.state
+          ) {
+            return;
+          }
           code = parsed.searchParams.get('code')?.trim() ?? null;
         } catch {
           return;

@@ -217,8 +217,13 @@ function buildPrintablePdfHtml(
 }
 
 function extractDeepLink(argv: string[]): string | null {
-  const match = argv.find((arg) => arg.startsWith(`${CUSTOM_PROTOCOL}://`));
-  return match ?? null;
+  for (const rawArg of argv) {
+    const trimmed = rawArg.trim().replace(/^["']+|["']+$/g, '');
+    if (trimmed.toLowerCase().startsWith(`${CUSTOM_PROTOCOL}://`)) {
+      return trimmed;
+    }
+  }
+  return null;
 }
 
 function isSafeExternalUrl(rawUrl: string): boolean {
@@ -231,7 +236,8 @@ function isSafeExternalUrl(rawUrl: string): boolean {
 }
 
 function focusMainWindow(): void {
-  if (!mainWindow) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!mainWindow.isVisible()) mainWindow.show();
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.focus();
 }
@@ -651,7 +657,7 @@ if (!gotLock) {
 
   app.on('open-url', (event, url) => {
     event.preventDefault();
-    if (url.startsWith(`${CUSTOM_PROTOCOL}://`)) dispatchDeepLink(url);
+    if (url.toLowerCase().startsWith(`${CUSTOM_PROTOCOL}://`)) dispatchDeepLink(url);
   });
 
   void app.whenReady().then(() => {

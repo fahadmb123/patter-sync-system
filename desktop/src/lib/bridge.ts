@@ -138,6 +138,7 @@ export async function openBrowserLogin(): Promise<BrowserLoginLaunchResult> {
     source: 'desktop',
     state,
     challenge: codeChallenge,
+    redirect_uri: 'pattersync://auth/callback',
   });
   const loginUrl = `${webBase}/login?${params.toString()}`;
   await openExternalUrl(loginUrl);

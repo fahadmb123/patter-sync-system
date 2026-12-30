@@ -39,8 +39,12 @@ export function AppRouter() {
     setOtpVerified(false);
     if (!isDesktopHandoff) {
       navigate('/', { replace: true });
+      return;
     }
-  }, [isDesktopHandoff, navigate, setAuthNotice, setOtpVerified]);
+    if (definition.path !== '/login') {
+      navigate('/login', { replace: true });
+    }
+  }, [definition.path, isDesktopHandoff, navigate, setAuthNotice, setOtpVerified]);
 
   const handleRegistered = useCallback(
     (registeredEmail: string) => {
@@ -83,6 +87,7 @@ export function AppRouter() {
           source={desktopHandoff.source}
           handoffState={desktopHandoff.state}
           codeChallenge={desktopHandoff.codeChallenge}
+          redirectUri={desktopHandoff.redirectUri}
           onBackHome={() => navigate('/', { replace: true })}
         />
       ) : definition.authView ? (

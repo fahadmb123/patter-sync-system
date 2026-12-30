@@ -84,8 +84,8 @@ export function AuthPage({
     'reset-password': () => (
       <ResetPasswordForm
         token={resetToken}
-        onRequestNewLink={() => onNavigate('/forgot-password', { preserveSearch: false })}
-        onBackToLogin={() => onNavigate('/login', { preserveSearch: false })}
+        onRequestNewLink={() => onNavigate('/forgot-password')}
+        onBackToLogin={() => onNavigate('/login')}
         onPasswordUpdated={onPasswordUpdated}
       />
     ),
