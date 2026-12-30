@@ -159,27 +159,46 @@ function waitForPort(port, timeoutMs = 30000) {
 }
 
 function snapshotAndroidCapConfig() {
-  const capConfigPath = path.join(
-    MOBILE_ROOT,
-    'android',
-    'app',
-    'src',
-    'main',
-    'assets',
-    'capacitor.config.json',
-  );
-  if (!fs.existsSync(capConfigPath)) return null;
-  const originalContent = fs.readFileSync(capConfigPath, 'utf8');
+  const trackedPaths = [
+    path.join(MOBILE_ROOT, 'android', 'app', 'src', 'main', 'assets', 'capacitor.config.json'),
+    path.join(MOBILE_ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
+    path.join(
+      MOBILE_ROOT,
+      'android',
+      'app',
+      'src',
+      'main',
+      'res',
+      'xml',
+      'network_security_config.xml',
+    ),
+  ];
+  const snapshots = trackedPaths.map((filePath) => ({
+    filePath,
+    existed: fs.existsSync(filePath),
+    content: fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null,
+  }));
+
   return () => {
-    try {
-      if (fs.existsSync(capConfigPath)) {
-        const currentContent = fs.readFileSync(capConfigPath, 'utf8');
-        if (currentContent !== originalContent) {
-          fs.writeFileSync(capConfigPath, originalContent, 'utf8');
+    for (const snap of snapshots) {
+      try {
+        if (!snap.existed) {
+          if (fs.existsSync(snap.filePath)) {
+            fs.rmSync(snap.filePath, { force: true });
+          }
+          continue;
         }
+        if (snap.content !== null) {
+          const current = fs.existsSync(snap.filePath)
+            ? fs.readFileSync(snap.filePath, 'utf8')
+            : null;
+          if (current !== snap.content) {
+            fs.writeFileSync(snap.filePath, snap.content, 'utf8');
+          }
+        }
+      } catch {
+        continue;
       }
-    } catch {
-      return;
     }
   };
 }
