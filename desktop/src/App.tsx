@@ -25,9 +25,18 @@ type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
 
 type StartupAuthOutcome =
   | { status: 'authenticated'; accessToken: string; user?: DesktopAuthUser }
-  | { status: 'unauthenticated' };
+  | { status: 'unauthenticated'; transientFailure: boolean };
+
+const STARTUP_RETRY_DELAYS_MS = [700, 1200, 1800, 2500] as const;
+const SESSION_KEEPALIVE_INTERVAL_MS = 12 * 60 * 1000;
 
 let startupAuthPromise: Promise<StartupAuthOutcome> | null = null;
+
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
 
 function restoreSessionOnStartup(): Promise<StartupAuthOutcome> {
   if (startupAuthPromise) return startupAuthPromise;
@@ -35,21 +44,34 @@ function restoreSessionOnStartup(): Promise<StartupAuthOutcome> {
   startupAuthPromise = (async (): Promise<StartupAuthOutcome> => {
     const storedRefreshToken = await bridge.getRefreshToken();
     if (!storedRefreshToken) {
-      return { status: 'unauthenticated' };
+      return { status: 'unauthenticated', transientFailure: false };
     }
 
-    const refreshResult = await refreshDesktopSession(storedRefreshToken);
-    if (refreshResult.ok) {
-      await bridge.saveRefreshToken(refreshResult.refreshToken);
-      return {
-        status: 'authenticated',
-        accessToken: refreshResult.accessToken,
-        user: refreshResult.user,
-      };
+    for (let attempt = 0; attempt <= STARTUP_RETRY_DELAYS_MS.length; attempt += 1) {
+      const refreshResult = await refreshDesktopSession(storedRefreshToken);
+      if (refreshResult.ok) {
+        await bridge.saveRefreshToken(refreshResult.refreshToken);
+        return {
+          status: 'authenticated',
+          accessToken: refreshResult.accessToken,
+          user: refreshResult.user,
+        };
+      }
+
+      if (refreshResult.unauthorized) {
+        await bridge.clearRefreshToken();
+        return { status: 'unauthenticated', transientFailure: false };
+      }
+
+      const retryDelay = STARTUP_RETRY_DELAYS_MS[attempt];
+      if (retryDelay === undefined) {
+        return { status: 'unauthenticated', transientFailure: true };
+      }
+
+      await waitMs(retryDelay);
     }
 
-    await bridge.clearRefreshToken();
-    return { status: 'unauthenticated' };
+    return { status: 'unauthenticated', transientFailure: true };
   })().finally(() => {
     startupAuthPromise = null;
   });
@@ -72,6 +94,7 @@ export function App() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [sessionUser, setSessionUser] = useState<DesktopAuthUser | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [canRetrySavedSession, setCanRetrySavedSession] = useState(false);
   const [isCompletingAuth, setIsCompletingAuth] = useState(false);
   const [pairingModalOpen, setPairingModalOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
@@ -82,6 +105,7 @@ export function App() {
   const handledCodesRef = useRef<Set<string>>(new Set());
   const pkceSessionRef = useRef<{ state: string; codeVerifier: string } | null>(null);
   const authCompletedRef = useRef(false);
+  const exchangeInFlightRef = useRef(false);
 
   const {
     activeRoute,
@@ -126,18 +150,91 @@ export function App() {
       if (outcome.status === 'authenticated') {
         setAccessToken(outcome.accessToken);
         setSessionUser(outcome.user ?? null);
+        setCanRetrySavedSession(false);
+        setAuthError(null);
         setAuthStatus('authenticated');
         return;
       }
 
       setAccessToken(null);
       setSessionUser(null);
+      setCanRetrySavedSession(outcome.transientFailure);
+      setAuthError(
+        outcome.transientFailure
+          ? "Can't connect right now. Make sure PatterSync is reachable, then retry."
+          : null,
+      );
       setAuthStatus('unauthenticated');
     });
 
     return () => {
       mounted = false;
     };
+  }, []);
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return;
+
+    let active = true;
+    const renewSession = async () => {
+      const storedRefreshToken = await bridge.getRefreshToken();
+      if (!storedRefreshToken || !active) return;
+
+      const refreshResult = await refreshDesktopSession(storedRefreshToken);
+      if (!active) return;
+
+      if (refreshResult.ok) {
+        await bridge.saveRefreshToken(refreshResult.refreshToken);
+        if (!active) return;
+        setAccessToken(refreshResult.accessToken);
+        if (refreshResult.user) {
+          setSessionUser(refreshResult.user);
+        }
+        return;
+      }
+
+      if (refreshResult.unauthorized) {
+        await bridge.clearRefreshToken();
+        if (!active) return;
+        setAccessToken(null);
+        setSessionUser(null);
+        setCanRetrySavedSession(false);
+        setAuthStatus('unauthenticated');
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void renewSession();
+    }, SESSION_KEEPALIVE_INTERVAL_MS);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [authStatus]);
+
+  const handleRetrySavedSession = useCallback(async () => {
+    setAuthError(null);
+    setAuthStatus('checking');
+    const outcome = await restoreSessionOnStartup();
+    if (outcome.status === 'authenticated') {
+      setAccessToken(outcome.accessToken);
+      setSessionUser(outcome.user ?? null);
+      setCanRetrySavedSession(false);
+      setAuthError(null);
+      setAuthStatus('authenticated');
+      return;
+    }
+
+    setAccessToken(null);
+    setSessionUser(null);
+    setCanRetrySavedSession(outcome.transientFailure);
+    setAuthError(
+      outcome.transientFailure
+        ? "Still can't connect right now. Check your connection and try again."
+        : null,
+    );
+    setAuthStatus('unauthenticated');
   }, []);
 
   const finalizeAuthenticatedSession = useCallback(
@@ -147,11 +244,13 @@ export function App() {
       nextUser: DesktopAuthUser,
     ): Promise<void> => {
       authCompletedRef.current = true;
+      exchangeInFlightRef.current = false;
       pkceSessionRef.current = null;
       setPendingPkce(null);
       await bridge.saveRefreshToken(nextRefreshToken);
       setAccessToken(nextAccessToken);
       setSessionUser(nextUser);
+      setCanRetrySavedSession(false);
       setAuthError(null);
       setIsCompletingAuth(false);
       setAuthStatus('authenticated');
@@ -161,6 +260,7 @@ export function App() {
 
   const handleOpenBrowserLogin = useCallback(async () => {
     authCompletedRef.current = false;
+    exchangeInFlightRef.current = false;
     setAuthError(null);
     const launch = await bridge.openBrowserLogin();
     const nextPkce = { state: launch.state, codeVerifier: launch.codeVerifier };
@@ -170,6 +270,7 @@ export function App() {
 
   const handleCancelBrowserLogin = useCallback(() => {
     pkceSessionRef.current = null;
+    exchangeInFlightRef.current = false;
     setPendingPkce(null);
   }, []);
 
@@ -180,14 +281,22 @@ export function App() {
     let requestInFlight = false;
 
     const timer = window.setInterval(() => {
-      if (!active || requestInFlight || authCompletedRef.current) return;
+      if (
+        !active ||
+        requestInFlight ||
+        exchangeInFlightRef.current ||
+        authCompletedRef.current
+      ) {
+        return;
+      }
       requestInFlight = true;
 
       void pollDesktopAuthSession(pendingPkce.state, pendingPkce.codeVerifier)
         .then(async (result) => {
-          if (!active || authCompletedRef.current) return;
+          if (!active || exchangeInFlightRef.current || authCompletedRef.current) return;
 
           if (result.status === 'authorized') {
+            exchangeInFlightRef.current = true;
             await finalizeAuthenticatedSession(
               result.accessToken,
               result.refreshToken,
@@ -222,7 +331,7 @@ export function App() {
 
     const unsubscribe = bridge.subscribeAuthCallback((callbackUrl) => {
       void (async () => {
-        if (authCompletedRef.current) return;
+        if (authCompletedRef.current || exchangeInFlightRef.current) return;
 
         let code: string | null = null;
         try {
@@ -235,6 +344,7 @@ export function App() {
 
         if (!code || handledCodesRef.current.has(code)) return;
         handledCodesRef.current.add(code);
+        exchangeInFlightRef.current = true;
 
         if (mounted) {
           setIsCompletingAuth(true);
@@ -248,6 +358,7 @@ export function App() {
         if (!mounted || authCompletedRef.current) return;
 
         if (!exchange.ok) {
+          exchangeInFlightRef.current = false;
           setIsCompletingAuth(false);
           setAuthError(exchange.message);
           return;
@@ -270,8 +381,10 @@ export function App() {
   const handleLogOut = useCallback(() => {
     void (async () => {
       authCompletedRef.current = false;
+      exchangeInFlightRef.current = false;
       pkceSessionRef.current = null;
       setPendingPkce(null);
+      setCanRetrySavedSession(false);
       const storedRefreshToken = await bridge.getRefreshToken();
       await logoutDesktopSession(storedRefreshToken);
       await bridge.clearRefreshToken();
@@ -308,6 +421,8 @@ export function App() {
               <AuthPage
                 errorMessage={authError}
                 isCompletingAuth={isCompletingAuth}
+                canRetrySession={canRetrySavedSession}
+                onRetrySession={handleRetrySavedSession}
                 onOpenBrowserLogin={handleOpenBrowserLogin}
                 onCancelBrowserLogin={handleCancelBrowserLogin}
               />

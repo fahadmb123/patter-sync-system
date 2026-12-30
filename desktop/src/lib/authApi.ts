@@ -57,41 +57,64 @@ interface TokenResponseBody {
   };
 }
 
+let inFlightRefreshPromise: Promise<RefreshSessionResult> | null = null;
+let inFlightRefreshToken: string | null = null;
+
 export async function refreshDesktopSession(
   refreshToken: string,
 ): Promise<RefreshSessionResult> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-client-type': 'desktop',
-      },
-      body: JSON.stringify({ refreshToken }),
-    });
+  const normalizedToken = refreshToken.trim();
+  if (!normalizedToken) {
+    return { ok: false, unauthorized: true };
+  }
 
-    if (!response.ok) {
-      return { ok: false, unauthorized: response.status === 401 };
-    }
+  if (inFlightRefreshPromise && inFlightRefreshToken === normalizedToken) {
+    return inFlightRefreshPromise;
+  }
 
-    const payload = (await response.json()) as TokenResponseBody;
-    const accessToken = payload?.data?.accessToken;
-    const nextRefreshToken = payload?.data?.refreshToken;
+  inFlightRefreshToken = normalizedToken;
+  inFlightRefreshPromise = (async (): Promise<RefreshSessionResult> => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-client-type': 'desktop',
+        },
+        body: JSON.stringify({ refreshToken: normalizedToken }),
+      });
 
-    if (typeof accessToken !== 'string' || typeof nextRefreshToken !== 'string') {
+      if (!response.ok) {
+        return {
+          ok: false,
+          unauthorized: response.status === 401 || response.status === 403,
+        };
+      }
+
+      const payload = (await response.json()) as TokenResponseBody;
+      const accessToken = payload?.data?.accessToken;
+      const nextRefreshToken = payload?.data?.refreshToken;
+
+      if (typeof accessToken !== 'string' || typeof nextRefreshToken !== 'string') {
+        return { ok: false, unauthorized: false };
+      }
+
+      return {
+        ok: true,
+        accessToken,
+        refreshToken: nextRefreshToken,
+        user: payload?.data?.user,
+      };
+    } catch {
       return { ok: false, unauthorized: false };
     }
+  })().finally(() => {
+    inFlightRefreshPromise = null;
+    inFlightRefreshToken = null;
+  });
 
-    return {
-      ok: true,
-      accessToken,
-      refreshToken: nextRefreshToken,
-      user: payload?.data?.user,
-    };
-  } catch {
-    return { ok: false, unauthorized: false };
-  }
+  return inFlightRefreshPromise;
 }
 
 export async function exchangeDesktopAuthCode(

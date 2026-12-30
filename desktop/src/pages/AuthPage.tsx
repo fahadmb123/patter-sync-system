@@ -14,6 +14,8 @@ import { bridge } from '../lib/bridge';
 interface AuthPageProps {
   errorMessage?: string | null;
   isCompletingAuth?: boolean;
+  canRetrySession?: boolean;
+  onRetrySession?: () => Promise<unknown> | void;
   onOpenBrowserLogin?: () => Promise<unknown> | void;
   onCancelBrowserLogin?: () => void;
 }
@@ -24,6 +26,8 @@ interface AuthPageProps {
 export function AuthPage({
   errorMessage,
   isCompletingAuth = false,
+  canRetrySession = false,
+  onRetrySession,
   onOpenBrowserLogin,
   onCancelBrowserLogin,
 }: AuthPageProps) {
@@ -92,6 +96,17 @@ export function AuthPage({
             <div className="relative z-10 px-7 py-6 sm:px-9 sm:py-7 bg-surface/[0.42] border-t border-surface/85 flex flex-col items-center gap-3.5">
               {!showWaiting ? (
                 <>
+                  {canRetrySession && onRetrySession && (
+                    <ActionButton
+                      variant="glass"
+                      size="md"
+                      className="w-full"
+                      icon={<MaterialIcon name="refresh" className="text-[18px]" />}
+                      onClick={() => void onRetrySession()}
+                    >
+                      Retry Saved Session
+                    </ActionButton>
+                  )}
                   <ActionButton
                     variant="primary"
                     size="lg"

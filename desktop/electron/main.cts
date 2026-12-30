@@ -315,8 +315,10 @@ function registerIpcHandlers(): void {
 
     const encrypted = await safeStorage.encryptStringAsync(token.trim());
     const sessionPath = getSessionFilePath();
+    const tempPath = `${sessionPath}.tmp`;
     await fs.mkdir(path.dirname(sessionPath), { recursive: true });
-    await fs.writeFile(sessionPath, encrypted);
+    await fs.writeFile(tempPath, encrypted);
+    await fs.rename(tempPath, sessionPath);
   });
 
   ipcMain.handle(IPC_CHANNELS.authGetRefreshToken, async (): Promise<string | null> => {
@@ -333,7 +335,9 @@ function registerIpcHandlers(): void {
 
       if (shouldReEncrypt) {
         const reEncrypted = await safeStorage.encryptStringAsync(result);
-        await fs.writeFile(sessionPath, reEncrypted);
+        const tempPath = `${sessionPath}.tmp`;
+        await fs.writeFile(tempPath, reEncrypted);
+        await fs.rename(tempPath, sessionPath);
       }
 
       return result;
