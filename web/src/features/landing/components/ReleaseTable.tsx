@@ -43,6 +43,9 @@ function ReleaseDownloadActions({
       <ActionButton
         variant="primary"
         size="sm"
+        href={row.windowsUrl}
+        target="_blank"
+        rel="noreferrer"
         icon={<MaterialIcon name="download" className="text-[15px]" />}
         onClick={() => onDownload(row.windowsArtifact!)}
       >
@@ -135,6 +138,9 @@ export function ReleaseTable({ onDownload }: ReleaseTableProps) {
                     <ActionButton
                       variant="primary"
                       size="sm"
+                      href={row.windowsUrl}
+                      target="_blank"
+                      rel="noreferrer"
                       icon={<MaterialIcon name="download" className="text-[15px]" />}
                       onClick={() => onDownload(row.windowsArtifact!)}
                     >

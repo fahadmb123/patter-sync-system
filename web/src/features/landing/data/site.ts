@@ -12,7 +12,9 @@ export const SITE_LINKS = {
   github: 'https://github.com/fahadmb123/patter-sync-system',
   releases: 'https://github.com/fahadmb123/patter-sync-system/releases',
   androidApk:
-    'https://github.com/fahadmb123/patter-sync-system/releases/latest/download/app-release.apk',
+    'https://github.com/fahadmb123/patter-sync-system/releases/latest/download/PatterSync-v1.0.0.apk',
+  windowsInstaller:
+    'https://github.com/fahadmb123/patter-sync-system/releases/latest/download/PatterSync-Setup-1.0.0.exe',
 } as const;
 
 export const NAV_LINKS: NavLinkItem[] = [

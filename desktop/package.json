@@ -16,6 +16,7 @@
   "build": {
     "appId": "com.pattersync.app",
     "productName": "PatterSync",
+    "artifactName": "PatterSync-Setup-${version}.${ext}",
     "protocols": [
       {
         "name": "PatterSync",
@@ -40,6 +41,7 @@
       "icon": "assets/icon.ico"
     },
     "nsis": {
+      "artifactName": "PatterSync-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true

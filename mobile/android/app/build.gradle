@@ -64,6 +64,15 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType('release')) { variant ->
+        variant.outputs.each { output ->
+            def verName = output.versionName.getOrElse(android.defaultConfig.versionName ?: '1.0.0')
+            output.outputFileName.set("PatterSync-v${verName}.apk")
+        }
+    }
+}
+
 gradle.taskGraph.whenReady { taskGraph ->
     def buildingRelease = taskGraph.allTasks.any { task ->
         task.name.toLowerCase().contains('release')

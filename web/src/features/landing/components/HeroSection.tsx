@@ -30,6 +30,9 @@ export function HeroSection({ downloadNote, onDownload }: HeroSectionProps) {
             variant="primary"
             size="lg"
             fullWidthOnMobile
+            href={LATEST_ARTIFACTS.windows.downloadUrl}
+            target="_blank"
+            rel="noreferrer"
             icon={<WindowsIcon className="w-4 h-4 shrink-0" />}
             onClick={() => onDownload(LATEST_ARTIFACTS.windows.artifact)}
           >

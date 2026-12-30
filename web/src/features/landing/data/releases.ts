@@ -24,6 +24,7 @@ export interface ReleaseHistoryRow {
   isLatest: boolean;
   releaseDate: string;
   windowsArtifact?: string;
+  windowsUrl?: string;
   windowsLabel: string;
   androidArtifact?: string;
   androidUrl?: string;
@@ -36,9 +37,10 @@ export const LATEST_ARTIFACTS = {
     artifact: 'PatterSync-Setup-1.0.0.exe',
     size: '42.8 MB',
     shortLabel: 'Win (.exe) • 42.8 MB',
+    downloadUrl: SITE_LINKS.windowsInstaller,
   },
   android: {
-    artifact: 'app-release.apk',
+    artifact: 'PatterSync-v1.0.0.apk',
     size: '18.4 MB',
     shortLabel: 'APK • 18.4 MB',
     downloadUrl: SITE_LINKS.androidApk,
@@ -55,6 +57,7 @@ export const LATEST_RELEASE_CARDS: PlatformReleaseCard[] = [
     releaseDate: 'Dec 25, 2026',
     compatibility: 'Win 10 / 11 (x64)',
     downloadLabel: 'Download for Windows (.exe)',
+    downloadUrl: LATEST_ARTIFACTS.windows.downloadUrl,
     artifact: LATEST_ARTIFACTS.windows.artifact,
     fileSize: LATEST_ARTIFACTS.windows.size,
     icon: 'laptop_windows',
@@ -95,6 +98,7 @@ export const RELEASE_HISTORY_ROWS: ReleaseHistoryRow[] = [
     isLatest: true,
     releaseDate: 'Dec 25, 2026',
     windowsArtifact: LATEST_ARTIFACTS.windows.artifact,
+    windowsUrl: LATEST_ARTIFACTS.windows.downloadUrl,
     windowsLabel: LATEST_ARTIFACTS.windows.shortLabel,
     androidArtifact: LATEST_ARTIFACTS.android.artifact,
     androidUrl: LATEST_ARTIFACTS.android.downloadUrl,

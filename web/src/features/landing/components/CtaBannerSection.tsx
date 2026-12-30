@@ -27,6 +27,9 @@ export function CtaBannerSection({ onDownload }: CtaBannerSectionProps) {
             variant="surface"
             size="lg"
             fullWidthOnMobile
+            href={LATEST_ARTIFACTS.windows.downloadUrl}
+            target="_blank"
+            rel="noreferrer"
             onClick={() => onDownload(LATEST_ARTIFACTS.windows.artifact)}
           >
             Download for Windows
