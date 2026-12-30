@@ -48,7 +48,7 @@
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/mobile/node_modules/vite/bin/vite.js",
-      "args": ["--port", "5174", "--strictPort"],
+      "args": ["--host", "--port", "5174", "--strictPort"],
       "cwd": "${workspaceFolder}/mobile",
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
@@ -67,11 +67,35 @@
       }
     },
     {
+      "name": "Mobile (Android Live Reload)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/mobile/node_modules/concurrently/dist/bin/index.js",
+      "args": [
+        "-k",
+        "-n",
+        "vite,capacitor",
+        "set NODE_OPTIONS=&& .\\node_modules\\.bin\\vite.cmd --host --port 5174 --strictPort",
+        "set NODE_OPTIONS=&& node scripts/cap-live-reload.mjs"
+      ],
+      "cwd": "${workspaceFolder}/mobile",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "presentation": {
+        "hidden": false,
+        "group": "2_apps",
+        "order": 4
+      }
+    },
+    {
       "name": "Web (5175)",
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/web/node_modules/vite/bin/vite.js",
-      "args": ["--port", "5175", "--strictPort"],
+      "args": ["--host", "--port", "5175", "--strictPort"],
       "cwd": "${workspaceFolder}/web",
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
@@ -86,7 +110,7 @@
       "presentation": {
         "hidden": false,
         "group": "2_apps",
-        "order": 4
+        "order": 5
       }
     },
     {
@@ -109,7 +133,7 @@
       "presentation": {
         "hidden": false,
         "group": "2_apps",
-        "order": 5
+        "order": 6
       }
     }
   ],
@@ -127,6 +151,21 @@
         "hidden": false,
         "group": "1_all",
         "order": 1
+      }
+    },
+    {
+      "name": "Run All + Android Live Reload",
+      "configurations": [
+        "Server (5000)",
+        "Desktop (Electron)",
+        "Mobile (Android Live Reload)",
+        "Web (5175)"
+      ],
+      "stopAll": true,
+      "presentation": {
+        "hidden": false,
+        "group": "1_all",
+        "order": 2
       }
     }
   ]
