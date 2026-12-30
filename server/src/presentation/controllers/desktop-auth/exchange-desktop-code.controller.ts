@@ -10,7 +10,7 @@ import { BaseController } from '../base.controller';
 export class ExchangeDesktopAuthCodeController extends BaseController {
   constructor(
     @inject(DI_TOKENS.ExchangeDesktopAuthCodeUseCase)
-    private readonly exchangeDesktopAuthCodeUseCase: IUseCase<
+    private readonly _exchangeDesktopAuthCodeUseCase: IUseCase<
       IExchangeDesktopCodeRequestDTO,
       IExchangeDesktopCodeResponseDTO
     >,
@@ -21,6 +21,6 @@ export class ExchangeDesktopAuthCodeController extends BaseController {
   protected async executeImpl(req: Request, res: Response): Promise<void> {
     const { code, state, codeVerifier } = this.getBody<IExchangeDesktopCodeRequestDTO>(req);
 
-    this.sendResponse(res, await this.exchangeDesktopAuthCodeUseCase.execute({ code, state, codeVerifier }));
+    this.sendResponse(res, await this._exchangeDesktopAuthCodeUseCase.execute({ code, state, codeVerifier }));
   }
 }

@@ -11,7 +11,7 @@ import { sendErrorResponse } from '../../responses/api-response';
 
 @injectable()
 export class ErrorMiddleware {
-  constructor(@inject(DI_TOKENS.Logger) private readonly logger: ILogger) {}
+  constructor(@inject(DI_TOKENS.Logger) private readonly _logger: ILogger) {}
 
   public handle = (
     err: unknown,
@@ -22,7 +22,7 @@ export class ErrorMiddleware {
     if (err instanceof ApplicationError || err instanceof DomainError) {
       const details = err instanceof ApplicationError ? err.details : undefined;
 
-      this.logger.warn('Handled application/domain error', {
+      this._logger.warn('Handled application/domain error', {
         path: req.originalUrl,
         method: req.method,
         code: err.code,
@@ -40,7 +40,7 @@ export class ErrorMiddleware {
       return;
     }
 
-    this.logger.error('Unhandled server error', {
+    this._logger.error('Unhandled server error', {
       path: req.originalUrl,
       method: req.method,
       error: err instanceof Error ? err.message : String(err),

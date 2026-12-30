@@ -10,7 +10,7 @@ import { BaseController } from '../base.controller';
 export class SignInController extends BaseController {
   constructor(
     @inject(DI_TOKENS.SignInUseCase)
-    private readonly signInUseCase: IUseCase<ISignInRequestDTO, ISignInResult>,
+    private readonly _signInUseCase: IUseCase<ISignInRequestDTO, ISignInResult>,
   ) {
     super();
   }
@@ -18,7 +18,7 @@ export class SignInController extends BaseController {
   protected async executeImpl(req: Request, res: Response): Promise<void> {
     const { email, password } = this.getBody<ISignInRequestDTO>(req);
 
-    const { accessToken, refreshToken, response } = await this.signInUseCase.execute({ email, password });
+    const { accessToken, refreshToken, response } = await this._signInUseCase.execute({ email, password });
 
     this.setAuthCookies(res, accessToken, refreshToken);
 

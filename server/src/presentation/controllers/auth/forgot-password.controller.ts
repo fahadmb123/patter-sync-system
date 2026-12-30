@@ -10,7 +10,7 @@ import { BaseController } from '../base.controller';
 export class ForgotPasswordController extends BaseController {
   constructor(
     @inject(DI_TOKENS.ForgotPasswordUseCase)
-    private readonly forgotPasswordUseCase: IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>,
+    private readonly _forgotPasswordUseCase: IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO>,
   ) {
     super();
   }
@@ -18,6 +18,6 @@ export class ForgotPasswordController extends BaseController {
   protected async executeImpl(req: Request, res: Response): Promise<void> {
     const { email } = this.getBody<IForgotPasswordRequestDTO>(req);
 
-    this.sendResponse(res, await this.forgotPasswordUseCase.execute({ email }));
+    this.sendResponse(res, await this._forgotPasswordUseCase.execute({ email }));
   }
 }

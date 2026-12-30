@@ -12,17 +12,17 @@ import { AuthMapper } from '../../mappers/auth.mapper';
 @injectable()
 export class LogoutUseCase implements IUseCase<ILogoutRequestDTO, ILogoutResponseDTO> {
   constructor(
-    @inject(DI_TOKENS.RefreshTokenRepository) private readonly refreshTokenRepository: IRefreshTokenRepository,
-    @inject(DI_TOKENS.TokenService) private readonly tokenService: ITokenService,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    @inject(DI_TOKENS.RefreshTokenRepository) private readonly _refreshTokenRepository: IRefreshTokenRepository,
+    @inject(DI_TOKENS.TokenService) private readonly _tokenService: ITokenService,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async execute(request: ILogoutRequestDTO): Promise<ILogoutResponseDTO> {
     const rawToken = request.refreshToken?.trim();
 
-    if (rawToken) await this.refreshTokenRepository.revokeByTokenHash(this.tokenService.hashToken(rawToken));
+    if (rawToken) await this._refreshTokenRepository.revokeByTokenHash(this._tokenService.hashToken(rawToken));
 
-    this.logger.info(AUTH_LOG_MESSAGES.LOGOUT_COMPLETED);
+    this._logger.info(AUTH_LOG_MESSAGES.LOGOUT_COMPLETED);
 
     return AuthMapper.toLogoutResponseDTO();
   }

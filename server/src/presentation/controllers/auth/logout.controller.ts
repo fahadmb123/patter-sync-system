@@ -11,7 +11,7 @@ import { BaseController } from '../base.controller';
 export class LogoutController extends BaseController {
   constructor(
     @inject(DI_TOKENS.LogoutUseCase)
-    private readonly logoutUseCase: IUseCase<ILogoutRequestDTO, ILogoutResponseDTO>,
+    private readonly _logoutUseCase: IUseCase<ILogoutRequestDTO, ILogoutResponseDTO>,
   ) {
     super();
   }
@@ -29,7 +29,7 @@ export class LogoutController extends BaseController {
 
     const refreshToken = isTokenClient ? bodyToken ?? cookieToken : cookieToken ?? bodyToken;
 
-    const response = await this.logoutUseCase.execute({ refreshToken });
+    const response = await this._logoutUseCase.execute({ refreshToken });
 
     if (!isTokenClient) {
       this.clearAuthCookies(res);

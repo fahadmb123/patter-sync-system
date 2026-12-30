@@ -10,7 +10,7 @@ import { BaseController } from '../base.controller';
 export class GetCurrentUserController extends BaseController {
   constructor(
     @inject(DI_TOKENS.GetCurrentUserUseCase)
-    private readonly getCurrentUserUseCase: IUseCase<IGetCurrentUserRequestDTO, ICurrentUserResponseDTO>,
+    private readonly _getCurrentUserUseCase: IUseCase<IGetCurrentUserRequestDTO, ICurrentUserResponseDTO>,
   ) {
     super();
   }
@@ -18,6 +18,6 @@ export class GetCurrentUserController extends BaseController {
   protected async executeImpl(_req: Request, res: Response): Promise<void> {
     const authUser = this.getAuthenticatedUser(res);
 
-    this.sendResponse(res, await this.getCurrentUserUseCase.execute({ userId: authUser.sub }));
+    this.sendResponse(res, await this._getCurrentUserUseCase.execute({ userId: authUser.sub }));
   }
 }

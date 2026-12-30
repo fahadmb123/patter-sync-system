@@ -18,31 +18,31 @@ import { AuthMapper } from '../../mappers/auth.mapper';
 @injectable()
 export class SignInUseCase implements IUseCase<ISignInRequestDTO, ISignInResult> {
   constructor(
-    @inject(DI_TOKENS.AuthRepository) private readonly authRepository: IAuthRepository,
-    @inject(DI_TOKENS.RefreshTokenRepository) private readonly refreshTokenRepository: IRefreshTokenRepository,
-    @inject(DI_TOKENS.PasswordHasher) private readonly passwordHasher: IPasswordHasher,
-    @inject(DI_TOKENS.TokenService) private readonly tokenService: ITokenService,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    @inject(DI_TOKENS.AuthRepository) private readonly _authRepository: IAuthRepository,
+    @inject(DI_TOKENS.RefreshTokenRepository) private readonly _refreshTokenRepository: IRefreshTokenRepository,
+    @inject(DI_TOKENS.PasswordHasher) private readonly _passwordHasher: IPasswordHasher,
+    @inject(DI_TOKENS.TokenService) private readonly _tokenService: ITokenService,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async execute(request: ISignInRequestDTO): Promise<ISignInResult> {
     const normalizedEmail = UserEntity.normalizeEmail(request.email);
 
-    this.logger.info(AUTH_LOG_MESSAGES.SIGN_IN_REQUESTED, { email: normalizedEmail });
+    this._logger.info(AUTH_LOG_MESSAGES.SIGN_IN_REQUESTED, { email: normalizedEmail });
 
-    const user = await this.authRepository.findByEmail(normalizedEmail);
+    const user = await this._authRepository.findByEmail(normalizedEmail);
 
-    const passwordValid = user ? await this.passwordHasher.compare(request.password, user.passwordHash) : false;
+    const passwordValid = user ? await this._passwordHasher.compare(request.password, user.passwordHash) : false;
 
     if (!user || !passwordValid) {
-      this.logger.warn(AUTH_LOG_MESSAGES.SIGN_IN_FAILED, { email: normalizedEmail });
+      this._logger.warn(AUTH_LOG_MESSAGES.SIGN_IN_FAILED, { email: normalizedEmail });
 
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_CREDENTIALS, AUTH_ERROR_CODES.INVALID_CREDENTIALS);
     }
 
-    const { accessToken, refreshToken } = await issueAuthTokenPair(user, this.tokenService, this.refreshTokenRepository);
+    const { accessToken, refreshToken } = await issueAuthTokenPair(user, this._tokenService, this._refreshTokenRepository);
 
-    this.logger.info(AUTH_LOG_MESSAGES.SIGN_IN_COMPLETED, { userId: user.id, email: user.email });
+    this._logger.info(AUTH_LOG_MESSAGES.SIGN_IN_COMPLETED, { userId: user.id, email: user.email });
 
     return { accessToken, refreshToken, response: AuthMapper.toSignInResponseDTO(user) };
   }

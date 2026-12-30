@@ -10,7 +10,7 @@ import { BaseController } from '../base.controller';
 export class VerifyResetTokenController extends BaseController {
   constructor(
     @inject(DI_TOKENS.VerifyResetTokenUseCase)
-    private readonly verifyResetTokenUseCase: IUseCase<IVerifyResetTokenRequestDTO, IVerifyResetTokenResponseDTO>,
+    private readonly _verifyResetTokenUseCase: IUseCase<IVerifyResetTokenRequestDTO, IVerifyResetTokenResponseDTO>,
   ) {
     super();
   }
@@ -18,6 +18,6 @@ export class VerifyResetTokenController extends BaseController {
   protected async executeImpl(req: Request, res: Response): Promise<void> {
     const { token } = this.getValidatedQuery<IVerifyResetTokenRequestDTO>(req, res);
 
-    this.sendResponse(res, await this.verifyResetTokenUseCase.execute({ token }));
+    this.sendResponse(res, await this._verifyResetTokenUseCase.execute({ token }));
   }
 }

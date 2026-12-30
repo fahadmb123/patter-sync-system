@@ -17,24 +17,24 @@ import { AUTH_ERROR_MESSAGES } from '../../shared/constants/messages/error/auth.
 @injectable()
 export class JwtTokenService implements ITokenService {
   constructor(
-    @inject(DI_TOKENS.JwtSecret) private readonly accessSecret: string = envConfig.JWT_SECRET,
-    @inject(DI_TOKENS.JwtRefreshSecret) private readonly refreshSecret: string = envConfig.JWT_REFRESH_SECRET,
-    @inject(DI_TOKENS.JwtAccessExpiresIn) private readonly accessExpiresIn: string = envConfig.JWT_ACCESS_EXPIRES_IN,
-    @inject(DI_TOKENS.JwtRefreshExpiresIn) private readonly refreshExpiresIn: string = envConfig.JWT_REFRESH_EXPIRES_IN,
+    @inject(DI_TOKENS.JwtSecret) private readonly _accessSecret: string = envConfig.JWT_SECRET,
+    @inject(DI_TOKENS.JwtRefreshSecret) private readonly _refreshSecret: string = envConfig.JWT_REFRESH_SECRET,
+    @inject(DI_TOKENS.JwtAccessExpiresIn) private readonly _accessExpiresIn: string = envConfig.JWT_ACCESS_EXPIRES_IN,
+    @inject(DI_TOKENS.JwtRefreshExpiresIn) private readonly _refreshExpiresIn: string = envConfig.JWT_REFRESH_EXPIRES_IN,
   ) {}
 
   public signAccessToken(payload: ITokenPayload): string {
-    const options: SignOptions = { expiresIn: this.accessExpiresIn as SignOptions['expiresIn'] };
+    const options: SignOptions = { expiresIn: this._accessExpiresIn as SignOptions['expiresIn'] };
 
-    return jwt.sign({ sub: payload.sub, email: payload.email, role: payload.role, tokenType: 'access' }, this.accessSecret, options);
+    return jwt.sign({ sub: payload.sub, email: payload.email, role: payload.role, tokenType: 'access' }, this._accessSecret, options);
   }
 
   public signRefreshToken(payload: ITokenPayload): ISignedRefreshToken {
     const jti = randomUUID();
 
-    const options: SignOptions = { expiresIn: this.refreshExpiresIn as SignOptions['expiresIn'], jwtid: jti };
+    const options: SignOptions = { expiresIn: this._refreshExpiresIn as SignOptions['expiresIn'], jwtid: jti };
 
-    const token = jwt.sign({ sub: payload.sub, email: payload.email, role: payload.role, tokenType: 'refresh' }, this.refreshSecret, options);
+    const token = jwt.sign({ sub: payload.sub, email: payload.email, role: payload.role, tokenType: 'refresh' }, this._refreshSecret, options);
 
     const decoded = jwt.decode(token) as JwtPayload | null;
 
@@ -43,9 +43,9 @@ export class JwtTokenService implements ITokenService {
     return { token, expiresAt };
   }
 
-  public verifyAccessToken(token: string): ITokenPayload { return this.verifyWithSecret(token, this.accessSecret, 'access'); }
+  public verifyAccessToken(token: string): ITokenPayload { return this.verifyWithSecret(token, this._accessSecret, 'access'); }
 
-  public verifyRefreshToken(token: string): ITokenPayload { return this.verifyWithSecret(token, this.refreshSecret, 'refresh'); }
+  public verifyRefreshToken(token: string): ITokenPayload { return this.verifyWithSecret(token, this._refreshSecret, 'refresh'); }
 
   public hashToken(token: string): string { return createHash('sha256').update(token).digest('hex'); }
 
