@@ -212,10 +212,10 @@ export function PairingScreen({
         {displayError && (
           <div
             role="alert"
-            className="rounded-xl bg-error-container text-on-error-container px-3.5 py-2.5 flex items-center gap-2 font-body text-label-sm font-medium"
+            className="w-full rounded-xl bg-error-container text-on-error-container px-3.5 py-2.5 flex items-start gap-2 font-body text-label-sm font-medium"
           >
-            <MaterialIcon name="error" className="text-[16px] shrink-0" />
-            <span>{displayError}</span>
+            <MaterialIcon name="error" className="text-[16px] shrink-0 mt-0.5" />
+            <span className="min-w-0 flex-1 break-words leading-relaxed">{displayError}</span>
           </div>
         )}
 

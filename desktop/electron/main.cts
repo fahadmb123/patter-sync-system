@@ -1,6 +1,7 @@
 // [electron] Main process entry managing frameless window lifecycle, deep links, and safeStorage IPC
 
 import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -650,9 +651,13 @@ if (!gotLock) {
   });
 
   void app.whenReady().then(() => {
+    app.setAppUserModelId('com.pattersync.app');
     registerProtocolClient();
     registerIpcHandlers();
     createMainWindow();
+    if (app.isPackaged) {
+      void autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+    }
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

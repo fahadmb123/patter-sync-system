@@ -11,7 +11,7 @@ import { BaseController } from '../base.controller';
 export class RefreshTokenController extends BaseController {
   constructor(
     @inject(DI_TOKENS.RefreshTokenUseCase)
-    private readonly refreshTokenUseCase: IUseCase<IRefreshTokenRequestDTO, IRefreshTokenResult>,
+    private readonly _refreshTokenUseCase: IUseCase<IRefreshTokenRequestDTO, IRefreshTokenResult>,
   ) {
     super();
   }
@@ -30,7 +30,7 @@ export class RefreshTokenController extends BaseController {
     const refreshToken = (isTokenClient ? bodyToken ?? cookieToken : cookieToken ?? bodyToken) ?? '';
 
     try {
-      const result = await this.refreshTokenUseCase.execute({ refreshToken });
+      const result = await this._refreshTokenUseCase.execute({ refreshToken });
 
       if (!isTokenClient) {
         this.setAuthCookies(res, result.accessToken, result.refreshToken);

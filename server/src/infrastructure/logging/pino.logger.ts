@@ -15,10 +15,10 @@ function createPrettyStream(): DestinationStream | undefined {
 export class PinoLogger implements ILogger {
   private readonly logger: Logger;
 
-  constructor(@inject(DI_TOKENS.LogLevel) level: string = envConfig.LOG_LEVEL) {
+  constructor(@inject(DI_TOKENS.LogLevel) _level: string = envConfig.LOG_LEVEL) {
     const stream = createPrettyStream();
 
-    this.logger = stream ? pino({ level }, stream) : pino({ level });
+    this.logger = stream ? pino({ level: _level }, stream) : pino({ level: _level });
   }
 
   public info(message: string, meta?: LogMeta): void { this.writeLog('info', message, meta); }

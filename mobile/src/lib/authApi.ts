@@ -128,7 +128,7 @@ export async function exchangeMobileAuthCode(
     if (typeof accessToken !== 'string' || typeof refreshToken !== 'string' || !user) {
       return {
         ok: false,
-        message: 'Unexpected response while authorizing PatterSync Mobile.',
+        message: "Can't connect right now. Check your internet connection and try again.",
       };
     }
 
@@ -136,7 +136,7 @@ export async function exchangeMobileAuthCode(
   } catch {
     return {
       ok: false,
-      message: 'Unable to reach PatterSync server. Make sure the backend is running.',
+      message: "Can't connect right now. Check your internet connection and try again.",
     };
   }
 }

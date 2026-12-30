@@ -23,15 +23,15 @@ export class CreateDesktopAuthCodeUseCase
   implements IUseCase<ICreateDesktopCodeRequestDTO, ICreateDesktopCodeResponseDTO>
 {
   constructor(
-    @inject(DI_TOKENS.AuthRepository) private readonly authRepository: IAuthRepository,
+    @inject(DI_TOKENS.AuthRepository) private readonly _authRepository: IAuthRepository,
     @inject(DI_TOKENS.DesktopAuthCodeRepository)
-    private readonly desktopAuthCodeRepository: IDesktopAuthCodeRepository,
-    @inject(DI_TOKENS.TokenService) private readonly tokenService: ITokenService,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    private readonly _desktopAuthCodeRepository: IDesktopAuthCodeRepository,
+    @inject(DI_TOKENS.TokenService) private readonly _tokenService: ITokenService,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async execute(request: ICreateDesktopCodeRequestDTO): Promise<ICreateDesktopCodeResponseDTO> {
-    const user = await this.authRepository.findById(request.userId);
+    const user = await this._authRepository.findById(request.userId);
 
     if (!user) {
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_TOKEN, AUTH_ERROR_CODES.UNAUTHORIZED);
@@ -39,19 +39,19 @@ export class CreateDesktopAuthCodeUseCase
 
     const rawCode = randomBytes(32).toString('base64url');
 
-    const codeHash = this.tokenService.hashToken(rawCode);
+    const codeHash = this._tokenService.hashToken(rawCode);
 
-    const stateHash = request.state?.trim() ? this.tokenService.hashToken(request.state.trim()) : null;
+    const stateHash = request.state?.trim() ? this._tokenService.hashToken(request.state.trim()) : null;
 
     const codeChallenge = request.codeChallenge?.trim() || null;
 
     const expiresAt = new Date(Date.now() + AUTH_VALIDATION_RULES.DESKTOP_CODE_TTL_MS);
 
-    await this.desktopAuthCodeRepository.create(
+    await this._desktopAuthCodeRepository.create(
       DesktopAuthCodeMapper.toDomain(user.id, codeHash, expiresAt, stateHash, codeChallenge),
     );
 
-    this.logger.info(AUTH_LOG_MESSAGES.DESKTOP_CODE_CREATED, { userId: user.id });
+    this._logger.info(AUTH_LOG_MESSAGES.DESKTOP_CODE_CREATED, { userId: user.id });
 
     return AuthMapper.toCreateDesktopCodeResponseDTO(rawCode);
   }

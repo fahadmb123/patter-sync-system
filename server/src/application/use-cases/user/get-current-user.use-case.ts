@@ -11,10 +11,10 @@ import { AuthMapper } from '../../mappers/auth.mapper';
 
 @injectable()
 export class GetCurrentUserUseCase implements IUseCase<IGetCurrentUserRequestDTO, ICurrentUserResponseDTO> {
-  constructor(@inject(DI_TOKENS.AuthRepository) private readonly authRepository: IAuthRepository) {}
+  constructor(@inject(DI_TOKENS.AuthRepository) private readonly _authRepository: IAuthRepository) {}
 
   public async execute(request: IGetCurrentUserRequestDTO): Promise<ICurrentUserResponseDTO> {
-    const user = await this.authRepository.findById(request.userId);
+    const user = await this._authRepository.findById(request.userId);
 
     if (!user) {
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_TOKEN, AUTH_ERROR_CODES.UNAUTHORIZED);

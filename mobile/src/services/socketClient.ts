@@ -65,7 +65,11 @@ export function joinRelaySession(
 ): Promise<SessionJoinResponse> {
   const cleanId = sessionId.trim().toUpperCase();
   if (!socket || !socket.connected || !cleanId) {
-    return Promise.resolve({ ok: false, error: 'Unable to reach PatterSync server.' });
+    return Promise.resolve({
+      ok: false,
+      error:
+        "Can't reach PatterSync. Make sure the desktop app is open and both devices are on the same Wi-Fi.",
+    });
   }
 
   return new Promise((resolve) => {
@@ -74,7 +78,13 @@ export function joinRelaySession(
       SOCKET_EVENTS.SESSION_JOIN,
       payload,
       (response?: SessionJoinResponse) => {
-        resolve(response ?? { ok: false, error: 'Session not found or expired' });
+        resolve(
+          response ?? {
+            ok: false,
+            error:
+              "Can't reach PatterSync. Make sure the desktop app is open and check the pairing code.",
+          },
+        );
       },
     );
   });

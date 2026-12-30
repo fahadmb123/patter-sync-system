@@ -17,13 +17,13 @@ import { AuthMapper } from '../../mappers/auth.mapper';
 @injectable()
 export class ResetPasswordUseCase implements IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO> {
   constructor(
-    @inject(DI_TOKENS.AuthRepository) private readonly authRepository: IAuthRepository,
-    @inject(DI_TOKENS.RefreshTokenRepository) private readonly refreshTokenRepository: IRefreshTokenRepository,
+    @inject(DI_TOKENS.AuthRepository) private readonly _authRepository: IAuthRepository,
+    @inject(DI_TOKENS.RefreshTokenRepository) private readonly _refreshTokenRepository: IRefreshTokenRepository,
     @inject(DI_TOKENS.PasswordResetTokenRepository)
-    private readonly passwordResetTokenRepository: IPasswordResetTokenRepository,
-    @inject(DI_TOKENS.PasswordHasher) private readonly passwordHasher: IPasswordHasher,
-    @inject(DI_TOKENS.TokenService) private readonly tokenService: ITokenService,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    private readonly _passwordResetTokenRepository: IPasswordResetTokenRepository,
+    @inject(DI_TOKENS.PasswordHasher) private readonly _passwordHasher: IPasswordHasher,
+    @inject(DI_TOKENS.TokenService) private readonly _tokenService: ITokenService,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async execute(request: IResetPasswordRequestDTO): Promise<IResetPasswordResponseDTO> {
@@ -37,29 +37,29 @@ export class ResetPasswordUseCase implements IUseCase<IResetPasswordRequestDTO, 
       ApplicationError.badRequest(AUTH_ERROR_MESSAGES.INVALID_RESET_TOKEN, AUTH_ERROR_CODES.INVALID_RESET_TOKEN);
     }
 
-    const tokenHash = this.tokenService.hashToken(rawToken);
+    const tokenHash = this._tokenService.hashToken(rawToken);
 
-    const consumed = await this.passwordResetTokenRepository.consumeValidByTokenHash(tokenHash);
+    const consumed = await this._passwordResetTokenRepository.consumeValidByTokenHash(tokenHash);
 
     if (!consumed) {
-      this.logger.warn(AUTH_LOG_MESSAGES.RESET_PASSWORD_REJECTED);
+      this._logger.warn(AUTH_LOG_MESSAGES.RESET_PASSWORD_REJECTED);
 
       ApplicationError.badRequest(AUTH_ERROR_MESSAGES.INVALID_RESET_TOKEN, AUTH_ERROR_CODES.INVALID_RESET_TOKEN);
     }
 
-    const user = await this.authRepository.findById(consumed.userId);
+    const user = await this._authRepository.findById(consumed.userId);
 
     if (!user) {
       ApplicationError.badRequest(AUTH_ERROR_MESSAGES.INVALID_RESET_TOKEN, AUTH_ERROR_CODES.INVALID_RESET_TOKEN);
     }
 
-    const passwordHash = await this.passwordHasher.hash(request.password);
+    const passwordHash = await this._passwordHasher.hash(request.password);
 
-    await this.authRepository.updatePasswordHash(user.id, passwordHash);
+    await this._authRepository.updatePasswordHash(user.id, passwordHash);
 
-    await this.refreshTokenRepository.revokeAllForUser(user.id);
+    await this._refreshTokenRepository.revokeAllForUser(user.id);
 
-    this.logger.info(AUTH_LOG_MESSAGES.RESET_PASSWORD_COMPLETED, { userId: user.id, email: user.email });
+    this._logger.info(AUTH_LOG_MESSAGES.RESET_PASSWORD_COMPLETED, { userId: user.id, email: user.email });
 
     return AuthMapper.toResetPasswordResponseDTO();
   }

@@ -85,11 +85,11 @@ function buildResetEmailText({
 
 @injectable()
 export class BrevoEmailService implements IEmailService {
-  constructor(@inject(DI_TOKENS.Logger) private readonly logger: ILogger) {}
+  constructor(@inject(DI_TOKENS.Logger) private readonly _logger: ILogger) {}
 
   public async sendPasswordResetEmail(input: SendPasswordResetEmailInput): Promise<void> {
     if (!envConfig.BREVO_API_KEY || !envConfig.BREVO_SENDER_EMAIL) {
-      this.logger.error('Brevo email delivery skipped: missing BREVO_API_KEY or BREVO_SENDER_EMAIL');
+      this._logger.error('Brevo email delivery skipped: missing BREVO_API_KEY or BREVO_SENDER_EMAIL');
 
       ApplicationError.internal(
         AUTH_ERROR_MESSAGES.EMAIL_SERVICE_NOT_CONFIGURED,
@@ -117,7 +117,7 @@ export class BrevoEmailService implements IEmailService {
         }),
       });
     } catch (error) {
-      this.logger.error('Brevo SMTP API request threw network or timeout error', {
+      this._logger.error('Brevo SMTP API request threw network or timeout error', {
         toEmail: input.toEmail,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -131,7 +131,7 @@ export class BrevoEmailService implements IEmailService {
     if (!response.ok) {
       const errorBody = await response.text().catch(() => '');
 
-      this.logger.error('Brevo SMTP API rejected password reset email', {
+      this._logger.error('Brevo SMTP API rejected password reset email', {
         status: response.status,
         toEmail: input.toEmail,
         responseBody: errorBody.slice(0, 300),
@@ -145,7 +145,7 @@ export class BrevoEmailService implements IEmailService {
 
     const result = (await response.json().catch(() => ({}))) as { messageId?: string };
 
-    this.logger.info('Dispatched Brevo password reset email', {
+    this._logger.info('Dispatched Brevo password reset email', {
       toEmail: input.toEmail,
       messageId: result.messageId ?? null,
     });

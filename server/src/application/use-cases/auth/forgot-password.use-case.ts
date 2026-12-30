@@ -18,20 +18,20 @@ import { PasswordResetTokenMapper } from '../../mappers/password-reset-token.map
 @injectable()
 export class ForgotPasswordUseCase implements IUseCase<IForgotPasswordRequestDTO, IForgotPasswordResponseDTO> {
   constructor(
-    @inject(DI_TOKENS.AuthRepository) private readonly authRepository: IAuthRepository,
+    @inject(DI_TOKENS.AuthRepository) private readonly _authRepository: IAuthRepository,
     @inject(DI_TOKENS.PasswordResetTokenRepository)
-    private readonly passwordResetTokenRepository: IPasswordResetTokenRepository,
-    @inject(DI_TOKENS.TokenService) private readonly tokenService: ITokenService,
-    @inject(DI_TOKENS.EmailService) private readonly emailService: IEmailService,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    private readonly _passwordResetTokenRepository: IPasswordResetTokenRepository,
+    @inject(DI_TOKENS.TokenService) private readonly _tokenService: ITokenService,
+    @inject(DI_TOKENS.EmailService) private readonly _emailService: IEmailService,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async execute(request: IForgotPasswordRequestDTO): Promise<IForgotPasswordResponseDTO> {
     const normalizedEmail = UserEntity.normalizeEmail(request.email);
 
-    this.logger.info(AUTH_LOG_MESSAGES.FORGOT_PASSWORD_REQUESTED, { email: normalizedEmail });
+    this._logger.info(AUTH_LOG_MESSAGES.FORGOT_PASSWORD_REQUESTED, { email: normalizedEmail });
 
-    const user = await this.authRepository.findByEmail(normalizedEmail);
+    const user = await this._authRepository.findByEmail(normalizedEmail);
 
     if (!user) return AuthMapper.toForgotPasswordResponseDTO(normalizedEmail);
 
@@ -39,13 +39,13 @@ export class ForgotPasswordUseCase implements IUseCase<IForgotPasswordRequestDTO
 
     const rawToken = randomBytes(32).toString('hex');
 
-    const tokenHash = this.tokenService.hashToken(rawToken);
+    const tokenHash = this._tokenService.hashToken(rawToken);
 
     const expiresAt = new Date(Date.now() + expiresInMinutes * 60_000);
 
-    await this.passwordResetTokenRepository.deleteActiveByUserId(user.id);
+    await this._passwordResetTokenRepository.deleteActiveByUserId(user.id);
 
-    await this.passwordResetTokenRepository.create(
+    await this._passwordResetTokenRepository.create(
       PasswordResetTokenMapper.toDomain(user.id, tokenHash, expiresAt),
     );
 
@@ -54,19 +54,19 @@ export class ForgotPasswordUseCase implements IUseCase<IForgotPasswordRequestDTO
     const resetUrl = `${webBaseUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
     try {
-      await this.emailService.sendPasswordResetEmail({
+      await this._emailService.sendPasswordResetEmail({
         toEmail: user.email,
         toName: user.fullName,
         resetUrl,
         expiresInMinutes,
       });
     } catch (error) {
-      await this.passwordResetTokenRepository.deleteActiveByUserId(user.id).catch(() => undefined);
+      await this._passwordResetTokenRepository.deleteActiveByUserId(user.id).catch(() => undefined);
 
       throw error;
     }
 
-    this.logger.info(AUTH_LOG_MESSAGES.FORGOT_PASSWORD_EMAIL_SENT, { userId: user.id, email: user.email });
+    this._logger.info(AUTH_LOG_MESSAGES.FORGOT_PASSWORD_EMAIL_SENT, { userId: user.id, email: user.email });
 
     return AuthMapper.toForgotPasswordResponseDTO(user.email);
   }

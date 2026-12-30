@@ -1,6 +1,7 @@
 // [ui] Barrel exports for mobile/src/components/ui
 
 export { ActionButton, type ActionSize, type ActionVariant } from './ActionButton';
+export { AppUpdateBanner } from './AppUpdateBanner';
 export { AudioLevelMeter } from './AudioLevelMeter';
 export { BrandLogo } from './BrandLogo';
 export { GlassCard, GLASS_VARIANT_CLASSES, type GlassVariant } from './GlassCard';

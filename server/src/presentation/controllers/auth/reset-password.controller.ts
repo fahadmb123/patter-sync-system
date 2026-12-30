@@ -10,7 +10,7 @@ import { BaseController } from '../base.controller';
 export class ResetPasswordController extends BaseController {
   constructor(
     @inject(DI_TOKENS.ResetPasswordUseCase)
-    private readonly resetPasswordUseCase: IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO>,
+    private readonly _resetPasswordUseCase: IUseCase<IResetPasswordRequestDTO, IResetPasswordResponseDTO>,
   ) {
     super();
   }
@@ -18,6 +18,6 @@ export class ResetPasswordController extends BaseController {
   protected async executeImpl(req: Request, res: Response): Promise<void> {
     const { token, password, confirmPassword } = this.getBody<IResetPasswordRequestDTO>(req);
 
-    this.sendResponse(res, await this.resetPasswordUseCase.execute({ token, password, confirmPassword }));
+    this.sendResponse(res, await this._resetPasswordUseCase.execute({ token, password, confirmPassword }));
   }
 }

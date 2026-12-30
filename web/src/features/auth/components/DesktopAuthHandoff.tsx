@@ -58,7 +58,7 @@ function buildOpenAppUrl(code: string, source: 'desktop' | 'mobile'): string {
     typeof navigator !== 'undefined' &&
     /Android/i.test(navigator.userAgent)
   ) {
-    return `intent://auth?code=${encodeURIComponent(code)}#Intent;scheme=pattersync;package=com.pattersync.mobile;end`;
+    return `intent://auth?code=${encodeURIComponent(code)}#Intent;scheme=pattersync;package=com.pattersync.app;end`;
   }
   return buildDeepLinkUrl(code);
 }

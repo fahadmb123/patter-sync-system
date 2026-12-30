@@ -12,54 +12,54 @@ import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/au
 @injectable()
 export class DesktopAuthCodeDbRepository implements IDesktopAuthCodeRepository {
   constructor(
-    @inject(DI_TOKENS.PrismaClient) private readonly prisma: PrismaClient,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    @inject(DI_TOKENS.PrismaClient) private readonly _prisma: PrismaClient,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async create(entry: DesktopAuthCodeEntity): Promise<DesktopAuthCodeEntity> {
     try {
       if (entry.stateHash) {
-        await this.prisma.desktopAuthCode.deleteMany({ where: { stateHash: entry.stateHash } });
+        await this._prisma.desktopAuthCode.deleteMany({ where: { stateHash: entry.stateHash } });
       }
 
-      const created = await this.prisma.desktopAuthCode.create({ data: DesktopAuthCodeMapper.toPersistence(entry) });
+      const created = await this._prisma.desktopAuthCode.create({ data: DesktopAuthCodeMapper.toPersistence(entry) });
 
       return DesktopAuthCodeMapper.toDomain(created);
     } catch (error) {
-      this.logger.error('Failed to persist desktop handoff code', { userId: entry.userId, error: error instanceof Error ? error.message : String(error) });
+      this._logger.error('Failed to persist desktop handoff code', { userId: entry.userId, error: error instanceof Error ? error.message : String(error) });
 
       ApplicationError.internal(AUTH_ERROR_MESSAGES.DATABASE_UNAVAILABLE, AUTH_ERROR_CODES.DATABASE_ERROR);
     }
   }
 
   public async findByStateHash(stateHash: string): Promise<DesktopAuthCodeEntity | null> {
-    const record = await this.prisma.desktopAuthCode.findUnique({ where: { stateHash } });
+    const record = await this._prisma.desktopAuthCode.findUnique({ where: { stateHash } });
 
     return record ? DesktopAuthCodeMapper.toDomain(record) : null;
   }
 
   public async consumeValidByCodeHash(codeHash: string, now: Date = new Date()): Promise<DesktopAuthCodeEntity | null> {
-    const updated = await this.prisma.desktopAuthCode.updateMany({
+    const updated = await this._prisma.desktopAuthCode.updateMany({
       where: { codeHash, consumedAt: null, expiresAt: { gt: now } },
       data: { consumedAt: now },
     });
 
     if (updated.count !== 1) return null;
 
-    const record = await this.prisma.desktopAuthCode.findUnique({ where: { codeHash } });
+    const record = await this._prisma.desktopAuthCode.findUnique({ where: { codeHash } });
 
     return record ? DesktopAuthCodeMapper.toDomain(record) : null;
   }
 
   public async consumeValidByStateHash(stateHash: string, now: Date = new Date()): Promise<DesktopAuthCodeEntity | null> {
-    const updated = await this.prisma.desktopAuthCode.updateMany({
+    const updated = await this._prisma.desktopAuthCode.updateMany({
       where: { stateHash, consumedAt: null, expiresAt: { gt: now } },
       data: { consumedAt: now },
     });
 
     if (updated.count !== 1) return null;
 
-    const record = await this.prisma.desktopAuthCode.findUnique({ where: { stateHash } });
+    const record = await this._prisma.desktopAuthCode.findUnique({ where: { stateHash } });
 
     return record ? DesktopAuthCodeMapper.toDomain(record) : null;
   }

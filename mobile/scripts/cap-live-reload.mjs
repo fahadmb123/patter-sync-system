@@ -81,6 +81,9 @@ function resolveLanIp() {
 
 function resolveAndroidEnv() {
   const env = { ...process.env };
+  delete env.NODE_OPTIONS;
+  delete env.ELECTRON_RUN_AS_NODE;
+
   const defaultJavaHome = 'C:\\Program Files\\Android\\Android Studio\\jbr';
   const localAppData = env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local');
   const defaultSdkHome = path.join(localAppData, 'Android', 'Sdk');
@@ -124,8 +127,10 @@ function detectPhysicalDeviceTarget(env) {
     const physical = online.filter((id) => !id.startsWith('emulator-'));
     if (physical.length === 0) return null;
 
-    const ipTarget = physical.find((id) => /^\d+\.\d+\.\d+\.\d+:\d+$/.test(id));
-    return ipTarget ?? physical[0];
+    const wifiTarget = physical.find(
+      (id) => /^\d+\.\d+\.\d+\.\d+:\d+$/.test(id) || /_adb-tls-connect\._tcp/i.test(id),
+    );
+    return wifiTarget ?? physical[0];
   } catch {
     return null;
   }
@@ -153,6 +158,51 @@ function waitForPort(port, timeoutMs = 30000) {
   });
 }
 
+function snapshotAndroidCapConfig() {
+  const trackedPaths = [
+    path.join(MOBILE_ROOT, 'android', 'app', 'src', 'main', 'assets', 'capacitor.config.json'),
+    path.join(MOBILE_ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
+    path.join(
+      MOBILE_ROOT,
+      'android',
+      'app',
+      'src',
+      'main',
+      'res',
+      'xml',
+      'network_security_config.xml',
+    ),
+  ];
+  const snapshots = trackedPaths.map((filePath) => ({
+    filePath,
+    existed: fs.existsSync(filePath),
+    content: fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null,
+  }));
+
+  return () => {
+    for (const snap of snapshots) {
+      try {
+        if (!snap.existed) {
+          if (fs.existsSync(snap.filePath)) {
+            fs.rmSync(snap.filePath, { force: true });
+          }
+          continue;
+        }
+        if (snap.content !== null) {
+          const current = fs.existsSync(snap.filePath)
+            ? fs.readFileSync(snap.filePath, 'utf8')
+            : null;
+          if (current !== snap.content) {
+            fs.writeFileSync(snap.filePath, snap.content, 'utf8');
+          }
+        }
+      } catch {
+        continue;
+      }
+    }
+  };
+}
+
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
   const port = Number(process.env.MOBILE_DEV_PORT ?? DEFAULT_PORT);
@@ -168,12 +218,14 @@ async function main() {
   }
 
   if (dryRun) {
-    console.log(JSON.stringify({ liveUrl, target, command: `npx ${capArgs.slice(1).join(' ')}` }));
+    console.log(JSON.stringify({ liveUrl, target, command: `npx cap ${capArgs.slice(1).join(' ')}` }));
     return;
   }
 
   console.log(`[mobile:live-reload] Waiting for Vite dev server on port ${port}...`);
   await waitForPort(port);
+
+  const restoreAndroidCapConfig = snapshotAndroidCapConfig();
 
   console.log(`[mobile:live-reload] Launching Capacitor Live Reload at ${liveUrl}`);
   const child = spawn(process.execPath, capArgs, {
@@ -182,16 +234,21 @@ async function main() {
     stdio: 'inherit',
   });
 
-  const forwardSignal = (signal) => {
+  const cleanupAndExit = (signal) => {
     if (!child.killed) {
       child.kill(signal);
     }
+    restoreAndroidCapConfig?.();
   };
 
-  process.on('SIGINT', () => forwardSignal('SIGINT'));
-  process.on('SIGTERM', () => forwardSignal('SIGTERM'));
+  process.on('SIGINT', () => cleanupAndExit('SIGINT'));
+  process.on('SIGTERM', () => cleanupAndExit('SIGTERM'));
+  process.on('exit', () => {
+    restoreAndroidCapConfig?.();
+  });
 
   child.on('exit', (code) => {
+    restoreAndroidCapConfig?.();
     process.exit(code ?? 0);
   });
 }

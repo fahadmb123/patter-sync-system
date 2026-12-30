@@ -12,19 +12,19 @@ import { AUTH_ERROR_MESSAGES } from '../../../shared/constants/messages/error/au
 @injectable()
 export class PasswordResetTokenDbRepository implements IPasswordResetTokenRepository {
   constructor(
-    @inject(DI_TOKENS.PrismaClient) private readonly prisma: PrismaClient,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    @inject(DI_TOKENS.PrismaClient) private readonly _prisma: PrismaClient,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async create(entry: PasswordResetTokenEntity): Promise<PasswordResetTokenEntity> {
     try {
-      const created = await this.prisma.passwordResetToken.create({
+      const created = await this._prisma.passwordResetToken.create({
         data: PasswordResetTokenMapper.toPersistence(entry),
       });
 
       return PasswordResetTokenMapper.toDomain(created);
     } catch (error) {
-      this.logger.error('Failed to persist password reset token', {
+      this._logger.error('Failed to persist password reset token', {
         userId: entry.userId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -34,7 +34,7 @@ export class PasswordResetTokenDbRepository implements IPasswordResetTokenReposi
   }
 
   public async deleteActiveByUserId(userId: string): Promise<void> {
-    await this.prisma.passwordResetToken.deleteMany({
+    await this._prisma.passwordResetToken.deleteMany({
       where: { userId, consumedAt: null },
     });
   }
@@ -43,7 +43,7 @@ export class PasswordResetTokenDbRepository implements IPasswordResetTokenReposi
     tokenHash: string,
     now: Date = new Date(),
   ): Promise<PasswordResetTokenEntity | null> {
-    const record = await this.prisma.passwordResetToken.findFirst({
+    const record = await this._prisma.passwordResetToken.findFirst({
       where: { tokenHash, consumedAt: null, expiresAt: { gt: now } },
     });
 
@@ -54,14 +54,14 @@ export class PasswordResetTokenDbRepository implements IPasswordResetTokenReposi
     tokenHash: string,
     now: Date = new Date(),
   ): Promise<PasswordResetTokenEntity | null> {
-    const updated = await this.prisma.passwordResetToken.updateMany({
+    const updated = await this._prisma.passwordResetToken.updateMany({
       where: { tokenHash, consumedAt: null, expiresAt: { gt: now } },
       data: { consumedAt: now },
     });
 
     if (updated.count !== 1) return null;
 
-    const record = await this.prisma.passwordResetToken.findUnique({ where: { tokenHash } });
+    const record = await this._prisma.passwordResetToken.findUnique({ where: { tokenHash } });
 
     return record ? PasswordResetTokenMapper.toDomain(record) : null;
   }

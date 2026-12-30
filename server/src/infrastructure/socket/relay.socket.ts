@@ -45,7 +45,7 @@ export class RelaySocketGateway {
   private io: SocketIOServer | null = null;
   private readonly sessions = new Map<string, PairingRoomSession>();
 
-  constructor(@inject(DI_TOKENS.Logger) private readonly logger: ILogger) {}
+  constructor(@inject(DI_TOKENS.Logger) private readonly _logger: ILogger) {}
 
   public generateCode(): string {
     let code = '';
@@ -178,7 +178,7 @@ export class RelaySocketGateway {
       void socket.join(sessionId);
       socket.data.sessionId = sessionId;
       socket.data.role = SOCKET_ROLES.LAPTOP;
-      this.logger.debug('Pairing session created', { socketId: socket.id, sessionId });
+      this._logger.debug('Pairing session created', { socketId: socket.id, sessionId });
 
       reply({ sessionId });
 
@@ -220,7 +220,7 @@ export class RelaySocketGateway {
         session.mobileSocketIds.add(socket.id);
       }
 
-      this.logger.debug('Device joined pairing session', {
+      this._logger.debug('Device joined pairing session', {
         socketId: socket.id,
         sessionId: payload.sessionId,
         role,

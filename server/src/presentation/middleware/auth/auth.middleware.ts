@@ -21,7 +21,7 @@ function extractAccessToken(req: Request): string | undefined {
 
 @injectable()
 export class AuthMiddleware {
-  constructor(@inject(DI_TOKENS.TokenService) private readonly tokenService: ITokenService) {}
+  constructor(@inject(DI_TOKENS.TokenService) private readonly _tokenService: ITokenService) {}
 
   public handle = (req: Request, res: Response, next: NextFunction): void => {
     try {
@@ -29,7 +29,7 @@ export class AuthMiddleware {
 
       if (!token) ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.UNAUTHORIZED, AUTH_ERROR_CODES.UNAUTHORIZED);
 
-      res.locals.authUser = this.tokenService.verifyAccessToken(token);
+      res.locals.authUser = this._tokenService.verifyAccessToken(token);
 
       next();
     } catch (error) {

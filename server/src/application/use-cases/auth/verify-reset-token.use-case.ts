@@ -17,9 +17,9 @@ export class VerifyResetTokenUseCase
 {
   constructor(
     @inject(DI_TOKENS.PasswordResetTokenRepository)
-    private readonly passwordResetTokenRepository: IPasswordResetTokenRepository,
-    @inject(DI_TOKENS.TokenService) private readonly tokenService: ITokenService,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    private readonly _passwordResetTokenRepository: IPasswordResetTokenRepository,
+    @inject(DI_TOKENS.TokenService) private readonly _tokenService: ITokenService,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async execute(request: IVerifyResetTokenRequestDTO): Promise<IVerifyResetTokenResponseDTO> {
@@ -29,12 +29,12 @@ export class VerifyResetTokenUseCase
       ApplicationError.badRequest(AUTH_ERROR_MESSAGES.INVALID_RESET_TOKEN, AUTH_ERROR_CODES.INVALID_RESET_TOKEN);
     }
 
-    const tokenHash = this.tokenService.hashToken(rawToken);
+    const tokenHash = this._tokenService.hashToken(rawToken);
 
-    const existing = await this.passwordResetTokenRepository.findValidByTokenHash(tokenHash);
+    const existing = await this._passwordResetTokenRepository.findValidByTokenHash(tokenHash);
 
     if (!existing) {
-      this.logger.warn(AUTH_LOG_MESSAGES.RESET_PASSWORD_REJECTED);
+      this._logger.warn(AUTH_LOG_MESSAGES.RESET_PASSWORD_REJECTED);
 
       ApplicationError.badRequest(AUTH_ERROR_MESSAGES.INVALID_RESET_TOKEN, AUTH_ERROR_CODES.INVALID_RESET_TOKEN);
     }

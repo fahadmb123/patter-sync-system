@@ -16,6 +16,9 @@
 -keepclassmembers class com.pattersync.mobile.ExternalBrowserPlugin {
     public *;
 }
+-keepclassmembers class * {
+    @com.getcapacitor.PluginMethod <methods>;
+}
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.

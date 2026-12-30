@@ -16,10 +16,10 @@ import { AuthMapper } from '../../mappers/auth.mapper';
 @injectable()
 export class RefreshTokenUseCase implements IUseCase<IRefreshTokenRequestDTO, IRefreshTokenResult> {
   constructor(
-    @inject(DI_TOKENS.AuthRepository) private readonly authRepository: IAuthRepository,
-    @inject(DI_TOKENS.RefreshTokenRepository) private readonly refreshTokenRepository: IRefreshTokenRepository,
-    @inject(DI_TOKENS.TokenService) private readonly tokenService: ITokenService,
-    @inject(DI_TOKENS.Logger) private readonly logger: ILogger,
+    @inject(DI_TOKENS.AuthRepository) private readonly _authRepository: IAuthRepository,
+    @inject(DI_TOKENS.RefreshTokenRepository) private readonly _refreshTokenRepository: IRefreshTokenRepository,
+    @inject(DI_TOKENS.TokenService) private readonly _tokenService: ITokenService,
+    @inject(DI_TOKENS.Logger) private readonly _logger: ILogger,
   ) {}
 
   public async execute(request: IRefreshTokenRequestDTO): Promise<IRefreshTokenResult> {
@@ -29,43 +29,43 @@ export class RefreshTokenUseCase implements IUseCase<IRefreshTokenRequestDTO, IR
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.REFRESH_TOKEN_REQUIRED, AUTH_ERROR_CODES.REFRESH_TOKEN_REQUIRED);
     }
 
-    const payload = this.tokenService.verifyRefreshToken(rawToken);
+    const payload = this._tokenService.verifyRefreshToken(rawToken);
 
-    const tokenHash = this.tokenService.hashToken(rawToken);
+    const tokenHash = this._tokenService.hashToken(rawToken);
 
-    const storedToken = await this.refreshTokenRepository.findByTokenHash(tokenHash);
+    const storedToken = await this._refreshTokenRepository.findByTokenHash(tokenHash);
 
     if (!storedToken) {
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_TOKEN, AUTH_ERROR_CODES.INVALID_TOKEN);
     }
 
     if (storedToken.isRevoked()) {
-      this.logger.warn(AUTH_LOG_MESSAGES.REFRESH_REUSE_DETECTED, { userId: storedToken.userId, tokenId: storedToken.id });
+      this._logger.warn(AUTH_LOG_MESSAGES.REFRESH_REUSE_DETECTED, { userId: storedToken.userId, tokenId: storedToken.id });
 
-      await this.refreshTokenRepository.revokeAllForUser(storedToken.userId);
+      await this._refreshTokenRepository.revokeAllForUser(storedToken.userId);
 
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.REFRESH_TOKEN_REUSED, AUTH_ERROR_CODES.REFRESH_TOKEN_REUSED);
     }
 
     if (storedToken.isExpired()) {
-      await this.refreshTokenRepository.revokeByTokenHash(tokenHash);
+      await this._refreshTokenRepository.revokeByTokenHash(tokenHash);
 
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_TOKEN, AUTH_ERROR_CODES.INVALID_TOKEN);
     }
 
-    const user = await this.authRepository.findById(payload.sub);
+    const user = await this._authRepository.findById(payload.sub);
 
     if (!user) {
-      await this.refreshTokenRepository.revokeByTokenHash(tokenHash);
+      await this._refreshTokenRepository.revokeByTokenHash(tokenHash);
 
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_OR_EXPIRED_TOKEN, AUTH_ERROR_CODES.INVALID_TOKEN);
     }
 
-    await this.refreshTokenRepository.revokeByTokenHash(tokenHash);
+    await this._refreshTokenRepository.revokeByTokenHash(tokenHash);
 
-    const { accessToken, refreshToken } = await issueAuthTokenPair(user, this.tokenService, this.refreshTokenRepository);
+    const { accessToken, refreshToken } = await issueAuthTokenPair(user, this._tokenService, this._refreshTokenRepository);
 
-    this.logger.info(AUTH_LOG_MESSAGES.REFRESH_COMPLETED, { userId: user.id });
+    this._logger.info(AUTH_LOG_MESSAGES.REFRESH_COMPLETED, { userId: user.id });
 
     return { accessToken, refreshToken, response: AuthMapper.toRefreshTokenResponseDTO(user) };
   }

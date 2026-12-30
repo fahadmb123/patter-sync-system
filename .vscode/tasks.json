@@ -52,7 +52,7 @@
     {
       "label": "Mobile: Dev",
       "type": "shell",
-      "command": "npm run dev -- --port 5174 --strictPort",
+      "command": "npm run dev -- --host --port 5174 --strictPort",
       "options": {
         "cwd": "${workspaceFolder}/mobile"
       },
@@ -74,9 +74,34 @@
       }
     },
     {
+      "label": "Mobile: Android Live Reload",
+      "type": "shell",
+      "command": "npm run dev:mobile",
+      "options": {
+        "cwd": "${workspaceFolder}/mobile"
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "capacitor-mobile",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "VITE v",
+          "endsPattern": "(App running with live reload|Local:)"
+        }
+      },
+      "presentation": {
+        "group": "dev",
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
       "label": "Web: Dev",
       "type": "shell",
-      "command": "npm run dev -- --port 5175 --strictPort",
+      "command": "npm run dev -- --host --port 5175 --strictPort",
       "options": {
         "cwd": "${workspaceFolder}/web"
       },

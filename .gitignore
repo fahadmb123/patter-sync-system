@@ -13,6 +13,7 @@ release/
 # Environment & secrets
 .env
 .env.*
+keystore.properties
 *.jks
 *.keystore
 

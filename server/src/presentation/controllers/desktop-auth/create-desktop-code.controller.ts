@@ -10,7 +10,7 @@ import { BaseController } from '../base.controller';
 export class CreateDesktopAuthCodeController extends BaseController {
   constructor(
     @inject(DI_TOKENS.CreateDesktopAuthCodeUseCase)
-    private readonly createDesktopAuthCodeUseCase: IUseCase<
+    private readonly _createDesktopAuthCodeUseCase: IUseCase<
       ICreateDesktopCodeRequestDTO,
       ICreateDesktopCodeResponseDTO
     >,
@@ -25,7 +25,7 @@ export class CreateDesktopAuthCodeController extends BaseController {
 
     this.sendResponse(
       res,
-      await this.createDesktopAuthCodeUseCase.execute({ userId: authUser.sub, state, codeChallenge }),
+      await this._createDesktopAuthCodeUseCase.execute({ userId: authUser.sub, state, codeChallenge }),
     );
   }
 }

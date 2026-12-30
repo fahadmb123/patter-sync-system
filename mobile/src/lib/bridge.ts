@@ -392,7 +392,7 @@ export async function openExternalUrl(url: string): Promise<boolean> {
     if (Capacitor.getPlatform() === 'android') {
       if (!Capacitor.isPluginAvailable('ExternalBrowser')) {
         throw new Error(
-          'External browser launcher is not ready. Rebuild and reinstall the Android app from Android Studio.',
+          "Can't open your browser right now. Please update or reinstall PatterSync and try again.",
         );
       }
       await ExternalBrowser.open({ url });

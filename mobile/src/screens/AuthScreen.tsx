@@ -83,7 +83,7 @@ export function AuthScreen({
               {errorMessage && (
                 <div
                   role="alert"
-                  className="w-full mt-1 rounded-xl bg-error-container text-on-error-container px-3.5 py-2.5 font-body text-label-sm font-semibold"
+                  className="w-full mt-1 rounded-xl bg-error-container text-on-error-container px-3.5 py-2.5 font-body text-label-sm font-semibold leading-relaxed break-words"
                 >
                   {errorMessage}
                 </div>
