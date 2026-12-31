@@ -16,18 +16,24 @@ import {
 } from '../data/desktopConfig';
 import { useTransientState } from '../hooks';
 import {
+  checkDesktopUpdates,
   chooseStorageFolder,
   formatByteSize,
   getAutoCopy,
+  getDesktopVersion,
   getLegacyCopyMode,
   getStorageEstimate,
   getStorageLocation,
   hasStorageFolderBridge,
+  installDesktopUpdate,
   isElectronRuntime,
+  openExternalUrl,
   openStorageFolder,
   requestPersistentStorage,
   setAutoCopy as persistAutoCopy,
   setLegacyCopyMode,
+  subscribeDesktopUpdateStatus,
+  type DesktopUpdateStatus,
   type StorageEstimateInfo,
 } from '../lib/bridge';
 import { syncTranscriptFolderBackups } from '../storage/transcriptDb';
@@ -67,26 +73,38 @@ export function SettingsPage({
   const [storagePath, setStoragePath] = useState('');
   const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>(EMPTY_STORAGE_INFO);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
+  const [appVersion, setAppVersion] = useState('1.0.0');
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updateState, setUpdateState] = useState<DesktopUpdateStatus | null>(null);
   const electronAvailable = isElectronRuntime();
   const folderBridgeReady = hasStorageFolderBridge();
 
   const { value: folderChanged, trigger: triggerFolderChanged } = useTransientState<boolean>(1600);
-  const { value: checkedUpdates, trigger: triggerUpdates } = useTransientState<boolean>(1800);
+  const { value: checkedUpdates, trigger: triggerUpdates } = useTransientState<boolean>(2200);
 
   useEffect(() => {
     let active = true;
     void (async () => {
       await requestPersistentStorage();
-      const [location, estimate] = await Promise.all([
+      const [location, estimate, version] = await Promise.all([
         getStorageLocation(),
         getStorageEstimate(),
+        getDesktopVersion(),
       ]);
       if (!active) return;
       setStoragePath(location);
       setStorageInfo(estimate);
+      setAppVersion(version);
     })();
+
+    const unsubscribe = subscribeDesktopUpdateStatus((status) => {
+      if (!active) return;
+      setUpdateState(status);
+    });
+
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
 
@@ -126,6 +144,20 @@ export function SettingsPage({
       setStorageNotice('Unable to open folder in File Explorer.');
     }
   }, []);
+
+  const handleCheckForUpdates = useCallback(async () => {
+    if (checkingUpdates) return;
+    setCheckingUpdates(true);
+    try {
+      const result = await checkDesktopUpdates();
+      setUpdateState(result);
+      if (result.status === 'up-to-date') {
+        triggerUpdates(true);
+      }
+    } finally {
+      setCheckingUpdates(false);
+    }
+  }, [checkingUpdates, triggerUpdates]);
 
   return (
     <main className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden desktop-scroll flex flex-col py-1 sm:py-gutter-sm pb-4 sm:pb-gutter-lg px-0.5 sm:px-2">
@@ -295,17 +327,55 @@ export function SettingsPage({
             <div className="flex flex-wrap items-center gap-3.5">
               <BrandLogo size="md" subtitle="Desktop Companion" />
               <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
-                v1.0.0
+                v{appVersion}
               </span>
+              {updateState?.status === 'error' && updateState.message && (
+                <span className="font-body text-label-sm text-error">{updateState.message}</span>
+              )}
             </div>
 
-            <ActionButton
-              variant="glass"
-              size="md"
-              onClick={() => triggerUpdates(true)}
-            >
-              {checkedUpdates ? 'Up to date' : 'Check for Updates'}
-            </ActionButton>
+            {updateState?.status === 'downloaded' ? (
+              <ActionButton
+                variant="primary"
+                size="md"
+                icon={<MaterialIcon name="restart_alt" className="text-[16px]" />}
+                onClick={() => void installDesktopUpdate()}
+              >
+                {updateState.latestVersion
+                  ? `Restart & Update (v${updateState.latestVersion})`
+                  : 'Restart & Update'}
+              </ActionButton>
+            ) : updateState?.status === 'downloading' ? (
+              <ActionButton variant="glass" size="md" disabled>
+                {updateState.latestVersion
+                  ? `Downloading v${updateState.latestVersion}...`
+                  : 'Downloading update...'}
+              </ActionButton>
+            ) : updateState?.status === 'update-available' && updateState.downloadUrl ? (
+              <ActionButton
+                variant="primary"
+                size="md"
+                icon={<MaterialIcon name="download" className="text-[16px]" />}
+                onClick={() => void openExternalUrl(updateState.downloadUrl!)}
+              >
+                {updateState.latestVersion
+                  ? `Download Update (v${updateState.latestVersion})`
+                  : 'Download Update'}
+              </ActionButton>
+            ) : (
+              <ActionButton
+                variant="glass"
+                size="md"
+                disabled={checkingUpdates}
+                onClick={() => void handleCheckForUpdates()}
+              >
+                {checkingUpdates
+                  ? 'Checking for updates...'
+                  : checkedUpdates
+                    ? 'Up to date'
+                    : 'Check for Updates'}
+              </ActionButton>
+            )}
           </GlassCard>
         </div>
       </div>

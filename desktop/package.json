@@ -49,7 +49,7 @@
     "publish": {
       "provider": "github",
       "owner": "fahadmb123",
-      "repo": "pattersync"
+      "repo": "patter-sync-system"
     }
   },
   "dependencies": {

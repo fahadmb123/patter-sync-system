@@ -19,6 +19,10 @@ const IPC_CHANNELS = {
   storageWriteTranscript: 'storage:write-transcript',
   documentExportDocx: 'document:export-docx',
   documentExportPdf: 'document:export-pdf',
+  appGetVersion: 'app:get-version',
+  appCheckUpdates: 'app:check-for-updates',
+  appInstallUpdate: 'app:install-update',
+  appUpdateStatus: 'app:update-status',
 } as const;
 
 interface TranscriptBackupPayload {
@@ -46,6 +50,14 @@ interface ExportPdfPayload {
   text: string;
   createdAt: number;
   suggestedName: string;
+}
+
+interface DesktopUpdateStatus {
+  status: 'up-to-date' | 'update-available' | 'downloading' | 'downloaded' | 'error';
+  currentVersion: string;
+  latestVersion?: string;
+  downloadUrl?: string;
+  message?: string;
 }
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -84,4 +96,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke(IPC_CHANNELS.documentExportDocx, payload),
   exportPdfFile: (payload: ExportPdfPayload): Promise<ExportFileResult> =>
     ipcRenderer.invoke(IPC_CHANNELS.documentExportPdf, payload),
+  getAppVersion: (): Promise<string> => ipcRenderer.invoke(IPC_CHANNELS.appGetVersion),
+  checkForUpdates: (): Promise<DesktopUpdateStatus> =>
+    ipcRenderer.invoke(IPC_CHANNELS.appCheckUpdates),
+  installUpdate: (): Promise<boolean> => ipcRenderer.invoke(IPC_CHANNELS.appInstallUpdate),
+  onUpdateStatus: (callback: (status: DesktopUpdateStatus) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, status: DesktopUpdateStatus): void => {
+      callback(status);
+    };
+    ipcRenderer.on(IPC_CHANNELS.appUpdateStatus, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.appUpdateStatus, listener);
+  },
 });

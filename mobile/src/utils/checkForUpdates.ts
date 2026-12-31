@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { openExternalUrl } from '../lib/bridge';
 
 const GITHUB_LATEST_RELEASE_URL =
-  'https://api.github.com/repos/fahadmb123/pattersync/releases/latest';
+  'https://api.github.com/repos/fahadmb123/patter-sync-system/releases/latest';
 const REQUEST_TIMEOUT_MS = 8000;
 
 export interface InstalledAppVersion {

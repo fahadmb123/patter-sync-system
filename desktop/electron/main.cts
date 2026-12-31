@@ -7,10 +7,20 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const CUSTOM_PROTOCOL = 'pattersync';
+const GITHUB_RELEASES_API_URL =
+  'https://api.github.com/repos/fahadmb123/patter-sync-system/releases/latest';
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['https:', 'http:']);
 const SESSION_FILENAME = 'session.enc';
 const STORAGE_CONFIG_FILENAME = 'storage-config.json';
 const DEFAULT_TRANSCRIPTS_DIRNAME = 'PatterSync Transcripts';
+
+export interface DesktopUpdateStatus {
+  status: 'up-to-date' | 'update-available' | 'downloading' | 'downloaded' | 'error';
+  currentVersion: string;
+  latestVersion?: string;
+  downloadUrl?: string;
+  message?: string;
+}
 
 const IPC_CHANNELS = {
   windowMinimize: 'window:minimize',
@@ -29,11 +39,112 @@ const IPC_CHANNELS = {
   storageWriteTranscript: 'storage:write-transcript',
   documentExportDocx: 'document:export-docx',
   documentExportPdf: 'document:export-pdf',
+  appGetVersion: 'app:get-version',
+  appCheckUpdates: 'app:check-for-updates',
+  appInstallUpdate: 'app:install-update',
+  appUpdateStatus: 'app:update-status',
 } as const;
 
 let mainWindow: BrowserWindow | null = null;
 let pendingDeepLink: string | null = null;
 let rendererAuthListenerReady = false;
+let currentUpdateStatus: DesktopUpdateStatus | null = null;
+
+function emitUpdateStatus(statusPayload: DesktopUpdateStatus): void {
+  currentUpdateStatus = statusPayload;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(IPC_CHANNELS.appUpdateStatus, statusPayload);
+  }
+}
+
+function normalizeSemver(raw: string): number[] | null {
+  const cleaned = raw.trim().replace(/^v/i, '').split('-')[0]?.split('+')[0]?.trim();
+  if (!cleaned) return null;
+  const parts = cleaned.split('.');
+  if (parts.length === 0 || parts.length > 3) return null;
+  const parsed = [0, 0, 0];
+  for (let i = 0; i < parts.length; i += 1) {
+    if (!/^\d+$/.test(parts[i])) return null;
+    parsed[i] = Number.parseInt(parts[i], 10);
+  }
+  return parsed;
+}
+
+function isNewerSemver(remoteRaw: string, localRaw: string): boolean {
+  const remote = normalizeSemver(remoteRaw);
+  const local = normalizeSemver(localRaw);
+  if (!remote || !local) return false;
+  for (let i = 0; i < 3; i += 1) {
+    if (remote[i] !== local[i]) return remote[i] > local[i];
+  }
+  return false;
+}
+
+async function fetchLatestWindowsReleaseFallback(
+  currentVersion: string,
+): Promise<DesktopUpdateStatus> {
+  try {
+    const response = await fetch(GITHUB_RELEASES_API_URL, {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!response.ok) {
+      return {
+        status: 'error',
+        currentVersion,
+        message: 'Unable to check for updates right now.',
+      };
+    }
+
+    const payload = (await response.json()) as {
+      tag_name?: unknown;
+      draft?: unknown;
+      prerelease?: unknown;
+      assets?: unknown;
+    };
+    if (payload.draft === true || payload.prerelease === true) {
+      return { status: 'up-to-date', currentVersion };
+    }
+
+    const tagName = typeof payload.tag_name === 'string' ? payload.tag_name.trim() : '';
+    const latestVersion = tagName.replace(/^v/i, '');
+    if (!latestVersion || !isNewerSemver(latestVersion, currentVersion)) {
+      return { status: 'up-to-date', currentVersion };
+    }
+
+    const assets = Array.isArray(payload.assets) ? payload.assets : [];
+    let downloadUrl: string | undefined;
+    for (const item of assets) {
+      if (!item || typeof item !== 'object') continue;
+      const candidate = item as { name?: unknown; browser_download_url?: unknown };
+      const name = typeof candidate.name === 'string' ? candidate.name.toLowerCase() : '';
+      const url =
+        typeof candidate.browser_download_url === 'string'
+          ? candidate.browser_download_url.trim()
+          : '';
+      if (name.endsWith('.exe') && url.startsWith('https://')) {
+        downloadUrl = url;
+        break;
+      }
+    }
+
+    if (!downloadUrl) {
+      return { status: 'up-to-date', currentVersion };
+    }
+
+    return {
+      status: 'update-available',
+      currentVersion,
+      latestVersion,
+      downloadUrl,
+    };
+  } catch {
+    return {
+      status: 'error',
+      currentVersion,
+      message: 'Unable to check for updates. Check your internet connection.',
+    };
+  }
+}
 
 function getSessionFilePath(): string {
   return path.join(app.getPath('userData'), SESSION_FILENAME);
@@ -563,6 +674,47 @@ function registerIpcHandlers(): void {
       }
     },
   );
+
+  ipcMain.handle(IPC_CHANNELS.appGetVersion, (): string => app.getVersion());
+
+  ipcMain.handle(IPC_CHANNELS.appCheckUpdates, async (): Promise<DesktopUpdateStatus> => {
+    const currentVersion = app.getVersion();
+    if (currentUpdateStatus?.status === 'downloaded') {
+      return currentUpdateStatus;
+    }
+
+    if (app.isPackaged) {
+      try {
+        const result = await autoUpdater.checkForUpdates();
+        const remoteVersion = result?.updateInfo?.version?.trim();
+        if (remoteVersion && isNewerSemver(remoteVersion, currentVersion)) {
+          const nextStatus: DesktopUpdateStatus = currentUpdateStatus ?? {
+            status: 'downloading',
+            currentVersion,
+            latestVersion: remoteVersion.replace(/^v/i, ''),
+          };
+          return nextStatus;
+        }
+        const upToDate: DesktopUpdateStatus = { status: 'up-to-date', currentVersion };
+        emitUpdateStatus(upToDate);
+        return upToDate;
+      } catch {
+        const fallback = await fetchLatestWindowsReleaseFallback(currentVersion);
+        emitUpdateStatus(fallback);
+        return fallback;
+      }
+    }
+
+    const fallback = await fetchLatestWindowsReleaseFallback(currentVersion);
+    emitUpdateStatus(fallback);
+    return fallback;
+  });
+
+  ipcMain.handle(IPC_CHANNELS.appInstallUpdate, (): boolean => {
+    if (!app.isPackaged) return false;
+    autoUpdater.quitAndInstall();
+    return true;
+  });
 }
 
 function resolveWindowIconPath(): string | undefined {
@@ -666,6 +818,37 @@ if (!gotLock) {
     registerIpcHandlers();
     createMainWindow();
     if (app.isPackaged) {
+      autoUpdater.on('update-available', (info) => {
+        emitUpdateStatus({
+          status: 'downloading',
+          currentVersion: app.getVersion(),
+          latestVersion: info.version?.replace(/^v/i, ''),
+        });
+      });
+
+      autoUpdater.on('update-not-available', () => {
+        emitUpdateStatus({
+          status: 'up-to-date',
+          currentVersion: app.getVersion(),
+        });
+      });
+
+      autoUpdater.on('update-downloaded', (info) => {
+        emitUpdateStatus({
+          status: 'downloaded',
+          currentVersion: app.getVersion(),
+          latestVersion: info.version?.replace(/^v/i, ''),
+        });
+      });
+
+      autoUpdater.on('error', () => {
+        currentUpdateStatus = {
+          status: 'error',
+          currentVersion: app.getVersion(),
+          message: 'Unable to check for updates right now.',
+        };
+      });
+
       void autoUpdater.checkForUpdatesAndNotify().catch(() => {});
     }
 

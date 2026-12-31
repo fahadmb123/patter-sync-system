@@ -43,6 +43,14 @@ export interface ExportPdfPayload {
   suggestedName: string;
 }
 
+export interface DesktopUpdateStatus {
+  status: 'up-to-date' | 'update-available' | 'downloading' | 'downloaded' | 'error';
+  currentVersion: string;
+  latestVersion?: string;
+  downloadUrl?: string;
+  message?: string;
+}
+
 interface ElectronBridge {
   isElectron?: boolean;
   minimize?: () => void;
@@ -61,6 +69,10 @@ interface ElectronBridge {
   writeTranscriptBackup?: (payload: TranscriptBackupPayload) => Promise<boolean>;
   exportDocxFile?: (payload: ExportDocxPayload) => Promise<DocumentExportResult>;
   exportPdfFile?: (payload: ExportPdfPayload) => Promise<DocumentExportResult>;
+  getAppVersion?: () => Promise<string>;
+  checkForUpdates?: () => Promise<DesktopUpdateStatus>;
+  installUpdate?: () => Promise<boolean>;
+  onUpdateStatus?: (callback: (status: DesktopUpdateStatus) => void) => () => void;
 }
 
 declare global {
@@ -482,6 +494,56 @@ export async function exportPdfDocument(
   return null;
 }
 
+export async function getDesktopVersion(): Promise<string> {
+  if (window.electronAPI?.getAppVersion) {
+    try {
+      const version = await window.electronAPI.getAppVersion();
+      if (version?.trim()) return version.trim();
+    } catch {
+      return '1.0.0';
+    }
+  }
+  return '1.0.0';
+}
+
+export async function checkDesktopUpdates(): Promise<DesktopUpdateStatus> {
+  if (window.electronAPI?.checkForUpdates) {
+    try {
+      return await window.electronAPI.checkForUpdates();
+    } catch {
+      return {
+        status: 'error',
+        currentVersion: await getDesktopVersion(),
+        message: 'Unable to check for updates right now.',
+      };
+    }
+  }
+  return {
+    status: 'up-to-date',
+    currentVersion: '1.0.0',
+  };
+}
+
+export async function installDesktopUpdate(): Promise<boolean> {
+  if (window.electronAPI?.installUpdate) {
+    try {
+      return await window.electronAPI.installUpdate();
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function subscribeDesktopUpdateStatus(
+  callback: (status: DesktopUpdateStatus) => void,
+): () => void {
+  if (!window.electronAPI?.onUpdateStatus) {
+    return () => {};
+  }
+  return window.electronAPI.onUpdateStatus(callback);
+}
+
 export const bridge = {
   isElectronRuntime,
   copyToClipboard,
@@ -500,4 +562,8 @@ export const bridge = {
   writeTranscriptBackupFile,
   exportDocxDocument,
   exportPdfDocument,
+  getDesktopVersion,
+  checkDesktopUpdates,
+  installDesktopUpdate,
+  subscribeDesktopUpdateStatus,
 };
