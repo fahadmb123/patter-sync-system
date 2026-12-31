@@ -1,14 +1,27 @@
+import {
+  FALLBACK_ANDROID_ASSET,
+  FALLBACK_RELEASES,
+  FALLBACK_WINDOWS_ASSET,
+  type ParsedRelease,
+} from '../../../config/releases';
 import { Container, Section } from '../../../shared/components/layout';
 import { ActionButton, GlassCard, MaterialIcon, WindowsIcon } from '../../../shared/components/ui';
-import { HERO_METRICS, LATEST_ARTIFACTS } from '../data';
+import { HERO_METRICS } from '../data';
 import { DesktopPreviewCard } from './DesktopPreviewCard';
 
 interface HeroSectionProps {
+  latestRelease?: ParsedRelease;
   downloadNote: string | null;
   onDownload: (artifact: string) => void;
 }
 
-export function HeroSection({ downloadNote, onDownload }: HeroSectionProps) {
+export function HeroSection({
+  latestRelease = FALLBACK_RELEASES[0],
+  downloadNote,
+  onDownload,
+}: HeroSectionProps) {
+  const winAsset = latestRelease.windowsAsset ?? FALLBACK_WINDOWS_ASSET;
+  const apkAsset = latestRelease.androidAsset ?? FALLBACK_ANDROID_ASSET;
   return (
     <Section
       surface="grid-top"
@@ -30,11 +43,11 @@ export function HeroSection({ downloadNote, onDownload }: HeroSectionProps) {
             variant="primary"
             size="lg"
             fullWidthOnMobile
-            href={LATEST_ARTIFACTS.windows.downloadUrl}
+            href={winAsset.downloadUrl}
             target="_blank"
             rel="noreferrer"
             icon={<WindowsIcon className="w-4 h-4 shrink-0" />}
-            onClick={() => onDownload(LATEST_ARTIFACTS.windows.artifact)}
+            onClick={() => onDownload(winAsset.name)}
           >
             Download for Windows (.exe)
           </ActionButton>
@@ -43,11 +56,11 @@ export function HeroSection({ downloadNote, onDownload }: HeroSectionProps) {
             variant="glass"
             size="lg"
             fullWidthOnMobile
-            href={LATEST_ARTIFACTS.android.downloadUrl}
+            href={apkAsset.downloadUrl}
             target="_blank"
             rel="noreferrer"
             icon={<MaterialIcon name="android" className="text-[18px] shrink-0" />}
-            onClick={() => onDownload(LATEST_ARTIFACTS.android.artifact)}
+            onClick={() => onDownload(apkAsset.name)}
           >
             Download for Android (.apk)
           </ActionButton>
@@ -56,7 +69,7 @@ export function HeroSection({ downloadNote, onDownload }: HeroSectionProps) {
         <p className="font-body font-semibold text-label-sm text-on-surface-variant tabular-nums">
           {downloadNote
             ? `Preparing ${downloadNote} via GitHub Releases`
-            : 'Free Forever • Zero Cloud Lock-in • Windows & Android • v1.0.0'}
+            : `Free Forever • Zero Cloud Lock-in • Windows & Android • ${latestRelease.version}`}
         </p>
       </div>
 
@@ -65,7 +78,7 @@ export function HeroSection({ downloadNote, onDownload }: HeroSectionProps) {
         className="inline-flex flex-wrap items-center justify-center gap-gutter-sm px-4 sm:px-gutter-lg py-2.5 rounded-full glass-tier-3 text-on-surface hover:bg-surface/80 transition-colors duration-state-change"
       >
         <span className="font-body font-bold text-label-sm">
-          Windows v1.0.0 &amp; Android v1.0.0 &bull; View Full Release Details
+          Windows {latestRelease.version} &amp; Android {latestRelease.version} &bull; View Full Release Details
         </span>
         <MaterialIcon name="arrow_downward" className="text-[16px] text-primary" />
       </a>

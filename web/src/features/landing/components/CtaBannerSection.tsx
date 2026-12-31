@@ -1,12 +1,22 @@
+import {
+  FALLBACK_RELEASES,
+  FALLBACK_WINDOWS_ASSET,
+  GITHUB_REPO_URL,
+  type ParsedRelease,
+} from '../../../config/releases';
 import { Section } from '../../../shared/components/layout';
 import { ActionButton } from '../../../shared/components/ui';
-import { LATEST_ARTIFACTS, SITE_LINKS } from '../data';
 
 interface CtaBannerSectionProps {
+  latestRelease?: ParsedRelease;
   onDownload: (artifact: string) => void;
 }
 
-export function CtaBannerSection({ onDownload }: CtaBannerSectionProps) {
+export function CtaBannerSection({
+  latestRelease = FALLBACK_RELEASES[0],
+  onDownload,
+}: CtaBannerSectionProps) {
+  const winAsset = latestRelease.windowsAsset ?? FALLBACK_WINDOWS_ASSET;
   return (
     <Section spacing="compact">
       <div className="rounded-2xl bg-banner-sapphire p-6 sm:p-card-pad md:p-section text-center flex flex-col items-center gap-gutter-lg text-on-primary">
@@ -27,10 +37,10 @@ export function CtaBannerSection({ onDownload }: CtaBannerSectionProps) {
             variant="surface"
             size="lg"
             fullWidthOnMobile
-            href={LATEST_ARTIFACTS.windows.downloadUrl}
+            href={winAsset.downloadUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={() => onDownload(LATEST_ARTIFACTS.windows.artifact)}
+            onClick={() => onDownload(winAsset.name)}
           >
             Download for Windows
           </ActionButton>
@@ -39,7 +49,7 @@ export function CtaBannerSection({ onDownload }: CtaBannerSectionProps) {
             variant="banner-outline"
             size="lg"
             fullWidthOnMobile
-            href={SITE_LINKS.github}
+            href={GITHUB_REPO_URL}
             target="_blank"
             rel="noreferrer"
           >

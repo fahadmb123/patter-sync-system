@@ -1,3 +1,10 @@
+import {
+  ANDROID_DOWNLOAD_URL,
+  GITHUB_RELEASES_URL,
+  GITHUB_REPO_URL,
+  WINDOWS_DOWNLOAD_URL,
+} from '../../../config/releases';
+
 export interface NavLinkItem {
   href: string;
   label: string;
@@ -9,12 +16,10 @@ export interface HighlightMetric {
 }
 
 export const SITE_LINKS = {
-  github: 'https://github.com/fahadmb123/patter-sync-system',
-  releases: 'https://github.com/fahadmb123/patter-sync-system/releases',
-  androidApk:
-    'https://github.com/fahadmb123/patter-sync-system/releases/latest/download/PatterSync-v1.0.0.apk',
-  windowsInstaller:
-    'https://github.com/fahadmb123/patter-sync-system/releases/latest/download/PatterSync-Setup-1.0.0.exe',
+  github: GITHUB_REPO_URL,
+  releases: GITHUB_RELEASES_URL,
+  androidApk: ANDROID_DOWNLOAD_URL,
+  windowsInstaller: WINDOWS_DOWNLOAD_URL,
 } as const;
 
 export const NAV_LINKS: NavLinkItem[] = [

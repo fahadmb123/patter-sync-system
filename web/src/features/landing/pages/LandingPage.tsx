@@ -7,7 +7,7 @@ import {
   ReleasesSection,
   WorkflowSection,
 } from '../components';
-import { useDownloadNotice } from '../hooks';
+import { useDownloadNotice, useGitHubReleases } from '../hooks';
 
 interface LandingPageProps {
   onNavigateLogin?: () => void;
@@ -15,18 +15,31 @@ interface LandingPageProps {
 
 export function LandingPage({ onNavigateLogin }: LandingPageProps) {
   const { downloadNote, triggerDownload } = useDownloadNotice();
+  const { releases, latestRelease, isLoading } = useGitHubReleases();
 
   return (
     <PageLayout onOpenAuth={onNavigateLogin}>
-      <HeroSection downloadNote={downloadNote} onDownload={triggerDownload} />
+      <HeroSection
+        latestRelease={latestRelease}
+        downloadNote={downloadNote}
+        onDownload={triggerDownload}
+      />
 
       <MobileShowcaseSection />
       <DesktopKarthikaSection />
 
       <WorkflowSection />
-      <CtaBannerSection onDownload={triggerDownload} />
+      <CtaBannerSection
+        latestRelease={latestRelease}
+        onDownload={triggerDownload}
+      />
 
-      <ReleasesSection onDownload={triggerDownload} />
+      <ReleasesSection
+        releases={releases}
+        latestRelease={latestRelease}
+        isLoading={isLoading}
+        onDownload={triggerDownload}
+      />
     </PageLayout>
   );
 }
