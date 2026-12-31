@@ -161,7 +161,7 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
               />
             </button>
             <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full glass-tier-3 font-mono text-[11px] font-medium text-on-surface-variant">
-              {outputEncoding === 'karthika' ? 'ML-TT Karthika Mode' : 'Unicode Malayalam'}
+              {outputEncoding === 'karthika' ? 'ISM 3.00 · ML-TTKarthika' : 'Unicode Malayalam'}
             </span>
           </div>
 
@@ -252,7 +252,11 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
           <div className="w-full max-w-4xl 2xl:max-w-5xl min-h-[72px] sm:min-h-[96px] flex flex-col items-center justify-center gap-2.5 sm:gap-3 px-2">
             {outputEncoding === 'karthika' ? (
               <div className="w-full max-w-3xl flex flex-col gap-2.5 text-left">
-                <KarthikaBlock code={karthikaText} label="ML-TT Karthika Output" />
+                <KarthikaBlock
+                  code={karthikaText}
+                  unicodeText={[committedText.trim(), interimText.trim()].filter(Boolean).join(' ')}
+                  label="ISM · ML-TTKarthika Output"
+                />
                 {hasAnyText && (
                   <UnicodeTranscript
                     committedText={committedText}
@@ -317,7 +321,7 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
               {copiedKey === 'active'
                 ? 'Copied!'
                 : outputEncoding === 'karthika'
-                  ? 'Copy ML-TT Karthika'
+                  ? 'Copy ISM (ML-TT)'
                   : 'Copy'}
             </ActionButton>
           </div>

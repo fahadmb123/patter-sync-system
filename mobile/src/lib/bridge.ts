@@ -107,7 +107,7 @@ export function clearMobileSessionId(): void {
 
 export function getTranscriptText(entry: MobileTranscript, syncMode: SyncMode): string {
   if (syncMode === 'karthika') {
-    return entry.karthika || formatTranscriptOutput(entry.unicode, 'karthika');
+    return formatTranscriptOutput(entry.unicode, 'karthika') || entry.karthika;
   }
   return entry.unicode;
 }
@@ -288,9 +288,25 @@ export function setAutoSend(enabled: boolean): void {
 
 
 
-export async function copyToClipboard(text: string): Promise<boolean> {
+export interface RichClipboardOptions {
+  html?: string;
+}
+
+export async function copyToClipboard(
+  text: string,
+  options?: RichClipboardOptions,
+): Promise<boolean> {
   if (!text) return false;
   try {
+    if (options?.html && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain': new Blob([text], { type: 'text/plain' }),
+          'text/html': new Blob([options.html], { type: 'text/html' }),
+        }),
+      ]);
+      return true;
+    }
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
       return true;

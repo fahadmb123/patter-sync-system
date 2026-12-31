@@ -12,6 +12,7 @@ import { MOBILE_ENCODING_OPTIONS } from '../data/navigation';
 import { useCopyFeedback } from '../hooks';
 import { getTranscriptText, type PairingState } from '../lib/bridge';
 import type { MobileTranscript, SyncMode } from '../lib/mockData';
+import { buildMlttKarthikaClipboardPayload } from '../utils/mlttKarthikaConverter';
 
 interface SpeakScreenProps {
   pairing: PairingState;
@@ -107,6 +108,11 @@ export const SpeakScreen = memo(function SpeakScreen({
 
   const handleCopy = useCallback(
     (entry: MobileTranscript) => {
+      if (syncMode === 'karthika' && entry.unicode.trim()) {
+        const rich = buildMlttKarthikaClipboardPayload(entry.unicode);
+        void copy(rich.text, 'current', { html: rich.html });
+        return;
+      }
       void copy(getTranscriptText(entry, syncMode), 'current');
     },
     [copy, syncMode],

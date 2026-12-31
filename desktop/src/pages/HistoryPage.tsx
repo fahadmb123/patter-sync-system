@@ -16,7 +16,10 @@ import {
   formatTranscriptTimestamp,
   type SavedTranscript,
 } from '../storage/transcriptDb';
-import { convertUnicodeToMlttKarthika } from '../utils/mlttKarthikaConverter';
+import {
+  buildMlttKarthikaClipboardPayload,
+  convertUnicodeToMlttKarthika,
+} from '../utils/mlttKarthikaConverter';
 
 interface HistoryPageProps {
   entries: SavedTranscript[];
@@ -66,7 +69,12 @@ export function HistoryPage({
   }, [entries]);
 
   const handleCopy = useCallback(
-    (key: string, text: string) => {
+    (key: string, text: string, encoding: 'unicode' | 'karthika' = 'unicode') => {
+      if (encoding === 'karthika') {
+        const rich = buildMlttKarthikaClipboardPayload(text);
+        void copy(rich.text, key, { html: rich.html, rtf: rich.rtf });
+        return;
+      }
       void copy(text, key);
     },
     [copy],

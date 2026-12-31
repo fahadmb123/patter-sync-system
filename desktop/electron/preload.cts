@@ -7,6 +7,7 @@ const IPC_CHANNELS = {
   windowMaximize: 'window:maximize',
   windowClose: 'window:close',
   clipboardWriteText: 'clipboard:write-text',
+  clipboardWriteRich: 'clipboard:write-rich',
   shellOpenExternal: 'shell:open-external',
   authDeepLink: 'auth:deep-link',
   authConsumePendingDeepLink: 'auth:consume-pending-deep-link',
@@ -45,11 +46,25 @@ interface ExportDocxPayload {
   suggestedName: string;
 }
 
+interface ExportPdfSegment {
+  kind: 'karthika' | 'latin';
+  text: string;
+}
+
+interface RichClipboardPayload {
+  text: string;
+  html?: string;
+  rtf?: string;
+}
+
 interface ExportPdfPayload {
   title: string;
   text: string;
   createdAt: number;
   suggestedName: string;
+  encoding?: 'unicode' | 'karthika';
+  titleSegments?: ExportPdfSegment[];
+  paragraphSegments?: ExportPdfSegment[][];
 }
 
 interface DesktopUpdateStatus {
@@ -67,6 +82,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   close: (): void => ipcRenderer.send(IPC_CHANNELS.windowClose),
   copyText: (text: string): Promise<boolean> =>
     ipcRenderer.invoke(IPC_CHANNELS.clipboardWriteText, text),
+  copyRich: (payload: RichClipboardPayload): Promise<boolean> =>
+    ipcRenderer.invoke(IPC_CHANNELS.clipboardWriteRich, payload),
   openExternal: (url: string): Promise<boolean> =>
     ipcRenderer.invoke(IPC_CHANNELS.shellOpenExternal, url),
   onAuthCallback: (callback: (callbackUrl: string) => void): (() => void) => {

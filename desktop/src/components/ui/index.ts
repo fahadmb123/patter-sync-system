@@ -13,4 +13,9 @@ export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { StatusBadge, type StatusTone } from './StatusBadge';
 export { TextInput } from './TextInput';
 export { ToggleSwitch } from './ToggleSwitch';
-export { KarthikaBlock, UnicodeTranscript } from './TranscriptText';
+export {
+  KarthikaBlock,
+  KarthikaGlyphText,
+  UnicodeTranscript,
+  useIsMlttFontAvailable,
+} from './TranscriptText';

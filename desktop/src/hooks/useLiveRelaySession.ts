@@ -29,6 +29,7 @@ import {
   type SavedTranscript,
 } from '../storage/transcriptDb';
 import {
+  buildMlttKarthikaClipboardPayload,
   convertUnicodeToMlttKarthika,
   formatTranscriptOutput,
   hasMlttKarthikaConverter,
@@ -339,12 +340,15 @@ export function useLiveRelaySession({
         setCommittedText(nextCommitted);
 
         if (autoCopyRef.current) {
-          const formatted = formatTranscriptOutput(
-            nextCommitted,
-            outputEncodingRef.current,
-            karthikaConverterRef.current,
-          );
-          void copy(formatted, 'active');
+          if (outputEncodingRef.current === 'karthika') {
+            const rich = buildMlttKarthikaClipboardPayload(
+              nextCommitted,
+              karthikaConverterRef.current,
+            );
+            void copy(rich.text, 'active', { html: rich.html, rtf: rich.rtf });
+          } else {
+            void copy(nextCommitted, 'active');
+          }
         }
         return;
       }
@@ -451,16 +455,22 @@ export function useLiveRelaySession({
   }, []);
 
   const handleCopyActive = useCallback(() => {
+    if (outputEncoding === 'karthika') {
+      const rich = buildMlttKarthikaClipboardPayload(fullUnicodeText, karthikaConverter);
+      void copy(rich.text, 'active', { html: rich.html, rtf: rich.rtf });
+      return;
+    }
     void copy(activeFormattedOutput, 'active');
-  }, [activeFormattedOutput, copy]);
+  }, [activeFormattedOutput, copy, fullUnicodeText, karthikaConverter, outputEncoding]);
 
   const handleCopyUnicode = useCallback(() => {
     void copy(fullUnicodeText, 'unicode');
   }, [copy, fullUnicodeText]);
 
   const handleCopyKarthika = useCallback(() => {
-    void copy(displayKarthika, 'karthika');
-  }, [copy, displayKarthika]);
+    const rich = buildMlttKarthikaClipboardPayload(fullUnicodeText, karthikaConverter);
+    void copy(rich.text, 'karthika', { html: rich.html, rtf: rich.rtf });
+  }, [copy, fullUnicodeText, karthikaConverter]);
 
   const handleCopySessionCode = useCallback(() => {
     if (!sessionIdRef.current) return;

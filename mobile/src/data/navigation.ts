@@ -37,9 +37,9 @@ export const SYNC_MODE_OPTIONS: readonly SyncModeOption[] = [
   },
   {
     id: 'karthika',
-    shortLabel: 'ML-TT',
-    badgeLabel: 'ML-TT Karthika',
-    historySubtitle: 'ML-TT Karthika mode',
+    shortLabel: 'ISM',
+    badgeLabel: 'ISM (ML-TT)',
+    historySubtitle: 'ISM · ML-TTKarthika mode',
   },
 ];
 

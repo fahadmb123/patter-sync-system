@@ -1,6 +1,15 @@
 // [electron] Main process entry managing frameless window lifecycle, deep links, and safeStorage IPC
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  ClipboardItem,
+  dialog,
+  ipcMain,
+  safeStorage,
+  shell,
+} from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
@@ -27,6 +36,7 @@ const IPC_CHANNELS = {
   windowMaximize: 'window:maximize',
   windowClose: 'window:close',
   clipboardWriteText: 'clipboard:write-text',
+  clipboardWriteRich: 'clipboard:write-rich',
   shellOpenExternal: 'shell:open-external',
   authDeepLink: 'auth:deep-link',
   authConsumePendingDeepLink: 'auth:consume-pending-deep-link',
@@ -270,38 +280,68 @@ async function readBrandIconDataUrl(): Promise<string | null> {
   return null;
 }
 
+const MLTT_AD_SVG_HTML =
+  '<svg viewBox="0 -652 1160 1000" aria-hidden="true" style="display:inline-block;width:1.16em;height:1em;vertical-align:baseline;margin-bottom:-0.348em;fill:currentColor"><path d="M1156 -81 Q1156 -37 1122 -11 Q1088 15 1020 15 Q981 15 945 11 Q909 7 864 -6 L852 -63 Q909 -47 923 -44 Q962 -35 994 -35 Q1047 -35 1066 -42 Q1093 -52 1093 -82 Q1093 -108 1064 -111 Q1035 -114 995 -114 Q928 -114 897 -134.5 Q866 -155 866 -203 Q866 -237 890 -260 Q914 -283 955 -283 L1031 -284 Q1054 -284 1068 -291 Q1090 -302 1090 -326 Q1090 -354 1061 -370 Q1032 -386 950 -386 Q868 -386 821.5 -348.5 Q775 -311 775 -250 L775 0 L712 0 L712 -279 Q712 -325 681.5 -356.5 Q651 -388 609 -388 Q552 -388 521 -358 Q490 -328 490 -279 L490 0 L427 0 L427 -279 Q427 -327 390.5 -358.5 Q354 -390 292 -390 Q230 -390 187 -349 Q154 -318 141 -276 Q135 -257 130 -229 Q129 -220 126 -205 Q133 -229 160.5 -244.5 Q188 -260 226 -260 Q280 -260 313 -217 Q343 -178 343 -124 Q343 -66 305.5 -29.5 Q268 7 213 7 Q148 7 109.5 -41.5 Q71 -90 71 -175 Q71 -293 134 -368 Q197 -443 295 -443 Q353 -443 397.5 -423 Q442 -403 463 -369 Q482 -401 506 -416 Q544 -441 606 -441 Q664 -441 703 -414 Q729 -396 752 -359 Q787 -402 836 -421.5 Q885 -441 959 -441 Q1044 -441 1095 -413 Q1153 -381 1153 -319 Q1153 -286 1132 -263 Q1111 -240 1075 -240 L1001 -239 Q966 -239 953 -235 Q928 -227 928 -201 Q928 -174 954 -167 Q968 -163 1008 -163 Q1020 -163 1048 -161 Q1076 -159 1079 -159 Q1110 -159 1133 -139.5 Q1156 -120 1156 -81 Z M282 -124 Q282 -159 263 -184 Q244 -209 213 -209 Q181 -209 159.5 -186.5 Q138 -164 138 -129 Q138 -97 156 -71.5 Q174 -46 207 -46 Q244 -46 265 -73 Q282 -95 282 -124 Z"/></svg>';
+
+interface PdfSegmentInput {
+  kind: 'karthika' | 'latin';
+  text: string;
+}
+
+function renderPdfKarthikaSegment(segment: PdfSegmentInput): string {
+  if (segment.kind === 'latin') {
+    return `<span style="font-family:system-ui,-apple-system,sans-serif;font-size:12pt;">${escapeHtml(segment.text).replace(/\n/g, '<br />')}</span>`;
+  }
+  const parts = segment.text.split('\u00AD');
+  const html = parts
+    .map((part) => escapeHtml(part).replace(/\n/g, '<br />'))
+    .join(MLTT_AD_SVG_HTML);
+  return `<span style="font-family:'ML-TTKarthika','JetBrains Mono',monospace;font-size:16pt;line-height:1.7;">${html}</span>`;
+}
+
 function buildPrintablePdfHtml(
   title: string,
   text: string,
   createdAt: number,
   brandIconDataUrl?: string | null,
+  encoding: 'unicode' | 'karthika' = 'unicode',
+  titleSegments?: PdfSegmentInput[],
+  paragraphSegments?: PdfSegmentInput[][],
 ): string {
-  const safeTitle = escapeHtml(title.trim() || 'PatterSync Transcript');
+  const safeTitle =
+    encoding === 'karthika' && titleSegments && titleSegments.length > 0
+      ? titleSegments.map(renderPdfKarthikaSegment).join('')
+      : escapeHtml(title.trim() || 'PatterSync Transcript');
   const safeDate = escapeHtml(new Date(createdAt).toLocaleString());
   const logoHtml = brandIconDataUrl
     ? `<img src="${brandIconDataUrl}" alt="PatterSync" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;" />`
     : '';
-  const paragraphs = text
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean)
-    .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br />')}</p>`)
-    .join('');
+  const paragraphs =
+    encoding === 'karthika' && paragraphSegments && paragraphSegments.length > 0
+      ? paragraphSegments
+          .map((lineSegs) => `<p>${lineSegs.map(renderPdfKarthikaSegment).join('')}</p>`)
+          .join('')
+      : text
+          .split(/\n{2,}/)
+          .map((block) => block.trim())
+          .filter(Boolean)
+          .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br />')}</p>`)
+          .join('');
 
   return `<!doctype html>
 <html lang="ml">
 <head>
 <meta charset="utf-8" />
-<title>${safeTitle}</title>
+<title>${escapeHtml(title.trim() || 'PatterSync Transcript')}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600&family=Manjari:wght@400;700&display=swap" rel="stylesheet" />
 <style>
   @page { size: A4; margin: 20mm; }
   body {
     margin: 0;
     color: #0b1220;
-    font-family: 'Noto Sans Malayalam', 'Manjari', 'Nirmala UI', sans-serif;
+    font-family: ${encoding === 'karthika' ? "'ML-TTKarthika', 'JetBrains Mono', monospace" : "'Noto Sans Malayalam', 'Manjari', 'Nirmala UI', sans-serif"};
     font-weight: 400;
-    font-size: 13pt;
+    font-size: ${encoding === 'karthika' ? '16pt' : '13pt'};
     line-height: 1.7;
     letter-spacing: 0.01em;
   }
@@ -316,8 +356,8 @@ function buildPrintablePdfHtml(
   }
   h1 {
     margin: 0 0 4px 0;
-    font-size: 16pt;
-    font-weight: 600;
+    font-size: ${encoding === 'karthika' ? '18pt' : '16pt'};
+    font-weight: ${encoding === 'karthika' ? '400' : '600'};
   }
   time {
     font-size: 9.5pt;
@@ -425,10 +465,57 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.clipboardWriteText, (_event, text: unknown): boolean => {
+  ipcMain.handle(IPC_CHANNELS.clipboardWriteText, async (_event, text: unknown): Promise<boolean> => {
     if (typeof text !== 'string' || text.length === 0) return false;
-    clipboard.writeText(text);
-    return true;
+    try {
+      await clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.clipboardWriteRich, async (_event, rawPayload: unknown): Promise<boolean> => {
+    if (!rawPayload || typeof rawPayload !== 'object') return false;
+    const candidate = rawPayload as { text?: unknown; html?: unknown; rtf?: unknown };
+    const text = typeof candidate.text === 'string' ? candidate.text : '';
+    const html = typeof candidate.html === 'string' ? candidate.html : '';
+    const rtf = typeof candidate.rtf === 'string' ? candidate.rtf : '';
+    if (!text && !html && !rtf) return false;
+
+    const baseItems: Record<string, string> = {};
+    if (text) baseItems['text/plain'] = text;
+    if (html) baseItems['text/html'] = html;
+
+    if (rtf) {
+      try {
+        await clipboard.write([
+          new ClipboardItem({ ...baseItems, 'text/rtf': rtf }),
+        ]);
+        return true;
+      } catch {
+        // Fallback when platform clipboard rejects text/rtf in ClipboardItem
+      }
+    }
+
+    try {
+      if (Object.keys(baseItems).length > 0) {
+        await clipboard.write([new ClipboardItem(baseItems)]);
+        return true;
+      }
+    } catch {
+      // Fallback to plain text clipboard write
+    }
+
+    if (text) {
+      try {
+        await clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
   });
 
   ipcMain.handle(IPC_CHANNELS.shellOpenExternal, async (_event, url: unknown): Promise<boolean> => {
@@ -647,6 +734,9 @@ function registerIpcHandlers(): void {
         text?: unknown;
         createdAt?: unknown;
         suggestedName?: unknown;
+        encoding?: unknown;
+        titleSegments?: unknown;
+        paragraphSegments?: unknown;
       };
       const title = typeof payload.title === 'string' ? payload.title.trim() : 'PatterSync Transcript';
       const text = typeof payload.text === 'string' ? payload.text.trim() : '';
@@ -658,6 +748,23 @@ function registerIpcHandlers(): void {
         typeof payload.suggestedName === 'string'
           ? sanitizeExportBaseName(payload.suggestedName)
           : sanitizeExportBaseName(title);
+      const encoding = payload.encoding === 'karthika' ? 'karthika' : 'unicode';
+      const sanitizeSegList = (rawList: unknown): PdfSegmentInput[] => {
+        if (!Array.isArray(rawList)) return [];
+        return rawList
+          .filter(
+            (item): item is PdfSegmentInput =>
+              Boolean(item && typeof item === 'object') &&
+              ((item as PdfSegmentInput).kind === 'karthika' ||
+                (item as PdfSegmentInput).kind === 'latin') &&
+              typeof (item as PdfSegmentInput).text === 'string',
+          )
+          .map((item) => ({ kind: item.kind, text: item.text }));
+      };
+      const titleSegments = sanitizeSegList(payload.titleSegments);
+      const paragraphSegments = Array.isArray(payload.paragraphSegments)
+        ? payload.paragraphSegments.map((item) => sanitizeSegList(item))
+        : undefined;
       if (!text) return { ok: false };
 
       let pdfWindow: BrowserWindow | null = null;
@@ -682,7 +789,15 @@ function registerIpcHandlers(): void {
           webPreferences: { sandbox: true },
         });
         const brandIconDataUrl = await readBrandIconDataUrl();
-        const html = buildPrintablePdfHtml(title, text, createdAt, brandIconDataUrl);
+        const html = buildPrintablePdfHtml(
+          title,
+          text,
+          createdAt,
+          brandIconDataUrl,
+          encoding,
+          titleSegments,
+          paragraphSegments,
+        );
         await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
         await Promise.race([
           pdfWindow.webContents.executeJavaScript('document.fonts.ready.then(() => true)'),

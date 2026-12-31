@@ -17,21 +17,21 @@ export const WORKSPACE_VIEW_OPTIONS: readonly SegmentOption<WorkspaceViewMode>[]
   { id: 'document', label: 'Word Doc' },
   { id: 'split', label: 'Split View' },
   { id: 'unicode', label: 'Unicode' },
-  { id: 'karthika', label: 'ML-TT' },
+  { id: 'karthika', label: 'ISM (ML-TT)' },
 ];
 
 export const OUTPUT_ENCODING_OPTIONS: readonly SegmentOption<TranscriptOutputEncoding>[] = [
   { id: 'unicode', label: 'Unicode' },
-  { id: 'karthika', label: 'ML-TT Karthika' },
+  { id: 'karthika', label: 'ISM (ML-TT)' },
 ];
 
 export const HISTORY_VIEW_OPTIONS: readonly SegmentOption<HistoryFilter>[] = [
-  { id: 'with-karthika', label: 'Unicode + ML-TT' },
+  { id: 'with-karthika', label: 'Unicode + ISM' },
   { id: 'all', label: 'Unicode Only' },
 ];
 
 export const DEFAULT_OUTPUT_OPTIONS: readonly SegmentOption<CopyModeOption>[] = [
-  { id: 'karthika', label: 'ML-TT Karthika (Word 2007)' },
+  { id: 'karthika', label: 'ISM 3.00 · ML-TTKarthika' },
   { id: 'unicode', label: 'Malayalam Unicode' },
 ];
 

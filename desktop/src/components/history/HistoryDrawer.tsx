@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { HISTORY_VIEW_OPTIONS, type HistoryFilter } from '../../data/desktopConfig';
 import { useCopyFeedback } from '../../hooks';
 import type { SavedTranscript } from '../../storage/transcriptDb';
+import { buildMlttKarthikaClipboardPayload } from '../../utils/mlttKarthikaConverter';
 import {
   ActionButton,
   BrandMarkIcon,
@@ -57,7 +58,12 @@ export const HistoryDrawer = memo(function HistoryDrawer({
   }, [entries, query]);
 
   const handleCopy = useCallback(
-    (key: string, text: string) => {
+    (key: string, text: string, encoding: 'unicode' | 'karthika' = 'unicode') => {
+      if (encoding === 'karthika') {
+        const rich = buildMlttKarthikaClipboardPayload(text);
+        void copy(rich.text, key, { html: rich.html, rtf: rich.rtf });
+        return;
+      }
       void copy(text, key);
     },
     [copy],

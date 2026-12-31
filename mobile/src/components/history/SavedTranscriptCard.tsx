@@ -3,7 +3,10 @@ import {
   formatTranscriptTimestamp,
   type SavedTranscript,
 } from '../../storage/transcriptDb';
-import { convertUnicodeToMlttKarthika } from '../../utils/mlttKarthikaConverter';
+import {
+  convertUnicodeToMlttKarthika,
+  MLTT_KARTHIKA_FONT_FAMILY,
+} from '../../utils/mlttKarthikaConverter';
 import { ActionButton, GlassCard, IconButton, MaterialIcon } from '../ui';
 
 interface SavedTranscriptCardProps {
@@ -12,7 +15,7 @@ interface SavedTranscriptCardProps {
   copiedUnicode: boolean;
   copiedKarthika: boolean;
   compact?: boolean;
-  onCopy: (key: string, text: string) => void;
+  onCopy: (key: string, text: string, encoding?: 'unicode' | 'karthika') => void;
   onLoad: (entry: SavedTranscript) => void;
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
@@ -136,7 +139,10 @@ export const SavedTranscriptCard = memo(function SavedTranscriptCard({
       </p>
 
       {showKarthika && karthika && (
-        <code className="font-mono text-mono-sm text-primary glass-tier-3 px-3 py-2 rounded-DEFAULT break-words select-all">
+        <code
+          className="font-karthika text-mono-sm text-primary glass-tier-3 px-3 py-2 rounded-DEFAULT break-words whitespace-pre-wrap select-all"
+          style={{ fontFamily: `'${MLTT_KARTHIKA_FONT_FAMILY}', 'JetBrains Mono', monospace` }}
+        >
           {karthika}
         </code>
       )}
@@ -169,11 +175,9 @@ export const SavedTranscriptCard = memo(function SavedTranscriptCard({
           <ActionButton
             variant="primary"
             size="xs"
-            onClick={() =>
-              onCopy(`${entry.id}-karthika`, convertUnicodeToMlttKarthika(entry.text))
-            }
+            onClick={() => onCopy(`${entry.id}-karthika`, entry.text, 'karthika')}
           >
-            {copiedKarthika ? 'Copied!' : 'ML-TT'}
+            {copiedKarthika ? 'Copied!' : 'ISM'}
           </ActionButton>
         </div>
       </div>

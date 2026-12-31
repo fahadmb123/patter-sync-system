@@ -1,6 +1,9 @@
 import { memo, useMemo, type ReactNode } from 'react';
 import type { MobileTranscript, SyncMode } from '../../lib/mockData';
-import { convertUnicodeToMlttKarthika } from '../../utils/mlttKarthikaConverter';
+import {
+  convertUnicodeToMlttKarthika,
+  MLTT_KARTHIKA_FONT_FAMILY,
+} from '../../utils/mlttKarthikaConverter';
 import { ActionButton } from './ActionButton';
 import { GlassCard } from './GlassCard';
 import { IconButton } from './IconButton';
@@ -57,7 +60,7 @@ export const TranscriptCard = memo(function TranscriptCard({
   const karthikaText = useMemo(
     () =>
       syncMode === 'karthika' && hasText
-        ? entry.karthika || convertUnicodeToMlttKarthika(entry.unicode)
+        ? convertUnicodeToMlttKarthika(entry.unicode) || entry.karthika
         : '',
     [entry.karthika, entry.unicode, hasText, syncMode],
   );
@@ -115,7 +118,10 @@ export const TranscriptCard = memo(function TranscriptCard({
       )}
 
       {syncMode === 'karthika' && karthikaText && (
-        <code className="font-mono text-mono-sm text-primary glass-tier-3 px-3 py-2 rounded-DEFAULT break-words">
+        <code
+          className="font-karthika text-mono-sm text-primary glass-tier-3 px-3 py-2 rounded-DEFAULT break-words whitespace-pre-wrap"
+          style={{ fontFamily: `'${MLTT_KARTHIKA_FONT_FAMILY}', 'JetBrains Mono', monospace` }}
+        >
           {karthikaText}
         </code>
       )}

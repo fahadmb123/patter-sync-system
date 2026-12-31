@@ -282,17 +282,17 @@ export function LiveWorkspace({
 
               {showKarthika && (
                 <LivePaneCard
-                  title="ML-TT Karthika"
+                  title="ISM · ML-TTKarthika"
                   ariaLabel="ML-TT Karthika legacy buffer"
                   className={viewMode === 'split' ? 'lg:col-span-5' : undefined}
                   badge={
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-container text-on-emerald-container font-body font-semibold text-[11px]">
-                      Word 2007 Ready
+                      ISM 3.00 Ready
                     </span>
                   }
                   footerLeft={
                     <span className="font-body text-label-sm text-on-surface-variant">
-                      Word 2007 Format
+                      Word / PageMaker Format
                     </span>
                   }
                   footerActions={
@@ -303,11 +303,15 @@ export function LiveWorkspace({
                       icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
                       onClick={onCopyKarthika}
                     >
-                      {copiedKey === 'karthika' ? 'Copied ML-TT!' : 'Copy ML-TT Karthika'}
+                      {copiedKey === 'karthika' ? 'Copied ISM!' : 'Copy ISM (ML-TT)'}
                     </ActionButton>
                   }
                 >
-                  <KarthikaBlock code={displayKarthika} label="Legacy Glyph Output" />
+                  <KarthikaBlock
+                    code={displayKarthika}
+                    unicodeText={fullUnicodeText}
+                    label="ML-TTKarthika Output"
+                  />
                 </LivePaneCard>
               )}
             </div>

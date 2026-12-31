@@ -64,6 +64,7 @@ export default {
         body: ['"Inter"', 'sans-serif'],
         label: ['"Inter"', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
+        karthika: ["'ML-TTKarthika'", "'JetBrains Mono'", 'monospace'],
       },
       fontSize: {
         'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1.5px', fontWeight: '700' }],

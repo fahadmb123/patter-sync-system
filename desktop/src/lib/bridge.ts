@@ -36,11 +36,24 @@ export interface ExportDocxPayload {
   suggestedName: string;
 }
 
+export interface ExportPdfSegmentPayload {
+  kind: 'karthika' | 'latin';
+  text: string;
+}
+
+export interface RichClipboardOptions {
+  html?: string;
+  rtf?: string;
+}
+
 export interface ExportPdfPayload {
   title: string;
   text: string;
   createdAt: number;
   suggestedName: string;
+  encoding?: 'unicode' | 'karthika';
+  titleSegments?: ExportPdfSegmentPayload[];
+  paragraphSegments?: ExportPdfSegmentPayload[][];
 }
 
 export interface DesktopUpdateStatus {
@@ -57,6 +70,7 @@ interface ElectronBridge {
   maximize?: () => void;
   close?: () => void;
   copyText?: (text: string) => Promise<boolean> | void;
+  copyRich?: (payload: { text: string; html?: string; rtf?: string }) => Promise<boolean> | void;
   openExternal?: (url: string) => Promise<boolean | void>;
   onAuthCallback?: (callback: (callbackUrl: string) => void) => () => void;
   consumePendingAuthCallback?: () => Promise<string | null>;
@@ -222,8 +236,25 @@ function writeStorage(key: string, value: string): void {
   }
 }
 
-export async function copyToClipboard(text: string): Promise<boolean> {
+export async function copyToClipboard(
+  text: string,
+  options?: RichClipboardOptions,
+): Promise<boolean> {
   if (!text) return false;
+
+  const hasRich = Boolean(options?.html || options?.rtf);
+  if (hasRich && window.electronAPI?.copyRich) {
+    try {
+      const ok = await window.electronAPI.copyRich({
+        text,
+        ...(options?.html ? { html: options.html } : {}),
+        ...(options?.rtf ? { rtf: options.rtf } : {}),
+      });
+      if (ok !== false) return true;
+    } catch {
+      // Fallback to plain text copy if IPC fails
+    }
+  }
 
   if (window.electronAPI?.copyText) {
     await window.electronAPI.copyText(text);
@@ -231,6 +262,15 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
 
   try {
+    if (options?.html && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain': new Blob([text], { type: 'text/plain' }),
+          'text/html': new Blob([options.html], { type: 'text/html' }),
+        }),
+      ]);
+      return true;
+    }
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
       return true;

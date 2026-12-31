@@ -98,3 +98,7 @@ input {
   content-visibility: auto;
   contain-intrinsic-size: auto 152px;
 }
+
+.font-karthika {
+  font-family: 'ML-TTKarthika', 'JetBrains Mono', monospace;
+}

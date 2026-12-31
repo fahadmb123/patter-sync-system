@@ -21,7 +21,7 @@ interface HistoryEntryCardProps {
   copiedUnicode: boolean;
   copiedKarthika: boolean;
   compact?: boolean;
-  onCopy: (key: string, text: string) => void;
+  onCopy: (key: string, text: string, encoding?: 'unicode' | 'karthika') => void;
   onLoadToLive: (entry: SavedTranscript) => void;
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
@@ -149,7 +149,7 @@ export const HistoryEntryCard = memo(function HistoryEntryCard({
             <UnicodeTranscript text={entry.text} variant={compact ? 'subtle' : 'card'} />
           </div>
 
-          {showKarthika && <KarthikaBlock code={karthika} compact />}
+          {showKarthika && <KarthikaBlock code={karthika} unicodeText={entry.text} compact />}
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-surface/75">
@@ -185,11 +185,9 @@ export const HistoryEntryCard = memo(function HistoryEntryCard({
             <ActionButton
               variant="primary"
               size={compact ? 'xs' : 'sm'}
-              onClick={() =>
-                onCopy(`${entry.id}-karthika`, convertUnicodeToMlttKarthika(entry.text))
-              }
+              onClick={() => onCopy(`${entry.id}-karthika`, entry.text, 'karthika')}
             >
-              {copiedKarthika ? 'Copied!' : 'Copy ML-TT'}
+              {copiedKarthika ? 'Copied!' : 'Copy ISM'}
             </ActionButton>
           </div>
         </footer>

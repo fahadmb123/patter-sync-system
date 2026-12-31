@@ -59,7 +59,7 @@ export const TelemetryBar = memo(function TelemetryBar({
           icon={<MaterialIcon name="content_copy" className="text-[16px]" />}
           onClick={onQuickCopy}
         >
-          {copied ? 'Copied!' : outputEncoding === 'karthika' ? 'Copy ML-TT' : 'Copy'}
+          {copied ? 'Copied!' : outputEncoding === 'karthika' ? 'Copy ISM (ML-TT)' : 'Copy'}
         </ActionButton>
       </div>
     </GlassCard>

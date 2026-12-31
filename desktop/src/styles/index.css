@@ -86,6 +86,10 @@
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
 }
 
+.font-karthika {
+  font-family: 'ML-TTKarthika', 'JetBrains Mono', monospace;
+}
+
 /* Frameless Electron window drag regions */
 .app-drag-region {
   -webkit-app-region: drag;

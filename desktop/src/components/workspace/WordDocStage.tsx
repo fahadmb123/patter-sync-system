@@ -6,6 +6,7 @@ import {
   BrandMarkIcon,
   GlassCard,
   IconButton,
+  KarthikaGlyphText,
   MaterialIcon,
   ScriptNameInput,
   SegmentedControl,
@@ -172,6 +173,7 @@ export const WordDocStage = memo(function WordDocStage({
       const result = await exportWordDocx({
         title: resolvedTitle,
         text: exportableText,
+        encoding: outputEncoding,
       });
       if (result.ok) {
         const label = getExportFileLabel(result.filePath) || `${resolvedTitle}.docx`;
@@ -196,6 +198,7 @@ export const WordDocStage = memo(function WordDocStage({
       const result = await exportDocumentPdf({
         title: resolvedTitle,
         text: exportableText,
+        encoding: outputEncoding,
       });
       if (result.ok) {
         const label = getExportFileLabel(result.filePath) || `${resolvedTitle}.pdf`;
@@ -449,22 +452,34 @@ export const WordDocStage = memo(function WordDocStage({
                     className="min-h-full"
                   >
                     {displayedPage.text ? (
-                      <div className="font-malayalam font-normal text-[17px] md:text-[18px] leading-[1.85] tracking-[0.01em] text-slate-900 whitespace-pre-wrap break-words">
-                        {pageCommittedSegment && <span>{pageCommittedSegment}</span>}
-                        {pageInterimSegment && (
-                          <span className="text-slate-400">{pageInterimSegment}</span>
-                        )}
-                        {isViewingLive && (isMobileActive || hasContent) && (
-                          <span
-                            className={`inline-block w-[2px] h-[1.05em] ml-1 align-middle rounded-full ${
-                              isMobileActive
-                                ? 'bg-primary animate-pulse'
-                                : 'bg-slate-300'
-                            }`}
-                            aria-hidden="true"
+                      outputEncoding === 'karthika' ? (
+                        <div className="space-y-3">
+                          <KarthikaGlyphText
+                            code={displayedKarthikaPreview}
+                            unicodeText={displayedPage.text}
+                            className="text-[22px] md:text-[24px] leading-[1.75] text-slate-900"
+                            showCursor={isViewingLive && (isMobileActive || hasContent)}
+                            cursorActive={isMobileActive}
                           />
-                        )}
-                      </div>
+                        </div>
+                      ) : (
+                        <div className="font-malayalam font-normal text-[17px] md:text-[18px] leading-[1.85] tracking-[0.01em] text-slate-900 whitespace-pre-wrap break-words">
+                          {pageCommittedSegment && <span>{pageCommittedSegment}</span>}
+                          {pageInterimSegment && (
+                            <span className="text-slate-400">{pageInterimSegment}</span>
+                          )}
+                          {isViewingLive && (isMobileActive || hasContent) && (
+                            <span
+                              className={`inline-block w-[2px] h-[1.05em] ml-1 align-middle rounded-full ${
+                                isMobileActive
+                                  ? 'bg-primary animate-pulse'
+                                  : 'bg-slate-300'
+                              }`}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+                      )
                     ) : (
                       <div className="h-full min-h-[160px] flex flex-col items-center justify-center text-center px-6 text-slate-400">
                         <BrandLogo size="lg" className="mb-3" />
@@ -481,10 +496,10 @@ export const WordDocStage = memo(function WordDocStage({
                 <div className="px-7 py-2 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
                   <div className="min-w-0 flex-1">
                     <div className="font-body text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      ML-TT Karthika Legacy Output (Page {displayedPage.pageNumber})
+                      Unicode Reference · ML-TTKarthika Active (Page {displayedPage.pageNumber})
                     </div>
-                    <p className="font-mono text-[12px] text-slate-700 truncate">
-                      {displayedKarthikaPreview}
+                    <p className="font-malayalam text-[12px] text-slate-700 truncate">
+                      {displayedPage.text}
                     </p>
                   </div>
                   <ActionButton
@@ -493,7 +508,7 @@ export const WordDocStage = memo(function WordDocStage({
                     icon={copiedKey === 'active' ? 'check' : 'content_copy'}
                     onClick={onCopyActive}
                   >
-                    {copiedKey === 'active' ? 'Copied' : 'Copy ML-TT'}
+                    {copiedKey === 'active' ? 'Copied' : 'Copy ISM'}
                   </ActionButton>
                 </div>
               )}
@@ -697,7 +712,7 @@ export const WordDocStage = memo(function WordDocStage({
             {copiedKey === 'active'
               ? 'Copied'
               : outputEncoding === 'karthika'
-                ? 'Copy ML-TT'
+                ? 'Copy ISM (ML-TT)'
                 : 'Copy Unicode'}
           </ActionButton>
 

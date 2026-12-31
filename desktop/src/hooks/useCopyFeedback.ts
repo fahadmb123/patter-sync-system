@@ -1,7 +1,7 @@
 // [hooks] Clipboard copy hook with cleanup-safe confirmation key for desktop screens
 
 import { useCallback } from 'react';
-import { copyToClipboard } from '../lib/bridge';
+import { copyToClipboard, type RichClipboardOptions } from '../lib/bridge';
 import { useTransientState } from './useTransientState';
 
 /**
@@ -11,9 +11,9 @@ export function useCopyFeedback<T extends string = string>(timeoutMs = 1500) {
   const { value: copiedKey, trigger } = useTransientState<T>(timeoutMs);
 
   const copy = useCallback(
-    async (text: string, key: T) => {
+    async (text: string, key: T, options?: RichClipboardOptions) => {
       if (!text) return;
-      await copyToClipboard(text);
+      await copyToClipboard(text, options);
       trigger(key);
     },
     [trigger],
