@@ -85,14 +85,13 @@ export type PairResult =
   | { ok: false; error: string };
 
 const MALAYALAM_LOCALES = ['ml-IN', 'ml'] as const;
-const RESTART_DELAY_MS = 240;
-const SILENCE_RESTART_DELAY_MS = 450;
+const RESTART_DELAY_MS = 180;
+const SILENCE_RESTART_DELAY_MS = 320;
 const BUSY_RETRY_DELAY_MS = 350;
 const STOP_FLUSH_TIMEOUT_MS = 450;
 const SUPPORTED_LANG_PROBE_TIMEOUT_MS = 800;
-const RAPID_EMPTY_CYCLE_MS = 700;
-const MAX_CONSECUTIVE_FAST_FAILURES = 3;
-const MAX_CONSECUTIVE_SILENCE_STOPS = 2;
+const RAPID_EMPTY_CYCLE_MS = 250;
+const MAX_CONSECUTIVE_FAST_FAILURES = 4;
 const MAX_BUSY_RETRIES = 6;
 const SILENCE_ERROR_CODES = new Set(['NO_MATCH', 'SPEECH_TIMEOUT']);
 const NETWORK_ERROR_CODES = new Set(['NETWORK', 'NETWORK_TIMEOUT']);
@@ -211,7 +210,6 @@ export function useMobileVoiceStream({
   const cycleStartedAtRef = useRef(0);
   const receivedSpeechInCycleRef = useRef(false);
   const consecutiveFastFailuresRef = useRef(0);
-  const consecutiveSilenceStopsRef = useRef(0);
   const busyRetriesRef = useRef(0);
   const lastErrorCodeRef = useRef<string | null>(null);
   const currentPartialRef = useRef('');
@@ -307,7 +305,6 @@ export function useMobileVoiceStream({
 
       receivedSpeechInCycleRef.current = true;
       consecutiveFastFailuresRef.current = 0;
-      consecutiveSilenceStopsRef.current = 0;
       busyRetriesRef.current = 0;
       setLastRecognizedText(text);
 
@@ -347,7 +344,6 @@ export function useMobileVoiceStream({
 
       receivedSpeechInCycleRef.current = true;
       consecutiveFastFailuresRef.current = 0;
-      consecutiveSilenceStopsRef.current = 0;
       busyRetriesRef.current = 0;
       currentPartialRef.current = text;
       setLiveInterimText(text);
@@ -666,7 +662,6 @@ export function useMobileVoiceStream({
     nativeAccumulatedRef.current = '';
     activeLocaleIndexRef.current = 0;
     consecutiveFastFailuresRef.current = 0;
-    consecutiveSilenceStopsRef.current = 0;
     busyRetriesRef.current = 0;
     currentPartialRef.current = '';
 
@@ -871,8 +866,9 @@ export function useMobileVoiceStream({
         const stopped = event.state === 'stopped' || event.status === 'stopped';
         if (!stopped) return;
 
+        readyForNextSessionRef.current = true;
+
         if (stoppingFlushSeqRef.current === mySeq) {
-          readyForNextSessionRef.current = true;
           resolveStopFlush();
           return;
         }
@@ -904,9 +900,8 @@ export function useMobileVoiceStream({
           !receivedSpeechInCycleRef.current &&
           ((errorCode !== null && !isSilenceStop) || isRapidEmptyCycle);
 
-        if (receivedSpeechInCycleRef.current) {
+        if (receivedSpeechInCycleRef.current || (isSilenceStop && !isRapidEmptyCycle)) {
           consecutiveFastFailuresRef.current = 0;
-          consecutiveSilenceStopsRef.current = 0;
         } else if (isEngineFailure) {
           if (useOnDeviceRef.current && !onDeviceDisabledRef.current) {
             onDeviceDisabledRef.current = true;
@@ -914,9 +909,6 @@ export function useMobileVoiceStream({
           } else {
             consecutiveFastFailuresRef.current += 1;
           }
-        } else if (isSilenceStop) {
-          consecutiveFastFailuresRef.current = 0;
-          consecutiveSilenceStopsRef.current += 1;
         } else {
           consecutiveFastFailuresRef.current = 0;
         }
@@ -931,15 +923,6 @@ export function useMobileVoiceStream({
             failures: consecutiveFastFailuresRef.current,
           });
           setErrorMessage(failureMessage);
-          void stopMic();
-          return;
-        }
-
-        if (consecutiveSilenceStopsRef.current >= MAX_CONSECUTIVE_SILENCE_STOPS) {
-          console.info('[VoiceStream] Pausing mic after sustained silence:', {
-            silenceStops: consecutiveSilenceStopsRef.current,
-          });
-          setErrorMessage('Listening paused after silence. Tap the mic when you are ready to speak.');
           void stopMic();
           return;
         }
