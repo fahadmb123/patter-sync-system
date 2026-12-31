@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { otpCodeFieldSchema } from './authFields.schema';
+import { emailFieldSchema } from './authFields.schema';
 
 export const verifyEmailSchema = z.object({
-  otp: otpCodeFieldSchema,
+  email: emailFieldSchema,
 });
 
 export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;

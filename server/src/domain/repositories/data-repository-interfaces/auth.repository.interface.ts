@@ -12,5 +12,7 @@ export interface IAuthRepository {
 
   markEmailVerified(id: string): Promise<UserEntity>;
 
+  deleteById(id: string): Promise<void>;
+
   updatePasswordHash(id: string, passwordHash: string): Promise<UserEntity>;
 }

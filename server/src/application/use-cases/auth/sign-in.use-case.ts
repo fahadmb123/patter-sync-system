@@ -40,6 +40,18 @@ export class SignInUseCase implements IUseCase<ISignInRequestDTO, ISignInResult>
       ApplicationError.unauthorized(AUTH_ERROR_MESSAGES.INVALID_CREDENTIALS, AUTH_ERROR_CODES.INVALID_CREDENTIALS);
     }
 
+    if (!user.isEmailVerified) {
+      this._logger.warn(AUTH_LOG_MESSAGES.SIGN_IN_FAILED, {
+        email: normalizedEmail,
+        reason: 'email_not_verified',
+      });
+
+      ApplicationError.forbidden(
+        AUTH_ERROR_MESSAGES.EMAIL_NOT_VERIFIED,
+        AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED,
+      );
+    }
+
     const { accessToken, refreshToken } = await issueAuthTokenPair(user, this._tokenService, this._refreshTokenRepository);
 
     this._logger.info(AUTH_LOG_MESSAGES.SIGN_IN_COMPLETED, { userId: user.id, email: user.email });

@@ -9,12 +9,13 @@ import type {
 } from '../schemas';
 import {
   getCurrentUser,
+  resendVerificationEmail,
   resetUserPassword,
   sendPasswordResetLink,
   signInUser,
   signOutUser,
   signUpUser,
-  verifyPasswordResetOtp,
+  verifyEmailToken,
   verifyResetPasswordToken,
 } from '../services';
 import { useAuthStore } from '../stores';
@@ -109,11 +110,17 @@ export function useVerifyResetTokenQuery(token: string) {
   });
 }
 
-export function useVerifyEmailOtpMutation() {
+export function useVerifyEmailTokenMutation() {
   return useMutation({
-    mutationKey: ['auth', 'verify-email-otp'],
-    mutationFn: (payload: VerifyEmailFormValues & { email: string }) =>
-      verifyPasswordResetOtp(payload),
+    mutationKey: ['auth', 'verify-email'],
+    mutationFn: (token: string) => verifyEmailToken(token),
+  });
+}
+
+export function useResendVerificationMutation() {
+  return useMutation({
+    mutationKey: ['auth', 'resend-verification'],
+    mutationFn: (payload: VerifyEmailFormValues) => resendVerificationEmail(payload),
   });
 }
 

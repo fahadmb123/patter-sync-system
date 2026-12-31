@@ -61,6 +61,10 @@ export class AuthDbRepository implements IAuthRepository {
     return AuthMapper.toDomain(await this._prisma.user.update({ where: { id }, data: { isEmailVerified: true } }));
   }
 
+  public async deleteById(id: string): Promise<void> {
+    await this._prisma.user.deleteMany({ where: { id } });
+  }
+
   public async updatePasswordHash(id: string, passwordHash: string): Promise<UserEntity> {
     return AuthMapper.toDomain(await this._prisma.user.update({ where: { id }, data: { passwordHash } }));
   }

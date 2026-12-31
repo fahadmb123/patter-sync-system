@@ -79,12 +79,32 @@ export async function resetUserPassword(
   };
 }
 
-export const sendPasswordResetOtp = sendPasswordResetLink;
+export async function verifyEmailToken(
+  token: string,
+): Promise<{ email: string; verified: boolean; message: string }> {
+  const response = await apiPost<{ email: string; verified: boolean }>(
+    '/api/auth/verify-email',
+    { token: token.trim() },
+  );
 
-export async function verifyPasswordResetOtp(
-  payload: VerifyEmailFormValues & { email: string },
-): Promise<{ verified: boolean; otp: string }> {
-  return { verified: /^\d{6}$/.test(payload.otp), otp: payload.otp };
+  return {
+    ...response.data,
+    message: response.message,
+  };
+}
+
+export async function resendVerificationEmail(
+  payload: VerifyEmailFormValues,
+): Promise<{ email: string; sent: boolean; message: string }> {
+  const response = await apiPost<{ email: string; sent: boolean }>(
+    '/api/auth/resend-verification',
+    { email: payload.email.trim() },
+  );
+
+  return {
+    ...response.data,
+    message: response.message,
+  };
 }
 
 export async function signUpUser(payload: SignUpFormValues): Promise<AuthResult> {

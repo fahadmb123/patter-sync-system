@@ -121,9 +121,13 @@ function buildHandoffSearchString(handoff: DesktopHandoffQuery): string {
   return serialized ? `?${serialized}` : '';
 }
 
-function readResetTokenQuery(): string {
+function readTokenQuery(): string {
   const params = new URLSearchParams(window.location.search);
   return params.get('token')?.trim() ?? '';
+}
+
+function isTokenRoute(route: AppRoute): boolean {
+  return route === '/reset-password' || route === '/verify-email';
 }
 
 function syncBrowserUrl(
@@ -149,7 +153,7 @@ export function useAppRoute() {
   const [desktopHandoff, setDesktopHandoff] = useState<DesktopHandoffQuery>(() =>
     readDesktopHandoffQuery(resolveAppRoute(window.location.pathname).route),
   );
-  const [resetToken, setResetToken] = useState<string>(() => readResetTokenQuery());
+  const [actionToken, setActionToken] = useState<string>(() => readTokenQuery());
 
   useEffect(() => {
     const initial = resolveAppRoute(window.location.pathname);
@@ -163,7 +167,7 @@ export function useAppRoute() {
       if (next.normalized) syncBrowserUrl(next.route, true, true, nextHandoff);
       setRoute(next.route);
       setDesktopHandoff(nextHandoff);
-      setResetToken(readResetTokenQuery());
+      setActionToken(isTokenRoute(next.route) ? readTokenQuery() : '');
     };
 
     window.addEventListener('popstate', onPopState);
@@ -181,7 +185,7 @@ export function useAppRoute() {
       }
       setRoute('/');
       setDesktopHandoff({ active: false });
-      setResetToken('');
+      setActionToken('');
       if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -195,7 +199,7 @@ export function useAppRoute() {
 
     setRoute(target);
     setDesktopHandoff(currentHandoff);
-    setResetToken(target === '/reset-password' ? readResetTokenQuery() : '');
+    setActionToken(isTokenRoute(target) ? readTokenQuery() : '');
     if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -206,7 +210,7 @@ export function useAppRoute() {
     definition,
     isDesktopHandoff: desktopHandoff.active,
     desktopHandoff,
-    resetToken,
+    actionToken,
     navigate,
   };
 }

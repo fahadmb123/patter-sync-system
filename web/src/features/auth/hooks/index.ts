@@ -4,11 +4,12 @@ export {
   useAuthSessionQuery,
   useAuthSessionSync,
   useForgotPasswordMutation,
+  useResendVerificationMutation,
   useResetPasswordMutation,
   useSignInMutation,
   useSignOutMutation,
   useSignUpMutation,
-  useVerifyEmailOtpMutation,
+  useVerifyEmailTokenMutation,
   useVerifyResetTokenQuery,
 } from './useAuthMutations';
 export { useResendCooldown } from './useResendCooldown';

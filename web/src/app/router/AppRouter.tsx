@@ -11,7 +11,7 @@ import { useAppRoute } from './useAppRoute';
 const AuthPage = lazy(() => import('../../features/auth/pages/AuthPage'));
 
 export function AppRouter() {
-  const { definition, isDesktopHandoff, desktopHandoff, resetToken, navigate } = useAppRoute();
+  const { definition, isDesktopHandoff, desktopHandoff, actionToken, navigate } = useAppRoute();
   useAuthSessionSync();
 
   const user = useAuthStore((s) => s.user);
@@ -49,16 +49,31 @@ export function AppRouter() {
   const handleRegistered = useCallback(
     (registeredEmail: string) => {
       setRecoveryEmail(registeredEmail);
-      setAuthNotice('Account created successfully. Please sign in.');
-      navigate('/login', { replace: true });
+      setAuthNotice(null);
+      navigate('/verify-email', { replace: true });
     },
     [navigate, setAuthNotice, setRecoveryEmail],
   );
 
-  const handleOtpVerified = useCallback(() => {
-    setOtpVerified(true);
-    navigate('/reset-password');
-  }, [navigate, setOtpVerified]);
+  const handleNeedsVerification = useCallback(
+    (targetEmail: string) => {
+      setRecoveryEmail(targetEmail);
+      setAuthNotice(null);
+      navigate('/verify-email', { replace: true });
+    },
+    [navigate, setAuthNotice, setRecoveryEmail],
+  );
+
+  const handleEmailVerified = useCallback(
+    (verifiedEmail: string) => {
+      if (verifiedEmail) {
+        setRecoveryEmail(verifiedEmail);
+      }
+      setAuthNotice('Email verified successfully. You can now sign in.');
+      navigate('/login', { replace: true });
+    },
+    [navigate, setAuthNotice, setRecoveryEmail],
+  );
 
   const handlePasswordUpdated = useCallback(() => {
     setOtpVerified(false);
@@ -95,12 +110,13 @@ export function AppRouter() {
           <AuthPage
             view={definition.authView}
             email={recoveryEmail}
-            resetToken={resetToken}
+            actionToken={actionToken}
             notice={authNotice}
             onEmailChange={setRecoveryEmail}
             onNavigate={navigate}
             onClearNotice={handleClearNotice}
-            onOtpVerified={handleOtpVerified}
+            onEmailVerified={handleEmailVerified}
+            onNeedsVerification={handleNeedsVerification}
             onPasswordUpdated={handlePasswordUpdated}
             onRegistered={handleRegistered}
             onAuthenticated={handleAuthenticated}

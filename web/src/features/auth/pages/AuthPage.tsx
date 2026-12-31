@@ -14,12 +14,13 @@ import {
 interface AuthPageProps {
   view: AuthView;
   email: string;
-  resetToken: string;
+  actionToken: string;
   notice: string | null;
   onEmailChange: (next: string) => void;
   onNavigate: (route: AppRoute, options?: NavigateOptions) => void;
   onClearNotice: () => void;
-  onOtpVerified: () => void;
+  onEmailVerified: (verifiedEmail: string) => void;
+  onNeedsVerification: (targetEmail: string) => void;
   onPasswordUpdated: () => void;
   onRegistered: (email: string) => void;
   onAuthenticated: (email: string) => void;
@@ -28,12 +29,13 @@ interface AuthPageProps {
 export function AuthPage({
   view,
   email,
-  resetToken,
+  actionToken,
   notice,
   onEmailChange,
   onNavigate,
   onClearNotice,
-  onOtpVerified,
+  onEmailVerified,
+  onNeedsVerification,
   onPasswordUpdated,
   onRegistered,
   onAuthenticated,
@@ -56,6 +58,7 @@ export function AuthPage({
         notice={notice}
         onForgotPassword={() => openRoute('/forgot-password', true)}
         onSwitchToSignUp={() => openRoute('/signup', true)}
+        onNeedsVerification={onNeedsVerification}
         onSuccess={onAuthenticated}
       />
     ),
@@ -77,13 +80,15 @@ export function AuthPage({
     'verify-email': () => (
       <VerifyEmailForm
         email={email}
-        onChangeEmail={() => openRoute('/forgot-password')}
-        onVerified={onOtpVerified}
+        token={actionToken}
+        onEmailChange={onEmailChange}
+        onBackToLogin={() => openRoute('/login')}
+        onVerified={onEmailVerified}
       />
     ),
     'reset-password': () => (
       <ResetPasswordForm
-        token={resetToken}
+        token={actionToken}
         onRequestNewLink={() => onNavigate('/forgot-password')}
         onBackToLogin={() => onNavigate('/login')}
         onPasswordUpdated={onPasswordUpdated}

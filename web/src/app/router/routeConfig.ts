@@ -47,10 +47,8 @@ export const ROUTE_DEFINITIONS: Record<AppRoute, RouteDefinition> = {
   },
   '/verify-email': {
     path: '/verify-email',
-    access: 'guest-only',
+    access: 'public',
     authView: 'verify-email',
-    redirectAuthenticatedTo: '/',
-    recoveryPrerequisite: 'email',
   },
   '/reset-password': {
     path: '/reset-password',

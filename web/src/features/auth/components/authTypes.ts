@@ -38,9 +38,10 @@ export const AUTH_VIEW_META: Record<AuthView, AuthViewMeta> = {
   'verify-email': {
     welcomeTitle: 'Check Inbox',
     welcomeSubtitle:
-      'Confirm the 6-digit verification code we sent for your password recovery',
+      'Open the verification link in your email to activate your PatterSync account',
     formTitle: 'Verify Email',
-    formSubtitle: 'Enter the 6-digit verification code sent to your email',
+    formSubtitle:
+      'Confirm your email address using the link sent to your inbox',
   },
   'reset-password': {
     welcomeTitle: 'Almost Done',

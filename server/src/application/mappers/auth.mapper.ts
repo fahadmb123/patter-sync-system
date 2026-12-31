@@ -11,9 +11,11 @@ import type { ICurrentUserResponseDTO } from '../dtos/user/response/current-user
 import type { IForgotPasswordResponseDTO } from '../dtos/auth/response/forgot-password.response.dto';
 import type { ILogoutResponseDTO } from '../dtos/auth/response/logout.response.dto';
 import type { IRefreshTokenResponseDTO } from '../dtos/auth/response/refresh-token.response.dto';
+import type { IResendVerificationResponseDTO } from '../dtos/auth/response/resend-verification.response.dto';
 import type { IResetPasswordResponseDTO } from '../dtos/auth/response/reset-password.response.dto';
 import type { ISignInResponseDTO } from '../dtos/auth/response/sign-in.response.dto';
 import type { ISignUpResponseDTO } from '../dtos/auth/response/sign-up.response.dto';
+import type { IVerifyEmailResponseDTO } from '../dtos/auth/response/verify-email.response.dto';
 import type { IVerifyResetTokenResponseDTO } from '../dtos/auth/response/verify-reset-token.response.dto';
 
 export interface UserPersistenceRecord {
@@ -158,6 +160,23 @@ export class AuthMapper {
     statusCode: HttpStatusCode = HTTP_STATUS.OK,
   ): IResetPasswordResponseDTO {
     return { statusCode, success: true, message, data: { updated: true } };
+  }
+
+  public static toVerifyEmailResponseDTO(
+    email: string,
+    verified: boolean = true,
+    message: string = AUTH_SUCCESS_MESSAGES.EMAIL_VERIFIED,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): IVerifyEmailResponseDTO {
+    return { statusCode, success: true, message, data: { email, verified } };
+  }
+
+  public static toResendVerificationResponseDTO(
+    email: string,
+    message: string = AUTH_SUCCESS_MESSAGES.VERIFICATION_LINK_SENT,
+    statusCode: HttpStatusCode = HTTP_STATUS.OK,
+  ): IResendVerificationResponseDTO {
+    return { statusCode, success: true, message, data: { email, sent: true } };
   }
 
   private static toUserEnvelope(

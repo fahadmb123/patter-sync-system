@@ -7,6 +7,10 @@ const AUTH_REFRESH_PATH = '/api/auth/refresh';
 const REFRESH_BYPASS_PATHS = new Set<string>([
   '/api/auth/signin',
   '/api/auth/signup',
+  '/api/auth/verify-email',
+  '/api/auth/resend-verification',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
   AUTH_REFRESH_PATH,
   '/api/auth/logout',
 ]);

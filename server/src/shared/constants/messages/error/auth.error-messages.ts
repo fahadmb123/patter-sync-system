@@ -1,5 +1,6 @@
 export const AUTH_ERROR_MESSAGES = {
   EMAIL_ALREADY_EXISTS: 'An account with this email address already exists.',
+  EMAIL_NOT_VERIFIED: 'Please verify your email address before signing in. Check your inbox or request a new link.',
   INVALID_CREDENTIALS: 'Invalid email or password.',
   UNAUTHORIZED: 'Authentication required. Please sign in.',
   INVALID_OR_EXPIRED_TOKEN: 'Your session has expired. Please sign in again.',
@@ -8,8 +9,10 @@ export const AUTH_ERROR_MESSAGES = {
   INVALID_DESKTOP_CODE: 'Desktop sign-in link has expired or already been used. Please try again.',
   INVALID_RESET_TOKEN: 'Password reset link is invalid or has expired. Please request a new one.',
   RESET_TOKEN_REQUIRED: 'Password reset token is missing or invalid.',
+  INVALID_VERIFICATION_TOKEN: 'Email verification link is invalid or has expired. Please request a new one.',
+  VERIFICATION_TOKEN_REQUIRED: 'Email verification token is missing or invalid.',
   EMAIL_SERVICE_NOT_CONFIGURED: 'Email service is not configured. Add Brevo credentials in server/.env.',
-  EMAIL_DELIVERY_FAILED: 'Unable to send password reset email right now. Please try again later.',
+  EMAIL_DELIVERY_FAILED: 'Unable to send email right now. Please try again later.',
   USER_NOT_FOUND: 'No account found with the provided email address.',
   PASSWORD_MISMATCH: 'Passwords do not match.',
   FULL_NAME_REQUIRED: 'Full name must be at least 2 characters.',
@@ -57,5 +60,9 @@ export const AUTH_LOG_MESSAGES = {
   FORGOT_PASSWORD_EMAIL_SENT: 'Password reset email dispatched via Brevo',
   RESET_PASSWORD_REJECTED: 'Password reset link rejected',
   RESET_PASSWORD_COMPLETED: 'Password reset completed successfully',
+  VERIFICATION_EMAIL_SENT: 'Verification email dispatched via Brevo',
+  VERIFY_EMAIL_REJECTED: 'Email verification link rejected',
+  VERIFY_EMAIL_COMPLETED: 'Email verification completed successfully',
+  RESEND_VERIFICATION_REQUESTED: 'Verification email resend requested',
   LOGOUT_COMPLETED: 'Auth logout completed',
 } as const;

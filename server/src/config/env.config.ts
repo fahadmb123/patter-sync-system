@@ -11,6 +11,7 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().trim().min(1).default('http://localhost:5175'),
   WEB_APP_URL: z.string().trim().min(1).default('http://localhost:5175'),
   PASSWORD_RESET_EXPIRES_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
+  EMAIL_VERIFICATION_EXPIRES_MINUTES: z.coerce.number().int().min(5).max(10080).default(1440),
   BREVO_API_KEY: z.string().trim().optional().default(''),
   BREVO_SENDER_EMAIL: z.string().trim().optional().default(''),
   BREVO_SENDER_NAME: z.string().trim().min(1).default('PatterSync'),
