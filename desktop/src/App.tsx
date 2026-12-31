@@ -126,6 +126,7 @@ export function App() {
     history,
     setActiveRoute,
     handleSaveToHistory,
+    handleRenameHistoryItem,
     handleDeleteHistoryItem,
     handleClearHistory,
   } = useDesktopAppState();
@@ -146,6 +147,17 @@ export function App() {
       setActiveRoute('live');
     },
     [liveRelay.handleLoadEntry, setActiveRoute],
+  );
+
+  const handleRenameEntry = useCallback(
+    (id: string, nextTitle: string) => {
+      void handleRenameHistoryItem(id, nextTitle).then((updated) => {
+        if (updated) {
+          liveRelay.syncSavedEntry(updated);
+        }
+      });
+    },
+    [handleRenameHistoryItem, liveRelay.syncSavedEntry],
   );
 
   useEffect(() => {
@@ -527,6 +539,7 @@ export function App() {
           historyCount={history.length}
           committedText={liveRelay.committedText}
           interimText={liveRelay.interimText}
+          sessionTitle={liveRelay.sessionTitle}
           fullUnicodeText={liveRelay.fullUnicodeText}
           displayKarthika={liveRelay.displayKarthika}
           outputEncoding={liveRelay.outputEncoding}
@@ -536,6 +549,7 @@ export function App() {
           autoCopy={liveRelay.autoCopy}
           copiedKey={liveRelay.copiedKey}
           savedBadge={liveRelay.savedBadge}
+          onTitleChange={liveRelay.handleTitleChange}
           onToggleAutoCopy={liveRelay.handleToggleAutoCopy}
           onOutputEncodingChange={liveRelay.handleOutputEncodingChange}
           onOpenPairing={handleOpenPairing}
@@ -553,6 +567,7 @@ export function App() {
           {activeRoute === 'history' && (
             <HistoryPage
               entries={history}
+              onRenameItem={handleRenameEntry}
               onDeleteItem={handleDeleteHistoryItem}
               onClearAll={handleClearHistory}
               onLoadToLive={handleLoadToLive}
@@ -591,6 +606,7 @@ export function App() {
         open={historyDrawerOpen}
         entries={history}
         onLoadToLive={handleLoadToLive}
+        onRenameItem={handleRenameEntry}
         onDeleteItem={handleDeleteHistoryItem}
         onClearAll={handleClearHistory}
         onClose={handleCloseHistory}

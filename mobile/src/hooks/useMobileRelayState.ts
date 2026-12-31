@@ -12,6 +12,7 @@ import {
   clearTranscriptRecords,
   deleteTranscriptRecord,
   listSavedTranscripts,
+  renameTranscriptRecord,
   saveTranscriptRecord,
   type SavedTranscript,
 } from '../storage/transcriptDb';
@@ -54,6 +55,15 @@ export function useMobileRelayState() {
     setHistory(next);
   }, []);
 
+  const handleRenameHistoryItem = useCallback(
+    async (id: string, nextTitle: string): Promise<SavedTranscript | null> => {
+      const { entries, updated } = await renameTranscriptRecord(id, nextTitle);
+      setHistory(entries);
+      return updated;
+    },
+    [],
+  );
+
   const handleDeleteHistoryItem = useCallback(async (id: string) => {
     const next = await deleteTranscriptRecord(id);
     setHistory(next);
@@ -74,6 +84,7 @@ export function useMobileRelayState() {
     handleAutoSendChange,
     refreshHistory,
     handleSaveToHistory,
+    handleRenameHistoryItem,
     handleDeleteHistoryItem,
     handleClearHistory,
   };

@@ -7,6 +7,7 @@ export { IconButton, type IconButtonSize, type IconButtonVariant } from './IconB
 export { BrandMarkIcon, MaterialIcon } from './Icons';
 export { PageHeader } from './PageHeader';
 export { PaneHeader } from './PaneHeader';
+export { ScriptNameInput } from './ScriptNameInput';
 export { SearchInput } from './SearchInput';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { StatusBadge, type StatusTone } from './StatusBadge';

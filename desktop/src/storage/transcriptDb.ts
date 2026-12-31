@@ -68,8 +68,13 @@ export function buildTranscriptTitle(text: string, createdAt = Date.now()): stri
   return clipped;
 }
 
-export function createSavedTranscript(text: string, createdAt = Date.now()): SavedTranscript {
+export function createSavedTranscript(
+  text: string,
+  createdAt = Date.now(),
+  customTitle?: string,
+): SavedTranscript {
   const normalizedText = text.trim();
+  const normalizedTitle = customTitle?.trim() || buildTranscriptTitle(normalizedText, createdAt);
   const id =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
@@ -77,7 +82,7 @@ export function createSavedTranscript(text: string, createdAt = Date.now()): Sav
 
   return {
     id,
-    title: buildTranscriptTitle(normalizedText, createdAt),
+    title: normalizedTitle,
     text: normalizedText,
     createdAt,
   };
@@ -200,6 +205,18 @@ export async function saveTranscriptRecord(
   await migrateLegacyLocalStorageHistory();
   const normalizedIncomingText = entry.text.trim();
   const overwrite = options.overwrite !== false;
+  const existingById = await desktopTranscriptDb.transcripts.get(entry.id);
+
+  if (existingById) {
+    const normalizedEntry: SavedTranscript = {
+      ...entry,
+      title: entry.title.trim() || buildTranscriptTitle(normalizedIncomingText, entry.createdAt),
+      text: normalizedIncomingText,
+    };
+    await desktopTranscriptDb.transcripts.put(normalizedEntry);
+    await writeEntryBackup(normalizedEntry, overwrite || existingById.title !== normalizedEntry.title);
+    return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
+  }
 
   if (options.mergeMatchingText) {
     const existingEntries = await desktopTranscriptDb.transcripts.toArray();
@@ -207,7 +224,19 @@ export async function saveTranscriptRecord(
       (item) => item.text.trim() === normalizedIncomingText,
     );
     if (matched) {
-      await writeEntryBackup(matched, false);
+      const incomingTitle = entry.title.trim();
+      const autoTitle = buildTranscriptTitle(normalizedIncomingText, matched.createdAt);
+      const shouldUpdateTitle =
+        Boolean(incomingTitle) &&
+        incomingTitle !== matched.title &&
+        incomingTitle !== autoTitle;
+      if (shouldUpdateTitle) {
+        const updated: SavedTranscript = { ...matched, title: incomingTitle };
+        await desktopTranscriptDb.transcripts.put(updated);
+        await writeEntryBackup(updated, true);
+      } else {
+        await writeEntryBackup(matched, false);
+      }
       return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
     }
   }
@@ -215,6 +244,29 @@ export async function saveTranscriptRecord(
   await desktopTranscriptDb.transcripts.put(entry);
   await writeEntryBackup(entry, overwrite);
   return desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
+}
+
+export async function renameTranscriptRecord(
+  id: string,
+  nextTitle: string,
+): Promise<{ entries: SavedTranscript[]; updated: SavedTranscript | null }> {
+  ensurePersistentStorage();
+  const existing = await desktopTranscriptDb.transcripts.get(id);
+  if (!existing) {
+    return {
+      entries: await desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray(),
+      updated: null,
+    };
+  }
+
+  const normalizedTitle = nextTitle.trim() || buildTranscriptTitle(existing.text, existing.createdAt);
+  const updated: SavedTranscript = { ...existing, title: normalizedTitle };
+  await desktopTranscriptDb.transcripts.put(updated);
+  await writeEntryBackup(updated, true);
+  return {
+    entries: await desktopTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray(),
+    updated,
+  };
 }
 
 export async function deleteTranscriptRecord(id: string): Promise<SavedTranscript[]> {

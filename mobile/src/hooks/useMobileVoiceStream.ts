@@ -166,15 +166,36 @@ function formatErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-function getHydratedMobileDraft(): string {
+function getHydratedMobileDraft(): {
+  committedText: string;
+  sessionTitle: string;
+  meta: { id: string; createdAt: number } | null;
+} {
   const draft = getMobileLiveDraft();
-  return [draft.committedText.trim(), draft.interimText.trim()].filter(Boolean).join(' ');
+  const committedText = [draft.committedText.trim(), draft.interimText.trim()]
+    .filter(Boolean)
+    .join(' ');
+  const sessionTitle = typeof draft.title === 'string' ? draft.title : '';
+  const meta =
+    draft.id && draft.createdAt
+      ? { id: draft.id, createdAt: draft.createdAt }
+      : null;
+  return { committedText, sessionTitle, meta };
 }
 
 export function useMobileVoiceStream({
   enabled,
   onTranscriptSaved,
 }: UseMobileVoiceStreamOptions) {
+  const initialDraftRef = useRef<{
+    committedText: string;
+    sessionTitle: string;
+    meta: { id: string; createdAt: number } | null;
+  } | null>(null);
+  if (initialDraftRef.current === null) {
+    initialDraftRef.current = getHydratedMobileDraft();
+  }
+
   const [pairedSessionId, setPairedSessionId] = useState<string>(
     () => getSavedMobileSessionId() ?? '',
   );
@@ -187,7 +208,10 @@ export function useMobileVoiceStream({
   const [speechAvailable, setSpeechAvailable] = useState<boolean | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [liveInterimText, setLiveInterimText] = useState('');
-  const [draftCommittedText, setDraftCommittedText] = useState(() => getHydratedMobileDraft());
+  const [draftCommittedText, setDraftCommittedText] = useState(
+    () => initialDraftRef.current!.committedText,
+  );
+  const [sessionTitle, setSessionTitle] = useState(() => initialDraftRef.current!.sessionTitle);
   const [lastRecognizedText, setLastRecognizedText] = useState('');
   const [sentBadge, setSentBadge] = useState(false);
   const { value: savedBadge, trigger: triggerSavedBadge } = useTransientState<boolean>(1500);
@@ -214,6 +238,10 @@ export function useMobileVoiceStream({
   const lastErrorCodeRef = useRef<string | null>(null);
   const currentPartialRef = useRef('');
   const draftCommittedRef = useRef(draftCommittedText);
+  const sessionTitleRef = useRef(sessionTitle);
+  const activeSessionMetaRef = useRef<{ id: string; createdAt: number } | null>(
+    initialDraftRef.current.meta,
+  );
   const restartTimerRef = useRef<number | null>(null);
   const meterTimerRef = useRef<number | null>(null);
   const nativeListenersRef = useRef<PluginListenerHandle[]>([]);
@@ -225,23 +253,37 @@ export function useMobileVoiceStream({
     isSessionJoinedRef.current = isSessionJoined;
     enabledRef.current = enabled;
     draftCommittedRef.current = draftCommittedText;
+    sessionTitleRef.current = sessionTitle;
     onTranscriptSavedRef.current = onTranscriptSaved;
-  }, [draftCommittedText, enabled, isSessionJoined, onTranscriptSaved, pairedSessionId]);
+  }, [
+    draftCommittedText,
+    enabled,
+    isSessionJoined,
+    onTranscriptSaved,
+    pairedSessionId,
+    sessionTitle,
+  ]);
 
   useEffect(() => {
     if (!liveInterimText) {
-      saveMobileLiveDraft(draftCommittedText, '');
+      saveMobileLiveDraft(draftCommittedText, '', {
+        ...activeSessionMetaRef.current,
+        title: sessionTitle,
+      });
       return;
     }
 
     const saveTimer = window.setTimeout(() => {
-      saveMobileLiveDraft(draftCommittedText, liveInterimText);
+      saveMobileLiveDraft(draftCommittedText, liveInterimText, {
+        ...activeSessionMetaRef.current,
+        title: sessionTitle,
+      });
     }, 600);
 
     return () => {
       window.clearTimeout(saveTimer);
     };
-  }, [draftCommittedText, liveInterimText]);
+  }, [draftCommittedText, liveInterimText, sessionTitle]);
 
   const emitAudioLevels = useCallback((nextLevels: readonly number[]) => {
     for (const listener of levelListenersRef.current) {
@@ -1001,6 +1043,12 @@ export function useMobileVoiceStream({
     await commitFinalUtterance(text);
   }, [commitFinalUtterance, lastRecognizedText, liveInterimText]);
 
+  const handleTitleChange = useCallback((nextTitle: string) => {
+    const clipped = nextTitle.slice(0, 120);
+    sessionTitleRef.current = clipped;
+    setSessionTitle(clipped);
+  }, []);
+
   const saveSession = useCallback(async () => {
     const fullText = [draftCommittedRef.current.trim(), currentPartialRef.current.trim()]
       .filter(Boolean)
@@ -1008,27 +1056,63 @@ export function useMobileVoiceStream({
       .trim();
     if (!fullText) return;
 
-    const saved = createSavedTranscript(fullText);
-    await onTranscriptSavedRef.current?.(saved);
-    emitTranscriptSave(socketRef.current, pairedSessionIdRef.current, saved);
+    const customTitle = sessionTitleRef.current.trim();
+    const saved = activeSessionMetaRef.current
+      ? createSavedTranscript(fullText, activeSessionMetaRef.current.createdAt, customTitle)
+      : createSavedTranscript(fullText, Date.now(), customTitle);
+    const resolvedEntry: SavedTranscript = activeSessionMetaRef.current
+      ? { ...saved, id: activeSessionMetaRef.current.id }
+      : saved;
+
+    activeSessionMetaRef.current = { id: resolvedEntry.id, createdAt: resolvedEntry.createdAt };
+    saveMobileLiveDraft(draftCommittedRef.current, currentPartialRef.current, {
+      ...activeSessionMetaRef.current,
+      title: sessionTitleRef.current,
+    });
+    await onTranscriptSavedRef.current?.(resolvedEntry);
+    emitTranscriptSave(socketRef.current, pairedSessionIdRef.current, resolvedEntry);
     triggerSavedBadge(true);
   }, [triggerSavedBadge]);
 
-  const loadTranscriptText = useCallback((rawText: string) => {
-    const nextText = rawText.trim();
+  const loadTranscriptEntry = useCallback((entry: SavedTranscript) => {
+    const nextText = entry.text.trim();
+    activeSessionMetaRef.current = { id: entry.id, createdAt: entry.createdAt };
     draftCommittedRef.current = nextText;
     currentPartialRef.current = '';
+    sessionTitleRef.current = entry.title;
     setDraftCommittedText(nextText);
     setLiveInterimText('');
     setLastRecognizedText(nextText);
+    setSessionTitle(entry.title);
+    saveMobileLiveDraft(nextText, '', {
+      id: entry.id,
+      createdAt: entry.createdAt,
+      title: entry.title,
+    });
+  }, []);
+
+  const syncSavedTranscript = useCallback((entry: SavedTranscript) => {
+    if (activeSessionMetaRef.current?.id === entry.id) {
+      sessionTitleRef.current = entry.title;
+      setSessionTitle(entry.title);
+      saveMobileLiveDraft(draftCommittedRef.current, currentPartialRef.current, {
+        id: entry.id,
+        createdAt: entry.createdAt,
+        title: entry.title,
+      });
+    }
+    emitTranscriptSave(socketRef.current, pairedSessionIdRef.current, entry);
   }, []);
 
   const clearDraft = useCallback(() => {
+    activeSessionMetaRef.current = null;
     draftCommittedRef.current = '';
     currentPartialRef.current = '';
+    sessionTitleRef.current = '';
     setDraftCommittedText('');
     setLiveInterimText('');
     setLastRecognizedText('');
+    setSessionTitle('');
     clearMobileLiveDraft();
   }, []);
 
@@ -1181,6 +1265,22 @@ export function useMobileVoiceStream({
       const saved = parseSavedTranscriptPayload(rawPayload);
       if (!saved) return;
       setIsLaptopConnected(true);
+      const cleanCurrent = [draftCommittedRef.current.trim(), currentPartialRef.current.trim()]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+      if (
+        activeSessionMetaRef.current?.id === saved.id ||
+        (cleanCurrent && cleanCurrent === saved.text.trim())
+      ) {
+        activeSessionMetaRef.current = { id: saved.id, createdAt: saved.createdAt };
+        sessionTitleRef.current = saved.title;
+        setSessionTitle(saved.title);
+        saveMobileLiveDraft(draftCommittedRef.current, currentPartialRef.current, {
+          ...activeSessionMetaRef.current,
+          title: saved.title,
+        });
+      }
       void onTranscriptSavedRef.current?.(saved);
     };
 
@@ -1279,6 +1379,7 @@ export function useMobileVoiceStream({
     errorMessage,
     liveInterimText,
     draftCommittedText,
+    sessionTitle,
     fullDraftText,
     lastRecognizedText,
     sentBadge,
@@ -1291,8 +1392,10 @@ export function useMobileVoiceStream({
     startMic,
     stopMic,
     sendCurrentPhrase,
+    handleTitleChange,
     saveSession,
-    loadTranscriptText,
+    syncSavedTranscript,
+    loadTranscriptEntry,
     clearDraft,
     clearError,
   };

@@ -18,6 +18,7 @@ interface HistoryDrawerProps {
   open: boolean;
   entries: SavedTranscript[];
   onLoadToLive: (entry: SavedTranscript) => void;
+  onRenameItem: (id: string, title: string) => void;
   onDeleteItem: (id: string) => void;
   onClearAll: () => void;
   onClose: () => void;
@@ -27,6 +28,7 @@ export const HistoryDrawer = memo(function HistoryDrawer({
   open,
   entries,
   onLoadToLive,
+  onRenameItem,
   onDeleteItem,
   onClearAll,
   onClose,
@@ -172,6 +174,7 @@ export const HistoryDrawer = memo(function HistoryDrawer({
                         copiedKarthika={copiedKey === `${entry.id}-karthika`}
                         onCopy={handleCopy}
                         onLoadToLive={handleLoadAndClose}
+                        onRename={onRenameItem}
                         onDelete={onDeleteItem}
                       />
                     ))}

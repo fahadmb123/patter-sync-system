@@ -20,6 +20,7 @@ import { convertUnicodeToMlttKarthika } from '../utils/mlttKarthikaConverter';
 
 interface HistoryPageProps {
   entries: SavedTranscript[];
+  onRenameItem: (id: string, title: string) => void;
   onDeleteItem: (id: string) => void;
   onClearAll: () => void;
   onLoadToLive: (entry: SavedTranscript) => void;
@@ -27,6 +28,7 @@ interface HistoryPageProps {
 
 export function HistoryPage({
   entries,
+  onRenameItem,
   onDeleteItem,
   onClearAll,
   onLoadToLive,
@@ -158,6 +160,7 @@ export function HistoryPage({
                   copiedKarthika={copiedKey === `${entry.id}-karthika`}
                   onCopy={handleCopy}
                   onLoadToLive={onLoadToLive}
+                  onRename={onRenameItem}
                   onDelete={onDeleteItem}
                 />
               ))}

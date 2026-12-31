@@ -17,6 +17,7 @@ interface HistoryScreenProps {
   syncMode: SyncMode;
   onSyncModeChange: (mode: SyncMode) => void;
   onLoadEntry: (entry: SavedTranscript) => void;
+  onRenameItem: (id: string, title: string) => void;
   onDeleteItem: (id: string) => void;
   onClearAll: () => void;
 }
@@ -26,6 +27,7 @@ export const HistoryScreen = memo(function HistoryScreen({
   syncMode,
   onSyncModeChange,
   onLoadEntry,
+  onRenameItem,
   onDeleteItem,
   onClearAll,
 }: HistoryScreenProps) {
@@ -119,6 +121,7 @@ export const HistoryScreen = memo(function HistoryScreen({
               copiedKarthika={copiedKey === `${entry.id}-karthika`}
               onCopy={handleCopy}
               onLoad={onLoadEntry}
+              onRename={onRenameItem}
               onDelete={onDeleteItem}
             />
           ))

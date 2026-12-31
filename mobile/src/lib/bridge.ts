@@ -208,6 +208,9 @@ export async function sendTranscriptToDesktop(entry: MobileTranscript): Promise<
 }
 
 export interface MobileLiveDraft {
+  id?: string;
+  createdAt?: number;
+  title?: string;
   committedText: string;
   interimText: string;
 }
@@ -218,7 +221,16 @@ export function getMobileLiveDraft(): MobileLiveDraft {
 
   try {
     const parsed = JSON.parse(raw) as Partial<MobileLiveDraft>;
+    const id = typeof parsed.id === 'string' && parsed.id.trim() ? parsed.id.trim() : undefined;
+    const createdAt =
+      typeof parsed.createdAt === 'number' && Number.isFinite(parsed.createdAt)
+        ? parsed.createdAt
+        : undefined;
+    const title = typeof parsed.title === 'string' ? parsed.title : undefined;
     return {
+      ...(id ? { id } : {}),
+      ...(createdAt ? { createdAt } : {}),
+      ...(title ? { title } : {}),
       committedText: typeof parsed.committedText === 'string' ? parsed.committedText : '',
       interimText: typeof parsed.interimText === 'string' ? parsed.interimText : '',
     };
@@ -227,12 +239,26 @@ export function getMobileLiveDraft(): MobileLiveDraft {
   }
 }
 
-export function saveMobileLiveDraft(committedText: string, interimText: string): void {
-  if (!committedText.trim() && !interimText.trim()) {
+export function saveMobileLiveDraft(
+  committedText: string,
+  interimText: string,
+  meta?: { id?: string; createdAt?: number; title?: string },
+): void {
+  const trimmedTitle = meta?.title?.trim() ?? '';
+  if (!committedText.trim() && !interimText.trim() && !trimmedTitle) {
     clearMobileLiveDraft();
     return;
   }
-  writeStorage(STORAGE_KEYS.liveDraft, JSON.stringify({ committedText, interimText }));
+  writeStorage(
+    STORAGE_KEYS.liveDraft,
+    JSON.stringify({
+      ...(meta?.id ? { id: meta.id } : {}),
+      ...(meta?.createdAt ? { createdAt: meta.createdAt } : {}),
+      ...(trimmedTitle ? { title: meta?.title } : {}),
+      committedText,
+      interimText,
+    }),
+  );
 }
 
 export function clearMobileLiveDraft(): void {

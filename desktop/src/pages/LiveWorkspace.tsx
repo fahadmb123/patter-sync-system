@@ -5,6 +5,7 @@ import {
   KarthikaBlock,
   MaterialIcon,
   PageHeader,
+  ScriptNameInput,
   SegmentedControl,
   StatusBadge,
   UnicodeTranscript,
@@ -24,6 +25,7 @@ interface LiveWorkspaceProps {
   historyCount: number;
   committedText: string;
   interimText: string;
+  sessionTitle: string;
   fullUnicodeText: string;
   displayKarthika: string;
   outputEncoding: TranscriptOutputEncoding;
@@ -33,6 +35,7 @@ interface LiveWorkspaceProps {
   autoCopy: boolean;
   copiedKey: string | null;
   savedBadge: boolean | null;
+  onTitleChange: (nextTitle: string) => void;
   onToggleAutoCopy: (enabled: boolean) => void;
   onOutputEncodingChange: (encoding: TranscriptOutputEncoding) => void;
   onOpenPairing: () => void;
@@ -49,6 +52,7 @@ export function LiveWorkspace({
   historyCount,
   committedText,
   interimText,
+  sessionTitle,
   fullUnicodeText,
   displayKarthika,
   outputEncoding,
@@ -58,6 +62,7 @@ export function LiveWorkspace({
   autoCopy,
   copiedKey,
   savedBadge,
+  onTitleChange,
   onToggleAutoCopy,
   onOutputEncodingChange,
   onOpenPairing,
@@ -142,6 +147,7 @@ export function LiveWorkspace({
           <GeminiLiveStage
             committedText={committedText}
             interimText={interimText}
+            sessionTitle={sessionTitle}
             karthikaText={displayKarthika}
             outputEncoding={outputEncoding}
             isSocketConnected={isSocketConnected}
@@ -150,6 +156,7 @@ export function LiveWorkspace({
             autoCopy={autoCopy}
             copiedKey={copiedKey}
             savedBadge={savedBadge}
+            onTitleChange={onTitleChange}
             onOutputEncodingChange={onOutputEncodingChange}
             onToggleAutoCopy={onToggleAutoCopy}
             onOpenPairing={onOpenPairing}
@@ -162,6 +169,7 @@ export function LiveWorkspace({
             sessionId={sessionId}
             committedText={committedText}
             interimText={interimText}
+            sessionTitle={sessionTitle}
             fullUnicodeText={fullUnicodeText}
             displayKarthika={displayKarthika}
             outputEncoding={outputEncoding}
@@ -171,6 +179,7 @@ export function LiveWorkspace({
             autoCopy={autoCopy}
             copiedKey={copiedKey}
             savedBadge={savedBadge}
+            onTitleChange={onTitleChange}
             onOutputEncodingChange={onOutputEncodingChange}
             onToggleAutoCopy={onToggleAutoCopy}
             onOpenPairing={onOpenPairing}
@@ -180,10 +189,18 @@ export function LiveWorkspace({
           />
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-on-surface-variant">
-                Pairing Code: {formatPairingCode(sessionId)}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[220px]">
+                <span className="font-mono text-xs text-on-surface-variant shrink-0">
+                  Pairing Code: {formatPairingCode(sessionId)}
+                </span>
+                <ScriptNameInput
+                  value={sessionTitle}
+                  onChange={onTitleChange}
+                  compact
+                  className="flex-1 min-w-[180px] max-w-xs"
+                />
+              </div>
               <SegmentedControl
                 options={OUTPUT_ENCODING_OPTIONS}
                 value={outputEncoding}

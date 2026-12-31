@@ -19,6 +19,7 @@ interface HistoryDrawerProps {
   syncMode: SyncMode;
   onSyncModeChange: (mode: SyncMode) => void;
   onLoadEntry: (entry: SavedTranscript) => void;
+  onRenameItem: (id: string, title: string) => void;
   onDeleteItem: (id: string) => void;
   onClearAll: () => void;
   onClose: () => void;
@@ -30,6 +31,7 @@ export const HistoryDrawer = memo(function HistoryDrawer({
   syncMode,
   onSyncModeChange,
   onLoadEntry,
+  onRenameItem,
   onDeleteItem,
   onClearAll,
   onClose,
@@ -165,6 +167,7 @@ export const HistoryDrawer = memo(function HistoryDrawer({
                       copiedKarthika={copiedKey === `${entry.id}-karthika`}
                       onCopy={handleCopy}
                       onLoad={handleLoadAndClose}
+                      onRename={onRenameItem}
                       onDelete={onDeleteItem}
                     />
                   ))

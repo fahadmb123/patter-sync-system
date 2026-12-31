@@ -9,6 +9,7 @@ import {
   IconButton,
   KarthikaBlock,
   MaterialIcon,
+  ScriptNameInput,
   SegmentedControl,
   StatusBadge,
   ToggleSwitch,
@@ -18,6 +19,7 @@ import {
 interface GeminiLiveStageProps {
   committedText: string;
   interimText: string;
+  sessionTitle: string;
   karthikaText: string;
   outputEncoding: TranscriptOutputEncoding;
   isSocketConnected: boolean;
@@ -26,6 +28,7 @@ interface GeminiLiveStageProps {
   autoCopy: boolean;
   copiedKey: string | null;
   savedBadge: boolean | null;
+  onTitleChange: (nextTitle: string) => void;
   onOutputEncodingChange: (encoding: TranscriptOutputEncoding) => void;
   onToggleAutoCopy: (enabled: boolean) => void;
   onOpenPairing: () => void;
@@ -82,6 +85,7 @@ const LiveAudioWave = memo(function LiveAudioWave({ active }: { active: boolean 
 export const GeminiLiveStage = memo(function GeminiLiveStage({
   committedText,
   interimText,
+  sessionTitle,
   karthikaText,
   outputEncoding,
   isSocketConnected,
@@ -90,6 +94,7 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
   autoCopy,
   copiedKey,
   savedBadge,
+  onTitleChange,
   onOutputEncodingChange,
   onToggleAutoCopy,
   onOpenPairing,
@@ -271,7 +276,16 @@ export const GeminiLiveStage = memo(function GeminiLiveStage({
           </div>
         </div>
 
-        <div className="relative z-10 flex justify-center">
+        <div className="relative z-10 flex flex-wrap items-center justify-center gap-2.5">
+          <ScriptNameInput
+            value={sessionTitle}
+            onChange={onTitleChange}
+            placeholder="Name this script (optional)..."
+            ariaLabel="Live script name"
+            compact
+            className="w-full sm:w-64"
+          />
+
           <div className="rounded-full glass-tier-3 p-1.5 flex flex-wrap items-center justify-center gap-2">
             <ActionButton
               variant="glass"

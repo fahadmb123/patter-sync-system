@@ -65,20 +65,22 @@ function createSessionMeta(): ActiveSessionMeta {
 
 function getInitialDraftState(): {
   committedText: string;
+  sessionTitle: string;
   meta: ActiveSessionMeta | null;
 } {
   const draft = getLiveDraft();
   const committedText = [draft.committedText.trim(), draft.interimText.trim()]
     .filter(Boolean)
     .join(' ');
+  const sessionTitle = typeof draft.title === 'string' ? draft.title : '';
   if (!committedText) {
-    return { committedText: '', meta: null };
+    return { committedText: '', sessionTitle, meta: null };
   }
   const meta =
     draft.id && draft.createdAt
       ? { id: draft.id, createdAt: draft.createdAt }
       : createSessionMeta();
-  return { committedText, meta };
+  return { committedText, sessionTitle, meta };
 }
 
 export function useLiveRelaySession({
@@ -88,6 +90,7 @@ export function useLiveRelaySession({
 }: UseLiveRelaySessionOptions) {
   const initialDraftRef = useRef<{
     committedText: string;
+    sessionTitle: string;
     meta: ActiveSessionMeta | null;
   } | null>(null);
   if (initialDraftRef.current === null) {
@@ -97,6 +100,7 @@ export function useLiveRelaySession({
   const [sessionId, setSessionId] = useState<string>(() => getSavedSessionId() ?? '');
   const [committedText, setCommittedText] = useState(() => initialDraftRef.current!.committedText);
   const [interimText, setInterimText] = useState('');
+  const [sessionTitle, setSessionTitle] = useState(() => initialDraftRef.current!.sessionTitle);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [isMobileConnected, setIsMobileConnected] = useState(false);
   const [isMobileActive, setIsMobileActive] = useState(false);
@@ -115,6 +119,7 @@ export function useLiveRelaySession({
   const karthikaConverterRef = useRef(karthikaConverter);
   const committedTextRef = useRef(committedText);
   const interimTextRef = useRef(interimText);
+  const sessionTitleRef = useRef(sessionTitle);
   const activeSessionMetaRef = useRef<ActiveSessionMeta | null>(initialDraftRef.current.meta);
   const lastAutoSyncedRef = useRef<string>('');
   const autoSaveTimerRef = useRef<number | null>(null);
@@ -145,17 +150,22 @@ export function useLiveRelaySession({
       if (!textToPersist) return null;
 
       const meta = ensureActiveSessionMeta();
-      const signature = `${meta.id}|${meta.createdAt}|${textToPersist}`;
+      const resolvedTitle =
+        sessionTitleRef.current.trim() || buildTranscriptTitle(textToPersist, meta.createdAt);
+      const signature = `${meta.id}|${meta.createdAt}|${resolvedTitle}|${textToPersist}`;
       const entry: SavedTranscript = {
         id: meta.id,
-        title: buildTranscriptTitle(textToPersist, meta.createdAt),
+        title: resolvedTitle,
         text: textToPersist,
         createdAt: meta.createdAt,
       };
 
       if (lastAutoSyncedRef.current !== signature) {
         lastAutoSyncedRef.current = signature;
-        saveLiveDraft(committedTextRef.current, interimTextRef.current, meta);
+        saveLiveDraft(committedTextRef.current, interimTextRef.current, {
+          ...meta,
+          title: sessionTitleRef.current,
+        });
         await onSaveToHistoryRef.current(entry, { overwrite: true });
       }
 
@@ -177,6 +187,7 @@ export function useLiveRelaySession({
     karthikaConverterRef.current = karthikaConverter;
     committedTextRef.current = committedText;
     interimTextRef.current = interimText;
+    sessionTitleRef.current = sessionTitle;
     onSaveToHistoryRef.current = onSaveToHistory;
     flushTranscriptRef.current = flushTranscriptToStorage;
   }, [
@@ -188,13 +199,19 @@ export function useLiveRelaySession({
     onSaveToHistory,
     outputEncoding,
     sessionId,
+    sessionTitle,
   ]);
 
   useEffect(() => {
     const cleanCommitted = committedText.trim();
-    const meta = cleanCommitted ? ensureActiveSessionMeta() : activeSessionMetaRef.current ?? undefined;
-    saveLiveDraft(committedText, interimText, meta);
-  }, [committedText, ensureActiveSessionMeta, interimText]);
+    const meta = cleanCommitted
+      ? ensureActiveSessionMeta()
+      : activeSessionMetaRef.current ?? undefined;
+    saveLiveDraft(committedText, interimText, {
+      ...meta,
+      title: sessionTitle,
+    });
+  }, [committedText, ensureActiveSessionMeta, interimText, sessionTitle]);
 
   useEffect(() => {
     if (!enabled) {
@@ -209,7 +226,9 @@ export function useLiveRelaySession({
     }
 
     const meta = ensureActiveSessionMeta();
-    const signature = `${meta.id}|${meta.createdAt}|${cleanCommitted}`;
+    const resolvedTitle =
+      sessionTitle.trim() || buildTranscriptTitle(cleanCommitted, meta.createdAt);
+    const signature = `${meta.id}|${meta.createdAt}|${resolvedTitle}|${cleanCommitted}`;
     if (lastAutoSyncedRef.current === signature) {
       return;
     }
@@ -223,7 +242,14 @@ export function useLiveRelaySession({
     return () => {
       clearScheduledAutoSave();
     };
-  }, [clearScheduledAutoSave, committedText, enabled, ensureActiveSessionMeta, flushTranscriptToStorage]);
+  }, [
+    clearScheduledAutoSave,
+    committedText,
+    enabled,
+    ensureActiveSessionMeta,
+    flushTranscriptToStorage,
+    sessionTitle,
+  ]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -331,11 +357,17 @@ export function useLiveRelaySession({
       if (!saved) return;
       setIsMobileConnected(true);
       const cleanCurrent = committedTextRef.current.trim();
-      if (cleanCurrent && cleanCurrent === saved.text.trim()) {
+      const activeId = activeSessionMetaRef.current?.id;
+      if ((activeId && activeId === saved.id) || (cleanCurrent && cleanCurrent === saved.text.trim())) {
         const adoptedMeta = { id: saved.id, createdAt: saved.createdAt };
         activeSessionMetaRef.current = adoptedMeta;
-        lastAutoSyncedRef.current = `${saved.id}|${saved.createdAt}|${saved.text.trim()}`;
-        saveLiveDraft(committedTextRef.current, interimTextRef.current, adoptedMeta);
+        sessionTitleRef.current = saved.title;
+        setSessionTitle(saved.title);
+        lastAutoSyncedRef.current = `${saved.id}|${saved.createdAt}|${saved.title}|${saved.text.trim()}`;
+        saveLiveDraft(committedTextRef.current, interimTextRef.current, {
+          ...adoptedMeta,
+          title: saved.title,
+        });
       }
       void onSaveToHistoryRef.current(saved, {
         overwrite: true,
@@ -435,14 +467,22 @@ export function useLiveRelaySession({
     void copy(sessionIdRef.current, 'code');
   }, [copy]);
 
+  const handleTitleChange = useCallback((nextTitle: string) => {
+    const clipped = nextTitle.slice(0, 120);
+    sessionTitleRef.current = clipped;
+    setSessionTitle(clipped);
+  }, []);
+
   const handleClear = useCallback(() => {
     clearScheduledAutoSave();
     activeSessionMetaRef.current = null;
     lastAutoSyncedRef.current = '';
     committedTextRef.current = '';
     interimTextRef.current = '';
+    sessionTitleRef.current = '';
     setCommittedText('');
     setInterimText('');
+    setSessionTitle('');
     clearLiveDraft();
   }, [clearScheduledAutoSave]);
 
@@ -451,12 +491,14 @@ export function useLiveRelaySession({
       clearScheduledAutoSave();
       const entryMeta = { id: entry.id, createdAt: entry.createdAt };
       activeSessionMetaRef.current = entryMeta;
-      lastAutoSyncedRef.current = `${entry.id}|${entry.createdAt}|${entry.text.trim()}`;
+      lastAutoSyncedRef.current = `${entry.id}|${entry.createdAt}|${entry.title}|${entry.text.trim()}`;
       committedTextRef.current = entry.text;
       interimTextRef.current = '';
+      sessionTitleRef.current = entry.title;
       setCommittedText(entry.text);
       setInterimText('');
-      saveLiveDraft(entry.text, '', entryMeta);
+      setSessionTitle(entry.title);
+      saveLiveDraft(entry.text, '', { ...entryMeta, title: entry.title });
     },
     [clearScheduledAutoSave],
   );
@@ -470,10 +512,24 @@ export function useLiveRelaySession({
     triggerSaved(true);
   }, [flushTranscriptToStorage, triggerSaved]);
 
+  const syncSavedEntry = useCallback((entry: SavedTranscript) => {
+    if (activeSessionMetaRef.current?.id === entry.id) {
+      sessionTitleRef.current = entry.title;
+      setSessionTitle(entry.title);
+      lastAutoSyncedRef.current = `${entry.id}|${entry.createdAt}|${entry.title}|${entry.text.trim()}`;
+      saveLiveDraft(committedTextRef.current, interimTextRef.current, {
+        ...activeSessionMetaRef.current,
+        title: entry.title,
+      });
+    }
+    emitTranscriptSave(socketRef.current, sessionIdRef.current, entry);
+  }, []);
+
   return {
     sessionId,
     committedText,
     interimText,
+    sessionTitle,
     fullUnicodeText,
     displayKarthika,
     activeFormattedOutput,
@@ -488,6 +544,7 @@ export function useLiveRelaySession({
     regeneratePairingSession,
     handleToggleAutoCopy,
     handleOutputEncodingChange,
+    handleTitleChange,
     handleCopyActive,
     handleCopyUnicode,
     handleCopyKarthika,
@@ -495,5 +552,6 @@ export function useLiveRelaySession({
     handleClear,
     handleLoadEntry,
     handleSave,
+    syncSavedEntry,
   };
 }

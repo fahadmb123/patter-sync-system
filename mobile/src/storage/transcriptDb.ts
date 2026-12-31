@@ -63,8 +63,13 @@ export function buildTranscriptTitle(text: string, createdAt = Date.now()): stri
   return clipped;
 }
 
-export function createSavedTranscript(text: string, createdAt = Date.now()): SavedTranscript {
+export function createSavedTranscript(
+  text: string,
+  createdAt = Date.now(),
+  customTitle?: string,
+): SavedTranscript {
   const normalizedText = text.trim();
+  const normalizedTitle = customTitle?.trim() || buildTranscriptTitle(normalizedText, createdAt);
   const id =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
@@ -72,7 +77,7 @@ export function createSavedTranscript(text: string, createdAt = Date.now()): Sav
 
   return {
     id,
-    title: buildTranscriptTitle(normalizedText, createdAt),
+    title: normalizedTitle,
     text: normalizedText,
     createdAt,
   };
@@ -164,8 +169,62 @@ export async function saveTranscriptRecord(
 ): Promise<SavedTranscript[]> {
   ensurePersistentStorage();
   await migrateLegacyLocalStorageHistory();
-  await mobileTranscriptDb.transcripts.put(entry);
+  const normalizedText = entry.text.trim();
+  const normalizedTitle = entry.title.trim() || buildTranscriptTitle(normalizedText, entry.createdAt);
+  const existingById = await mobileTranscriptDb.transcripts.get(entry.id);
+
+  if (existingById) {
+    await mobileTranscriptDb.transcripts.put({
+      ...entry,
+      title: normalizedTitle,
+      text: normalizedText,
+    });
+    return mobileTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
+  }
+
+  const allEntries = await mobileTranscriptDb.transcripts.toArray();
+  const matchedByText = allEntries.find((item) => item.text.trim() === normalizedText);
+  if (matchedByText) {
+    const autoTitle = buildTranscriptTitle(normalizedText, matchedByText.createdAt);
+    const shouldAdoptIncomingTitle =
+      normalizedTitle !== matchedByText.title && normalizedTitle !== autoTitle;
+    if (shouldAdoptIncomingTitle) {
+      await mobileTranscriptDb.transcripts.put({
+        ...matchedByText,
+        title: normalizedTitle,
+      });
+    }
+    return mobileTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
+  }
+
+  await mobileTranscriptDb.transcripts.put({
+    ...entry,
+    title: normalizedTitle,
+    text: normalizedText,
+  });
   return mobileTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray();
+}
+
+export async function renameTranscriptRecord(
+  id: string,
+  nextTitle: string,
+): Promise<{ entries: SavedTranscript[]; updated: SavedTranscript | null }> {
+  ensurePersistentStorage();
+  const existing = await mobileTranscriptDb.transcripts.get(id);
+  if (!existing) {
+    return {
+      entries: await mobileTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray(),
+      updated: null,
+    };
+  }
+
+  const normalizedTitle = nextTitle.trim() || buildTranscriptTitle(existing.text, existing.createdAt);
+  const updated: SavedTranscript = { ...existing, title: normalizedTitle };
+  await mobileTranscriptDb.transcripts.put(updated);
+  return {
+    entries: await mobileTranscriptDb.transcripts.orderBy('createdAt').reverse().toArray(),
+    updated,
+  };
 }
 
 export async function deleteTranscriptRecord(id: string): Promise<SavedTranscript[]> {

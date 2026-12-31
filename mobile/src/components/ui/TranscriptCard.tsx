@@ -4,6 +4,7 @@ import { convertUnicodeToMlttKarthika } from '../../utils/mlttKarthikaConverter'
 import { ActionButton } from './ActionButton';
 import { GlassCard } from './GlassCard';
 import { IconButton } from './IconButton';
+import { MaterialIcon } from './Icons';
 
 interface TranscriptCardProps {
   entry: MobileTranscript;
@@ -11,6 +12,9 @@ interface TranscriptCardProps {
   as?: 'article' | 'section';
   ariaLabel?: string;
   headerSlot?: ReactNode;
+  titleValue?: string;
+  titlePlaceholder?: string;
+  onTitleChange?: (nextTitle: string) => void;
   statusSlot: ReactNode;
   placeholder?: string;
   isLive?: boolean;
@@ -32,6 +36,9 @@ export const TranscriptCard = memo(function TranscriptCard({
   as = 'article',
   ariaLabel,
   headerSlot,
+  titleValue = '',
+  titlePlaceholder = 'Name this script (optional)...',
+  onTitleChange,
   statusSlot,
   placeholder = 'Tap the mic and speak in Malayalam...',
   isLive = false,
@@ -63,6 +70,34 @@ export const TranscriptCard = memo(function TranscriptCard({
       className="w-full rounded-2xl p-4 sm:p-5 flex flex-col gap-3"
     >
       {headerSlot}
+
+      {onTitleChange && (
+        <div className="relative flex items-center w-full">
+          <MaterialIcon
+            name="edit_note"
+            className="text-[17px] text-on-surface-variant absolute left-3 pointer-events-none"
+          />
+          <input
+            type="text"
+            maxLength={120}
+            value={titleValue}
+            onChange={(e) => onTitleChange(e.target.value)}
+            aria-label="Script name"
+            placeholder={titlePlaceholder}
+            className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-full glass-tier-3 font-body text-label-sm text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+          />
+          {titleValue && (
+            <button
+              type="button"
+              onClick={() => onTitleChange('')}
+              aria-label="Clear script name"
+              className="absolute right-2 inline-flex items-center justify-center w-6 h-6 rounded-full text-on-surface-variant hover:text-primary"
+            >
+              <MaterialIcon name="close" className="text-[14px]" />
+            </button>
+          )}
+        </div>
+      )}
 
       {hasText ? (
         <p

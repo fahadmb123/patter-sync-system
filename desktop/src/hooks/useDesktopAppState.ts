@@ -4,6 +4,7 @@ import {
   clearTranscriptRecords,
   deleteTranscriptRecord,
   listSavedTranscripts,
+  renameTranscriptRecord,
   saveTranscriptRecord,
   syncTranscriptFolderBackups,
   type SaveTranscriptOptions,
@@ -36,6 +37,15 @@ export function useDesktopAppState() {
     [],
   );
 
+  const handleRenameHistoryItem = useCallback(
+    async (id: string, nextTitle: string): Promise<SavedTranscript | null> => {
+      const { entries, updated } = await renameTranscriptRecord(id, nextTitle);
+      setHistory(entries);
+      return updated;
+    },
+    [],
+  );
+
   const handleDeleteHistoryItem = useCallback(async (id: string) => {
     const next = await deleteTranscriptRecord(id);
     setHistory(next);
@@ -51,6 +61,7 @@ export function useDesktopAppState() {
     history,
     setActiveRoute,
     handleSaveToHistory,
+    handleRenameHistoryItem,
     handleDeleteHistoryItem,
     handleClearHistory,
   };

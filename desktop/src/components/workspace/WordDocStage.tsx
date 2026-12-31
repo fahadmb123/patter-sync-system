@@ -7,6 +7,7 @@ import {
   GlassCard,
   IconButton,
   MaterialIcon,
+  ScriptNameInput,
   SegmentedControl,
   StatusBadge,
   ToggleSwitch,
@@ -33,6 +34,7 @@ interface WordDocStageProps {
   sessionId: string;
   committedText: string;
   interimText: string;
+  sessionTitle: string;
   fullUnicodeText: string;
   displayKarthika: string;
   outputEncoding: TranscriptOutputEncoding;
@@ -42,6 +44,7 @@ interface WordDocStageProps {
   autoCopy: boolean;
   copiedKey: string | null;
   savedBadge: boolean | null;
+  onTitleChange: (nextTitle: string) => void;
   onOutputEncodingChange: (encoding: TranscriptOutputEncoding) => void;
   onToggleAutoCopy: (enabled: boolean) => void;
   onOpenPairing: () => void;
@@ -59,6 +62,7 @@ export const WordDocStage = memo(function WordDocStage({
   sessionId,
   committedText,
   interimText,
+  sessionTitle,
   fullUnicodeText,
   displayKarthika,
   outputEncoding,
@@ -68,6 +72,7 @@ export const WordDocStage = memo(function WordDocStage({
   autoCopy,
   copiedKey,
   savedBadge,
+  onTitleChange,
   onOutputEncodingChange,
   onToggleAutoCopy,
   onOpenPairing,
@@ -75,7 +80,6 @@ export const WordDocStage = memo(function WordDocStage({
   onSave,
   onCopyActive,
 }: WordDocStageProps) {
-  const [customTitle, setCustomTitle] = useState('');
   const [selectedPageNumber, setSelectedPageNumber] = useState<number | null>(null);
   const [isExportingDocx, setIsExportingDocx] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -91,10 +95,10 @@ export const WordDocStage = memo(function WordDocStage({
   const exportableText = combinedText.trim();
 
   const resolvedTitle = useMemo(() => {
-    if (customTitle.trim()) return customTitle.trim();
+    if (sessionTitle.trim()) return sessionTitle.trim();
     if (!exportableText) return 'Untitled Document';
     return buildTranscriptTitle(exportableText);
-  }, [customTitle, exportableText]);
+  }, [exportableText, sessionTitle]);
 
   const incomingPhrase = useMemo(
     () => extractIncomingPhrase(committedText, interimText),
@@ -635,24 +639,17 @@ export const WordDocStage = memo(function WordDocStage({
         className="rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0"
       >
         <div className="flex items-center gap-2.5 flex-1 min-w-[240px]">
-          <div className="relative flex items-center flex-1 max-w-md">
-            <MaterialIcon
-              name="edit_note"
-              className="text-[18px] text-on-surface-variant absolute left-3.5 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={customTitle}
-              onChange={(e) => setCustomTitle(e.target.value)}
-              aria-label="Document file title"
-              placeholder={
-                exportableText
-                  ? buildTranscriptTitle(exportableText)
-                  : 'Document title (auto-generated from speech)'
-              }
-              className="w-full pl-9 pr-3.5 py-2 rounded-full glass-tier-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors duration-state-change"
-            />
-          </div>
+          <ScriptNameInput
+            value={sessionTitle}
+            onChange={onTitleChange}
+            ariaLabel="Document file title"
+            placeholder={
+              exportableText
+                ? buildTranscriptTitle(exportableText)
+                : 'Name this script (auto-generated if blank)'
+            }
+            className="flex-1 max-w-md"
+          />
 
           {exportBanner && (
             <span

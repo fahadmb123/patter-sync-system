@@ -281,6 +281,7 @@ export function windowClose(): void {
 export interface DesktopLiveDraft {
   id?: string;
   createdAt?: number;
+  title?: string;
   committedText: string;
   interimText: string;
 }
@@ -296,9 +297,11 @@ export function getLiveDraft(): DesktopLiveDraft {
       typeof parsed.createdAt === 'number' && Number.isFinite(parsed.createdAt)
         ? parsed.createdAt
         : undefined;
+    const title = typeof parsed.title === 'string' ? parsed.title : undefined;
     return {
       ...(id ? { id } : {}),
       ...(createdAt ? { createdAt } : {}),
+      ...(title ? { title } : {}),
       committedText: typeof parsed.committedText === 'string' ? parsed.committedText : '',
       interimText: typeof parsed.interimText === 'string' ? parsed.interimText : '',
     };
@@ -310,16 +313,19 @@ export function getLiveDraft(): DesktopLiveDraft {
 export function saveLiveDraft(
   committedText: string,
   interimText: string,
-  meta?: { id: string; createdAt: number },
+  meta?: { id?: string; createdAt?: number; title?: string },
 ): void {
-  if (!committedText.trim() && !interimText.trim()) {
+  const trimmedTitle = meta?.title?.trim() ?? '';
+  if (!committedText.trim() && !interimText.trim() && !trimmedTitle) {
     clearLiveDraft();
     return;
   }
   writeStorage(
     STORAGE_KEYS.liveDraft,
     JSON.stringify({
-      ...(meta ? { id: meta.id, createdAt: meta.createdAt } : {}),
+      ...(meta?.id ? { id: meta.id } : {}),
+      ...(meta?.createdAt ? { createdAt: meta.createdAt } : {}),
+      ...(trimmedTitle ? { title: meta?.title } : {}),
       committedText,
       interimText,
     }),

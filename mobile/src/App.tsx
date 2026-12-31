@@ -139,6 +139,7 @@ export function App() {
     handleSyncModeChange,
     handleAutoSendChange,
     handleSaveToHistory,
+    handleRenameHistoryItem,
     handleDeleteHistoryItem,
     handleClearHistory,
   } = useMobileRelayState();
@@ -493,10 +494,21 @@ export function App() {
 
   const handleLoadToSpeak = useCallback(
     (entry: SavedTranscript) => {
-      voiceStream.loadTranscriptText(entry.text);
+      voiceStream.loadTranscriptEntry(entry);
       setActiveTab('speak');
     },
-    [voiceStream.loadTranscriptText],
+    [voiceStream.loadTranscriptEntry],
+  );
+
+  const handleRenameEntry = useCallback(
+    (id: string, nextTitle: string) => {
+      void handleRenameHistoryItem(id, nextTitle).then((updated) => {
+        if (updated) {
+          voiceStream.syncSavedTranscript(updated);
+        }
+      });
+    },
+    [handleRenameHistoryItem, voiceStream.syncSavedTranscript],
   );
 
   const handleCheckForUpdates = useCallback(async (): Promise<boolean> => {
@@ -610,12 +622,14 @@ export function App() {
           isSocketConnected={voiceStream.isSocketConnected}
           isLaptopConnected={voiceStream.isLaptopConnected}
           liveInterimText={voiceStream.liveInterimText}
+          sessionTitle={voiceStream.sessionTitle}
           currentPhrase={voiceStream.currentPhrase}
           sentBadge={voiceStream.sentBadge}
           savedBadge={voiceStream.savedBadge}
           errorMessage={voiceStream.errorMessage}
           subscribeLevels={voiceStream.subscribeAudioLevels}
           onToggleMic={voiceStream.toggleMic}
+          onTitleChange={voiceStream.handleTitleChange}
           onSyncModeChange={handleSyncModeChange}
           onSaveSession={voiceStream.saveSession}
           onClearDraft={voiceStream.clearDraft}
@@ -644,6 +658,7 @@ export function App() {
           syncMode={syncMode}
           onSyncModeChange={handleSyncModeChange}
           onLoadEntry={handleLoadToSpeak}
+          onRenameItem={handleRenameEntry}
           onDeleteItem={handleDeleteHistoryItem}
           onClearAll={handleClearHistory}
         />
@@ -681,6 +696,7 @@ export function App() {
         syncMode={syncMode}
         onSyncModeChange={handleSyncModeChange}
         onLoadEntry={handleLoadToSpeak}
+        onRenameItem={handleRenameEntry}
         onDeleteItem={handleDeleteHistoryItem}
         onClearAll={handleClearHistory}
         onClose={handleCloseHistoryDrawer}

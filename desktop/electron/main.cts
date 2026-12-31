@@ -182,13 +182,30 @@ function padTwo(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-function buildBackupFileBaseName(id: string, createdAt: number): string {
+function buildBackupIdSuffix(id: string): string {
+  return id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12) || 'entry';
+}
+
+function sanitizeBackupTitlePrefix(rawTitle: string): string {
+  const cleaned = rawTitle
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/[. ]+$/g, '')
+    .trim()
+    .slice(0, 44)
+    .replace(/[. ]+$/g, '');
+  return cleaned || 'PatterSync';
+}
+
+function buildBackupFileBaseName(id: string, createdAt: number, title?: string): string {
   const date = new Date(createdAt);
   const stamp = Number.isNaN(date.getTime())
     ? String(Date.now())
     : `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}_${padTwo(date.getHours())}-${padTwo(date.getMinutes())}-${padTwo(date.getSeconds())}`;
-  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12) || 'entry';
-  return `pattersync_${stamp}_${safeId}`;
+  const safeId = buildBackupIdSuffix(id);
+  const safeTitle = title ? sanitizeBackupTitlePrefix(title) : 'pattersync';
+  return `${safeTitle}_${stamp}_${safeId}`;
 }
 
 interface TranscriptBackupPayload {
@@ -554,16 +571,29 @@ function registerIpcHandlers(): void {
       try {
         const targetDir = await readTranscriptsDir();
         await fs.mkdir(targetDir, { recursive: true });
-        const baseName = buildBackupFileBaseName(payload.id, payload.createdAt);
-        const txtPath = path.join(targetDir, `${baseName}.txt`);
-        const jsonPath = path.join(targetDir, `${baseName}.json`);
+        const safeId = buildBackupIdSuffix(payload.id);
+        const baseName = buildBackupFileBaseName(payload.id, payload.createdAt, payload.title);
+        const txtName = `${baseName}.txt`;
+        const jsonName = `${baseName}.json`;
+        const txtPath = path.join(targetDir, txtName);
+        const jsonPath = path.join(targetDir, jsonName);
+        const existingFiles = await fs.readdir(targetDir).catch(() => [] as string[]);
+
         if (!payload.overwrite) {
-          const [hasTxt, hasJson] = await Promise.all([
-            fs.access(txtPath).then(() => true).catch(() => false),
-            fs.access(jsonPath).then(() => true).catch(() => false),
-          ]);
+          const hasTxt = existingFiles.some((file) => file.endsWith(`_${safeId}.txt`));
+          const hasJson = existingFiles.some((file) => file.endsWith(`_${safeId}.json`));
           if (hasTxt && hasJson) return true;
+        } else {
+          for (const existingFile of existingFiles) {
+            if (
+              (existingFile.endsWith(`_${safeId}.txt`) && existingFile !== txtName) ||
+              (existingFile.endsWith(`_${safeId}.json`) && existingFile !== jsonName)
+            ) {
+              await fs.unlink(path.join(targetDir, existingFile)).catch(() => {});
+            }
+          }
         }
+
         await fs.writeFile(txtPath, formatBackupTextContent(payload), 'utf8');
         await fs.writeFile(jsonPath, JSON.stringify(payload, null, 2), 'utf8');
         return true;

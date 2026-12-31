@@ -21,12 +21,14 @@ interface SpeakScreenProps {
   isSocketConnected: boolean;
   isLaptopConnected: boolean;
   liveInterimText: string;
+  sessionTitle: string;
   currentPhrase: MobileTranscript;
   sentBadge: boolean;
   savedBadge: boolean | null;
   errorMessage: string | null;
   subscribeLevels: (listener: (levels: readonly number[]) => void) => () => void;
   onToggleMic: () => Promise<void> | void;
+  onTitleChange: (nextTitle: string) => void;
   onSyncModeChange: (mode: SyncMode) => void;
   onSaveSession: () => Promise<void> | void;
   onClearDraft: () => void;
@@ -86,12 +88,14 @@ export const SpeakScreen = memo(function SpeakScreen({
   isSocketConnected,
   isLaptopConnected,
   liveInterimText,
+  sessionTitle,
   currentPhrase,
   sentBadge,
   savedBadge,
   errorMessage,
   subscribeLevels,
   onToggleMic,
+  onTitleChange,
   onSyncModeChange,
   onSaveSession,
   onClearDraft,
@@ -269,6 +273,8 @@ export const SpeakScreen = memo(function SpeakScreen({
         entry={currentPhrase}
         syncMode={syncMode}
         headerSlot={headerSlot}
+        titleValue={sessionTitle}
+        onTitleChange={onTitleChange}
         statusSlot={statusSlot}
         isLive={Boolean(liveInterimText)}
         placeholder={
