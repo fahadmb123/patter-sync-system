@@ -1,0 +1,29 @@
+name: Feature Request
+description: Suggest a new capability or workflow improvement for PatterSync
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which area of PatterSync does this request target?
+      options:
+        - Desktop Workspace
+        - Android Mic
+        - ML-TT Karthika / Export
+        - Web Portal
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Problem & Proposed Solution
+      description: Explain what problem or workflow bottleneck you face and how PatterSync could solve it.
+      placeholder: |
+        **Problem:** ...
+
+        **Proposed solution:** ...
+    validations:
+      required: true

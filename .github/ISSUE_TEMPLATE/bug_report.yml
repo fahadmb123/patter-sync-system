@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a bug or unexpected issue in PatterSync Desktop, Android, Web, or Server
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Which part of PatterSync are you experiencing this issue on?
+      options:
+        - Windows Desktop
+        - Android App
+        - Web App
+        - Server / Pairing
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App Version
+      description: Version shown in Settings (e.g., v1.1.0)
+      placeholder: v1.1.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps_and_behavior
+    attributes:
+      label: Steps to Reproduce / Expected vs Actual Behavior
+      description: Describe what you did, what you expected to happen, and what actually happened.
+      placeholder: |
+        1. Opened PatterSync Desktop / Mobile...
+        2. Tapped...
+
+        **Expected:** ...
+        **Actual:** ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: malayalam_sample
+    attributes:
+      label: Malayalam Text / Font Conversion Sample (Optional)
+      description: If this affects Malayalam transcription, Unicode rendering, or ML-TTKarthika (ISM) conversion/export, paste a sample below.
+      placeholder: Paste sample Malayalam Unicode and/or ML-TTKarthika output here...
+    validations:
+      required: false
