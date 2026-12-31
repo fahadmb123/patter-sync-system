@@ -10,6 +10,7 @@ import { AppUpdateBanner } from './components/ui';
 import type { MobileTab } from './data/navigation';
 import {
   useMobileRelayState,
+  useMobileUpdater,
   useMobileVoiceStream,
   useServiceReadiness,
 } from './hooks';
@@ -28,11 +29,6 @@ import {
 } from './lib/bridge';
 import { SpeakScreen } from './screens/SpeakScreen';
 import type { SavedTranscript } from './storage/transcriptDb';
-import {
-  checkForUpdates,
-  openApkUpdateDownload,
-  type AvailableAppUpdate,
-} from './utils/checkForUpdates';
 
 type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
 
@@ -114,8 +110,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<MobileTab>('speak');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
-  const [availableUpdate, setAvailableUpdate] = useState<AvailableAppUpdate | null>(null);
-  const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
+  const updater = useMobileUpdater();
 
   const handledCodesRef = useRef<Set<string>>(new Set());
   const pkceSessionRef = useRef<{ state: string; codeVerifier: string } | null>(null);
@@ -164,20 +159,6 @@ export function App() {
 
   useEffect(() => {
     void requestPersistentStorage();
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    void checkForUpdates().then((result) => {
-      if (!mounted) return;
-      if (result.hasUpdate) {
-        setAvailableUpdate(result);
-        setUpdateBannerDismissed(false);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
   }, []);
 
   const runStartupAuthFlow = useCallback(
@@ -385,20 +366,6 @@ export function App() {
 
   useEffect(() => {
     let mounted = true;
-    void checkForUpdates().then((result) => {
-      if (!mounted) return;
-      if (result.hasUpdate) {
-        setAvailableUpdate(result);
-        setUpdateBannerDismissed(false);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
 
     const unsubscribe = authBridge.subscribeAuthCallback((callbackUrl) => {
       void (async () => {
@@ -511,34 +478,20 @@ export function App() {
     [handleRenameHistoryItem, voiceStream.syncSavedTranscript],
   );
 
-  const handleCheckForUpdates = useCallback(async (): Promise<boolean> => {
-    const result = await checkForUpdates();
-    if (result.hasUpdate) {
-      setAvailableUpdate(result);
-      setUpdateBannerDismissed(false);
-      return true;
-    }
-    return false;
-  }, []);
-
-  const handleDownloadUpdate = useCallback(() => {
-    if (!availableUpdate) return;
-    void openApkUpdateDownload(availableUpdate.apkUrl);
-  }, [availableUpdate]);
-
-  const handleDismissUpdate = useCallback(() => {
-    setUpdateBannerDismissed(true);
-  }, []);
-
   const updateOverlay = (
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
         <AppUpdateBanner
-          open={Boolean(availableUpdate && !updateBannerDismissed)}
-          latestVersion={availableUpdate?.latestVersion ?? ''}
-          releaseNotes={availableUpdate?.releaseNotes}
-          onDownload={handleDownloadUpdate}
-          onDismiss={handleDismissUpdate}
+          open={updater.bannerOpen}
+          latestVersion={updater.availableUpdate?.latestVersion ?? ''}
+          releaseNotes={updater.availableUpdate?.releaseNotes}
+          stage={updater.updateStage}
+          percent={updater.percent}
+          bytesDownloaded={updater.bytesDownloaded}
+          totalBytes={updater.totalBytes}
+          errorMessage={updater.errorMessage}
+          onUpdate={() => void updater.startUpdate()}
+          onDismiss={updater.dismissBanner}
         />
       </MotionConfig>
     </LazyMotion>
@@ -677,15 +630,20 @@ export function App() {
           autoSend={autoSend}
           userName={sessionUser?.fullName}
           userEmail={sessionUser?.email}
-          availableUpdate={availableUpdate}
+          availableUpdate={updater.availableUpdate}
+          updateStage={updater.updateStage}
+          updatePercent={updater.percent}
+          updateBytesDownloaded={updater.bytesDownloaded}
+          updateTotalBytes={updater.totalBytes}
+          updateErrorMessage={updater.errorMessage}
           onSyncModeChange={handleSyncModeChange}
           onAutoSendChange={handleAutoSendChange}
           onOpenPair={handleOpenPair}
           onOpenHistory={handleOpenHistoryTab}
           onClearDraft={voiceStream.clearDraft}
           onUnpair={voiceStream.unpairSession}
-          onCheckForUpdates={handleCheckForUpdates}
-          onDownloadUpdate={handleDownloadUpdate}
+          onCheckForUpdates={updater.checkNow}
+          onStartUpdate={() => void updater.startUpdate()}
           onLogOut={handleLogOut}
         />
       )}

@@ -1,7 +1,5 @@
 import { App } from '@capacitor/app';
-import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
-import { openExternalUrl } from '../lib/bridge';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 const GITHUB_LATEST_RELEASE_URL =
   'https://api.github.com/repos/fahadmb123/patter-sync-system/releases/latest';
@@ -24,6 +22,32 @@ export interface NoAppUpdate {
 }
 
 export type AppUpdateResult = AvailableAppUpdate | NoAppUpdate;
+
+export interface ApkDownloadProgress {
+  percent: number;
+  bytesDownloaded: number;
+  totalBytes: number;
+}
+
+export interface ApkInstallResult {
+  installed: boolean;
+  permissionRequired: boolean;
+}
+
+interface AppUpdaterPlugin {
+  downloadAndInstall(options: { url: string }): Promise<ApkInstallResult>;
+  installDownloadedApk(): Promise<ApkInstallResult>;
+  addListener(
+    eventName: 'downloadProgress',
+    listenerFunc: (progress: ApkDownloadProgress) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'installStarted',
+    listenerFunc: () => void,
+  ): Promise<PluginListenerHandle>;
+}
+
+const AppUpdater = registerPlugin<AppUpdaterPlugin>('AppUpdater');
 
 interface ParsedSemver {
   major: number;
@@ -152,18 +176,67 @@ export async function getInstalledAppVersion(): Promise<InstalledAppVersion | nu
   }
 }
 
-export async function openApkUpdateDownload(apkUrl: string): Promise<void> {
-  if (!apkUrl || !apkUrl.startsWith('https://')) return;
+export function subscribeApkInstallStarted(onInstallStarted: () => void): () => void {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') {
+    return () => {};
+  }
 
-  try {
-    await openExternalUrl(apkUrl);
-  } catch {
-    if (Capacitor.isNativePlatform()) {
-      await Browser.open({ url: apkUrl }).catch(() => {});
+  let disposed = false;
+  let handle: PluginListenerHandle | null = null;
+
+  void AppUpdater.addListener('installStarted', () => {
+    if (!disposed) {
+      onInstallStarted();
+    }
+  }).then((listener) => {
+    if (disposed) {
+      void listener.remove();
       return;
     }
-    window.open(apkUrl, '_blank', 'noopener,noreferrer');
+    handle = listener;
+  });
+
+  return () => {
+    disposed = true;
+    if (handle) {
+      void handle.remove();
+      handle = null;
+    }
+  };
+}
+
+export async function downloadAndInstallApkUpdate(
+  apkUrl: string,
+  onProgress: (progress: ApkDownloadProgress) => void,
+): Promise<ApkInstallResult> {
+  if (!apkUrl || !apkUrl.startsWith('https://')) {
+    throw new Error('Invalid APK download URL.');
   }
+
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') {
+    throw new Error('In-app APK installation requires Android.');
+  }
+
+  const listener = await AppUpdater.addListener('downloadProgress', (progress) => {
+    onProgress({
+      percent: Math.max(0, Math.min(100, Math.round(progress.percent ?? 0))),
+      bytesDownloaded: Math.max(0, Number(progress.bytesDownloaded ?? 0)),
+      totalBytes: Math.max(0, Number(progress.totalBytes ?? 0)),
+    });
+  });
+
+  try {
+    return await AppUpdater.downloadAndInstall({ url: apkUrl });
+  } finally {
+    await listener.remove().catch(() => {});
+  }
+}
+
+export async function installPendingApkUpdate(): Promise<ApkInstallResult> {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') {
+    throw new Error('In-app APK installation requires Android.');
+  }
+  return AppUpdater.installDownloadedApk();
 }
 
 export async function checkForUpdates(): Promise<AppUpdateResult> {

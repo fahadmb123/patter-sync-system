@@ -10,7 +10,8 @@ import {
   ToggleSwitch,
 } from '../components/ui';
 import { SYNC_MODE_OPTIONS } from '../data/navigation';
-import { useCopyFeedback, useTransientState } from '../hooks';
+import { useCopyFeedback, useTransientState, type MobileUpdateStage } from '../hooks';
+import { formatMobileProgressLabel } from '../hooks/useMobileUpdater';
 import {
   formatByteSize,
   getStorageEstimate,
@@ -37,6 +38,11 @@ interface SettingsScreenProps {
   userName?: string;
   userEmail?: string;
   availableUpdate?: AvailableAppUpdate | null;
+  updateStage?: MobileUpdateStage;
+  updatePercent?: number;
+  updateBytesDownloaded?: number;
+  updateTotalBytes?: number;
+  updateErrorMessage?: string | null;
   onSyncModeChange: (mode: SyncMode) => void;
   onAutoSendChange: (enabled: boolean) => void;
   onOpenPair: () => void;
@@ -44,7 +50,7 @@ interface SettingsScreenProps {
   onClearDraft: () => void;
   onUnpair: () => Promise<void>;
   onCheckForUpdates?: () => Promise<boolean>;
-  onDownloadUpdate?: () => void;
+  onStartUpdate?: () => void;
   onLogOut: () => void;
 }
 
@@ -73,6 +79,11 @@ export const SettingsScreen = memo(function SettingsScreen({
   userName,
   userEmail,
   availableUpdate = null,
+  updateStage = 'idle',
+  updatePercent = 0,
+  updateBytesDownloaded = 0,
+  updateTotalBytes = 0,
+  updateErrorMessage = null,
   onSyncModeChange,
   onAutoSendChange,
   onOpenPair,
@@ -80,12 +91,12 @@ export const SettingsScreen = memo(function SettingsScreen({
   onClearDraft,
   onUnpair,
   onCheckForUpdates,
-  onDownloadUpdate,
+  onStartUpdate,
   onLogOut,
 }: SettingsScreenProps) {
   const [unpairing, setUnpairing] = useState(false);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
-  const [installedVersion, setInstalledVersion] = useState('1.0.1');
+  const [installedVersion, setInstalledVersion] = useState('1.1.0');
   const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>(EMPTY_STORAGE_INFO);
   const { copiedKey, copy } = useCopyFeedback<'code' | 'server'>(1400);
   const { value: checkedUpdates, trigger: triggerUpdates } = useTransientState<boolean>(1800);
@@ -406,14 +417,68 @@ export const SettingsScreen = memo(function SettingsScreen({
         </button>
 
         {availableUpdate ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
+            {(updateStage === 'downloading' ||
+              updateStage === 'installing' ||
+              updateStage === 'permission_required') && (
+              <div className="flex flex-col gap-1.5">
+                <div
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={
+                    updateStage === 'installing' || updateStage === 'permission_required'
+                      ? 100
+                      : Math.max(0, Math.min(100, Math.round(updatePercent)))
+                  }
+                  className="h-2 w-full rounded-full bg-surface-variant/70 overflow-hidden"
+                >
+                  <div
+                    className="h-full rounded-full bg-[#000000] transition-[width] duration-150 ease-out"
+                    style={{
+                      width: `${
+                        updateStage === 'installing' || updateStage === 'permission_required'
+                          ? 100
+                          : Math.max(0, Math.min(100, Math.round(updatePercent)))
+                      }%`,
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono text-on-surface-variant tabular-nums">
+                  <span>
+                    {updateStage === 'installing'
+                      ? 'Opening Android installer...'
+                      : updateStage === 'permission_required'
+                        ? 'Allow "Install unknown apps" in Settings'
+                        : formatMobileProgressLabel(updateBytesDownloaded, updateTotalBytes)}
+                  </span>
+                  <span className="font-bold text-on-surface">
+                    {updateStage === 'installing' || updateStage === 'permission_required'
+                      ? '100%'
+                      : `${Math.max(0, Math.min(100, Math.round(updatePercent)))}%`}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {updateStage === 'error' && updateErrorMessage && (
+              <p className="font-body text-label-sm text-error">{updateErrorMessage}</p>
+            )}
+
             <button
               type="button"
-              onClick={onDownloadUpdate}
-              className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#000000] text-[#FFFFFF] hover:bg-[#000000]/90 font-body font-bold text-label-sm inline-flex items-center justify-center gap-2 transition-colors duration-state-change"
+              disabled={updateStage === 'downloading' || updateStage === 'installing'}
+              onClick={onStartUpdate}
+              className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#000000] text-[#FFFFFF] hover:bg-[#000000]/90 disabled:opacity-75 disabled:pointer-events-none font-body font-bold text-label-sm inline-flex items-center justify-center gap-2 transition-colors duration-state-change"
             >
-              <MaterialIcon name="download" className="text-[16px]" />
-              <span>Download Update (v{availableUpdate.latestVersion})</span>
+              <MaterialIcon name="system_update" className="text-[16px]" />
+              <span>
+                {updateStage === 'downloading'
+                  ? `Downloading ${Math.max(0, Math.min(100, Math.round(updatePercent)))}%`
+                  : updateStage === 'installing'
+                    ? 'Installing...'
+                    : `Update (v${availableUpdate.latestVersion})`}
+              </span>
             </button>
           </div>
         ) : (

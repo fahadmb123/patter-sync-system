@@ -21,9 +21,14 @@ const IPC_CHANNELS = {
   documentExportDocx: 'document:export-docx',
   documentExportPdf: 'document:export-pdf',
   appGetVersion: 'app:get-version',
-  appCheckUpdates: 'app:check-for-updates',
-  appInstallUpdate: 'app:install-update',
-  appUpdateStatus: 'app:update-status',
+  updaterCheck: 'updater:check',
+  updaterDownload: 'updater:download',
+  updaterInstall: 'updater:install',
+  updaterUpdateAvailable: 'updater:update-available',
+  updaterUpdateNotAvailable: 'updater:update-not-available',
+  updaterDownloadProgress: 'updater:download-progress',
+  updaterUpdateDownloaded: 'updater:update-downloaded',
+  updaterError: 'updater:error',
 } as const;
 
 interface TranscriptBackupPayload {
@@ -71,7 +76,11 @@ interface DesktopUpdateStatus {
   status: 'up-to-date' | 'update-available' | 'downloading' | 'downloaded' | 'error';
   currentVersion: string;
   latestVersion?: string;
-  downloadUrl?: string;
+  releaseNotes?: string;
+  percent?: number;
+  bytesTransferred?: number;
+  totalBytes?: number;
+  bytesPerSecond?: number;
   message?: string;
 }
 
@@ -115,13 +124,42 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke(IPC_CHANNELS.documentExportPdf, payload),
   getAppVersion: (): Promise<string> => ipcRenderer.invoke(IPC_CHANNELS.appGetVersion),
   checkForUpdates: (): Promise<DesktopUpdateStatus> =>
-    ipcRenderer.invoke(IPC_CHANNELS.appCheckUpdates),
-  installUpdate: (): Promise<boolean> => ipcRenderer.invoke(IPC_CHANNELS.appInstallUpdate),
-  onUpdateStatus: (callback: (status: DesktopUpdateStatus) => void): (() => void) => {
+    ipcRenderer.invoke(IPC_CHANNELS.updaterCheck),
+  downloadUpdate: (): Promise<boolean> => ipcRenderer.invoke(IPC_CHANNELS.updaterDownload),
+  installUpdate: (): Promise<boolean> => ipcRenderer.invoke(IPC_CHANNELS.updaterInstall),
+  onUpdateAvailable: (callback: (status: DesktopUpdateStatus) => void): (() => void) => {
     const listener = (_event: IpcRendererEvent, status: DesktopUpdateStatus): void => {
       callback(status);
     };
-    ipcRenderer.on(IPC_CHANNELS.appUpdateStatus, listener);
-    return () => ipcRenderer.removeListener(IPC_CHANNELS.appUpdateStatus, listener);
+    ipcRenderer.on(IPC_CHANNELS.updaterUpdateAvailable, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.updaterUpdateAvailable, listener);
+  },
+  onUpdateNotAvailable: (callback: (status: DesktopUpdateStatus) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, status: DesktopUpdateStatus): void => {
+      callback(status);
+    };
+    ipcRenderer.on(IPC_CHANNELS.updaterUpdateNotAvailable, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.updaterUpdateNotAvailable, listener);
+  },
+  onDownloadProgress: (callback: (status: DesktopUpdateStatus) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, status: DesktopUpdateStatus): void => {
+      callback(status);
+    };
+    ipcRenderer.on(IPC_CHANNELS.updaterDownloadProgress, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.updaterDownloadProgress, listener);
+  },
+  onUpdateDownloaded: (callback: (status: DesktopUpdateStatus) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, status: DesktopUpdateStatus): void => {
+      callback(status);
+    };
+    ipcRenderer.on(IPC_CHANNELS.updaterUpdateDownloaded, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.updaterUpdateDownloaded, listener);
+  },
+  onUpdateError: (callback: (status: DesktopUpdateStatus) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, status: DesktopUpdateStatus): void => {
+      callback(status);
+    };
+    ipcRenderer.on(IPC_CHANNELS.updaterError, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.updaterError, listener);
   },
 });

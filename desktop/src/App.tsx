@@ -8,8 +8,10 @@ import {
 } from './components/layout';
 import { HistoryDrawer } from './components/history';
 import { DevicePairingModal } from './components/settings';
+import { DesktopUpdateBanner } from './components/ui';
 import {
   useDesktopAppState,
+  useDesktopUpdater,
   useLiveRelaySession,
   useServiceReadiness,
 } from './hooks';
@@ -135,6 +137,22 @@ export function App() {
     enabled: authStatus === 'authenticated',
     onSaveToHistory: handleSaveToHistory,
   });
+
+  const updater = useDesktopUpdater();
+
+  const updateOverlay = (
+    <LazyMotion features={domMax} strict>
+      <MotionConfig reducedMotion="user">
+        <DesktopUpdateBanner
+          open={updater.bannerOpen}
+          updateState={updater.updateState}
+          onUpdate={() => void updater.startUpdateDownload()}
+          onRestartNow={() => void updater.installUpdateNow()}
+          onDismiss={updater.dismissBanner}
+        />
+      </MotionConfig>
+    </LazyMotion>
+  );
 
   const handleOpenPairing = useCallback(() => setPairingModalOpen(true), []);
   const handleClosePairing = useCallback(() => setPairingModalOpen(false), []);
@@ -479,15 +497,18 @@ export function App() {
 
   if (authStatus === 'checking') {
     return (
-      <LazyMotion features={domMax} strict>
-        <MotionConfig reducedMotion="user">
-          <div className="relative h-screen w-full overflow-hidden flex flex-col">
-            <AmbientBackdrop />
-            <WindowTitleBar />
-            <AuthSplash statusMessage={wakeStatusMessage} />
-          </div>
-        </MotionConfig>
-      </LazyMotion>
+      <>
+        <LazyMotion features={domMax} strict>
+          <MotionConfig reducedMotion="user">
+            <div className="relative h-screen w-full overflow-hidden flex flex-col">
+              <AmbientBackdrop />
+              <WindowTitleBar />
+              <AuthSplash statusMessage={wakeStatusMessage} />
+            </div>
+          </MotionConfig>
+        </LazyMotion>
+        {updateOverlay}
+      </>
     );
   }
 
@@ -496,32 +517,36 @@ export function App() {
     const canTryAgain = Boolean(healthErrorMessage || canRetrySavedSession);
 
     return (
-      <LazyMotion features={domMax} strict>
-        <MotionConfig reducedMotion="user">
-          <div className="relative h-screen w-full overflow-hidden flex flex-col">
-            <AmbientBackdrop />
-            <WindowTitleBar />
-            <Suspense fallback={null}>
-              <AuthPage
-                errorMessage={displayedAuthError}
-                isCompletingAuth={isCompletingAuth}
-                canTryAgain={canTryAgain}
-                onTryAgain={handleRetrySavedSession}
-                onOpenBrowserLogin={handleOpenBrowserLogin}
-                onCancelBrowserLogin={handleCancelBrowserLogin}
-              />
-            </Suspense>
-            <AnimatePresence>
-              {isWaking && <AuthSplash overlay statusMessage={wakeStatusMessage} />}
-            </AnimatePresence>
-          </div>
-        </MotionConfig>
-      </LazyMotion>
+      <>
+        <LazyMotion features={domMax} strict>
+          <MotionConfig reducedMotion="user">
+            <div className="relative h-screen w-full overflow-hidden flex flex-col">
+              <AmbientBackdrop />
+              <WindowTitleBar />
+              <Suspense fallback={null}>
+                <AuthPage
+                  errorMessage={displayedAuthError}
+                  isCompletingAuth={isCompletingAuth}
+                  canTryAgain={canTryAgain}
+                  onTryAgain={handleRetrySavedSession}
+                  onOpenBrowserLogin={handleOpenBrowserLogin}
+                  onCancelBrowserLogin={handleCancelBrowserLogin}
+                />
+              </Suspense>
+              <AnimatePresence>
+                {isWaking && <AuthSplash overlay statusMessage={wakeStatusMessage} />}
+              </AnimatePresence>
+            </div>
+          </MotionConfig>
+        </LazyMotion>
+        {updateOverlay}
+      </>
     );
   }
 
   return (
-    <DesktopShell
+    <>
+      <DesktopShell
       activeRoute={activeRoute}
       sessionId={liveRelay.sessionId}
       historyCount={history.length}
@@ -582,8 +607,13 @@ export function App() {
               isMobileActive={liveRelay.isMobileActive}
               copiedCode={liveRelay.copiedKey === 'code'}
               userEmail={sessionUser?.email}
+              updateState={updater.updateState}
+              checkingUpdates={updater.checkingUpdates}
               onCopyCode={liveRelay.handleCopySessionCode}
               onNewCode={liveRelay.regeneratePairingSession}
+              onCheckForUpdates={updater.checkForUpdates}
+              onStartUpdate={updater.startUpdateDownload}
+              onInstallUpdate={updater.installUpdateNow}
               onLogOut={handleLogOut}
             />
           )}
@@ -611,7 +641,9 @@ export function App() {
         onClearAll={handleClearHistory}
         onClose={handleCloseHistory}
       />
-    </DesktopShell>
+      </DesktopShell>
+      {updateOverlay}
+    </>
   );
 }
 

@@ -16,6 +16,9 @@
 -keepclassmembers class com.pattersync.mobile.ExternalBrowserPlugin {
     public *;
 }
+-keepclassmembers class com.pattersync.mobile.AppUpdaterPlugin {
+    public *;
+}
 -keepclassmembers class * {
     @com.getcapacitor.PluginMethod <methods>;
 }

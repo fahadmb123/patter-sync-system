@@ -60,7 +60,11 @@ export interface DesktopUpdateStatus {
   status: 'up-to-date' | 'update-available' | 'downloading' | 'downloaded' | 'error';
   currentVersion: string;
   latestVersion?: string;
-  downloadUrl?: string;
+  releaseNotes?: string;
+  percent?: number;
+  bytesTransferred?: number;
+  totalBytes?: number;
+  bytesPerSecond?: number;
   message?: string;
 }
 
@@ -85,8 +89,13 @@ interface ElectronBridge {
   exportPdfFile?: (payload: ExportPdfPayload) => Promise<DocumentExportResult>;
   getAppVersion?: () => Promise<string>;
   checkForUpdates?: () => Promise<DesktopUpdateStatus>;
+  downloadUpdate?: () => Promise<boolean>;
   installUpdate?: () => Promise<boolean>;
-  onUpdateStatus?: (callback: (status: DesktopUpdateStatus) => void) => () => void;
+  onUpdateAvailable?: (callback: (status: DesktopUpdateStatus) => void) => () => void;
+  onUpdateNotAvailable?: (callback: (status: DesktopUpdateStatus) => void) => () => void;
+  onDownloadProgress?: (callback: (status: DesktopUpdateStatus) => void) => () => void;
+  onUpdateDownloaded?: (callback: (status: DesktopUpdateStatus) => void) => () => void;
+  onUpdateError?: (callback: (status: DesktopUpdateStatus) => void) => () => void;
 }
 
 declare global {
@@ -546,10 +555,10 @@ export async function getDesktopVersion(): Promise<string> {
       const version = await window.electronAPI.getAppVersion();
       if (version?.trim()) return version.trim();
     } catch {
-      return '1.0.0';
+      return '1.1.0';
     }
   }
-  return '1.0.0';
+  return '1.1.0';
 }
 
 export async function checkDesktopUpdates(): Promise<DesktopUpdateStatus> {
@@ -566,8 +575,19 @@ export async function checkDesktopUpdates(): Promise<DesktopUpdateStatus> {
   }
   return {
     status: 'up-to-date',
-    currentVersion: '1.0.0',
+    currentVersion: '1.1.0',
   };
+}
+
+export async function downloadDesktopUpdate(): Promise<boolean> {
+  if (window.electronAPI?.downloadUpdate) {
+    try {
+      return await window.electronAPI.downloadUpdate();
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 export async function installDesktopUpdate(): Promise<boolean> {
@@ -584,10 +604,22 @@ export async function installDesktopUpdate(): Promise<boolean> {
 export function subscribeDesktopUpdateStatus(
   callback: (status: DesktopUpdateStatus) => void,
 ): () => void {
-  if (!window.electronAPI?.onUpdateStatus) {
-    return () => {};
-  }
-  return window.electronAPI.onUpdateStatus(callback);
+  const api = window.electronAPI;
+  if (!api) return () => {};
+
+  const unsubscribers = [
+    api.onUpdateAvailable?.(callback),
+    api.onUpdateNotAvailable?.(callback),
+    api.onDownloadProgress?.(callback),
+    api.onUpdateDownloaded?.(callback),
+    api.onUpdateError?.(callback),
+  ].filter((fn): fn is () => void => typeof fn === 'function');
+
+  return () => {
+    for (const unsubscribe of unsubscribers) {
+      unsubscribe();
+    }
+  };
 }
 
 export const bridge = {
@@ -610,6 +642,7 @@ export const bridge = {
   exportPdfDocument,
   getDesktopVersion,
   checkDesktopUpdates,
+  downloadDesktopUpdate,
   installDesktopUpdate,
   subscribeDesktopUpdateStatus,
 };

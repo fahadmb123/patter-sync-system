@@ -3,6 +3,7 @@ import { DevicePairingCard } from '../components/settings';
 import {
   ActionButton,
   BrandLogo,
+  formatDesktopProgressLabel,
   GlassCard,
   MaterialIcon,
   PageHeader,
@@ -16,7 +17,6 @@ import {
 } from '../data/desktopConfig';
 import { useTransientState } from '../hooks';
 import {
-  checkDesktopUpdates,
   chooseStorageFolder,
   formatByteSize,
   getAutoCopy,
@@ -25,14 +25,11 @@ import {
   getStorageEstimate,
   getStorageLocation,
   hasStorageFolderBridge,
-  installDesktopUpdate,
   isElectronRuntime,
-  openExternalUrl,
   openStorageFolder,
   requestPersistentStorage,
   setAutoCopy as persistAutoCopy,
   setLegacyCopyMode,
-  subscribeDesktopUpdateStatus,
   type DesktopUpdateStatus,
   type StorageEstimateInfo,
 } from '../lib/bridge';
@@ -45,8 +42,13 @@ interface SettingsPageProps {
   isMobileActive: boolean;
   copiedCode: boolean;
   userEmail?: string;
+  updateState: DesktopUpdateStatus | null;
+  checkingUpdates: boolean;
   onCopyCode: () => void;
   onNewCode: () => void;
+  onCheckForUpdates: () => Promise<DesktopUpdateStatus>;
+  onStartUpdate: () => Promise<boolean>;
+  onInstallUpdate: () => Promise<boolean>;
   onLogOut: () => void;
 }
 
@@ -64,8 +66,13 @@ export function SettingsPage({
   isMobileActive,
   copiedCode,
   userEmail,
+  updateState,
+  checkingUpdates,
   onCopyCode,
   onNewCode,
+  onCheckForUpdates,
+  onStartUpdate,
+  onInstallUpdate,
   onLogOut,
 }: SettingsPageProps) {
   const [legacyMode, setLegacyMode] = useState(() => getLegacyCopyMode());
@@ -73,9 +80,7 @@ export function SettingsPage({
   const [storagePath, setStoragePath] = useState('');
   const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>(EMPTY_STORAGE_INFO);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
-  const [appVersion, setAppVersion] = useState('1.0.0');
-  const [checkingUpdates, setCheckingUpdates] = useState(false);
-  const [updateState, setUpdateState] = useState<DesktopUpdateStatus | null>(null);
+  const [appVersion, setAppVersion] = useState('1.1.0');
   const electronAvailable = isElectronRuntime();
   const folderBridgeReady = hasStorageFolderBridge();
 
@@ -97,14 +102,8 @@ export function SettingsPage({
       setAppVersion(version);
     })();
 
-    const unsubscribe = subscribeDesktopUpdateStatus((status) => {
-      if (!active) return;
-      setUpdateState(status);
-    });
-
     return () => {
       active = false;
-      unsubscribe();
     };
   }, []);
 
@@ -147,17 +146,11 @@ export function SettingsPage({
 
   const handleCheckForUpdates = useCallback(async () => {
     if (checkingUpdates) return;
-    setCheckingUpdates(true);
-    try {
-      const result = await checkDesktopUpdates();
-      setUpdateState(result);
-      if (result.status === 'up-to-date') {
-        triggerUpdates(true);
-      }
-    } finally {
-      setCheckingUpdates(false);
+    const result = await onCheckForUpdates();
+    if (result.status === 'up-to-date') {
+      triggerUpdates(true);
     }
-  }, [checkingUpdates, triggerUpdates]);
+  }, [checkingUpdates, onCheckForUpdates, triggerUpdates]);
 
   return (
     <main className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden desktop-scroll flex flex-col py-1 sm:py-gutter-sm pb-4 sm:pb-gutter-lg px-0.5 sm:px-2">
@@ -322,59 +315,99 @@ export function SettingsPage({
           <GlassCard
             as="article"
             variant="tier-2"
-            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-wrap items-center justify-between gap-4"
+            className="lg:col-span-2 rounded-xl p-5 xl:p-6 flex flex-col gap-4"
           >
-            <div className="flex flex-wrap items-center gap-3.5">
-              <BrandLogo size="md" subtitle="Desktop Companion" />
-              <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
-                v{appVersion}
-              </span>
-              {updateState?.status === 'error' && updateState.message && (
-                <span className="font-body text-label-sm text-error">{updateState.message}</span>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3.5">
+                <BrandLogo size="md" subtitle="Desktop Companion" />
+                <span className="font-mono text-mono-sm px-3 py-1 rounded-full glass-tier-3 text-on-surface-variant tabular-nums">
+                  v{appVersion}
+                </span>
+                {updateState?.status === 'error' && updateState.message && (
+                  <span className="font-body text-label-sm text-error">{updateState.message}</span>
+                )}
+                {updateState?.status === 'downloaded' && (
+                  <span className="font-body font-semibold text-label-sm text-primary">
+                    Restarting to install...
+                  </span>
+                )}
+              </div>
+
+              {updateState?.status === 'downloaded' ? (
+                <ActionButton
+                  variant="primary"
+                  size="md"
+                  icon={<MaterialIcon name="restart_alt" className="text-[16px]" />}
+                  onClick={() => void onInstallUpdate()}
+                >
+                  Restart Now
+                </ActionButton>
+              ) : updateState?.status === 'downloading' ? (
+                <ActionButton variant="glass" size="md" disabled>
+                  Downloading {Math.max(0, Math.min(100, Math.round(updateState.percent ?? 0)))}%
+                </ActionButton>
+              ) : updateState?.status === 'update-available' ? (
+                <ActionButton
+                  variant="primary"
+                  size="md"
+                  icon={<MaterialIcon name="system_update" className="text-[16px]" />}
+                  onClick={() => void onStartUpdate()}
+                >
+                  Update
+                </ActionButton>
+              ) : (
+                <ActionButton
+                  variant="glass"
+                  size="md"
+                  disabled={checkingUpdates}
+                  onClick={() => void handleCheckForUpdates()}
+                >
+                  {checkingUpdates
+                    ? 'Checking for updates...'
+                    : checkedUpdates
+                      ? 'Up to date'
+                      : 'Check for Updates'}
+                </ActionButton>
               )}
             </div>
 
-            {updateState?.status === 'downloaded' ? (
-              <ActionButton
-                variant="primary"
-                size="md"
-                icon={<MaterialIcon name="restart_alt" className="text-[16px]" />}
-                onClick={() => void installDesktopUpdate()}
-              >
-                {updateState.latestVersion
-                  ? `Restart & Update (v${updateState.latestVersion})`
-                  : 'Restart & Update'}
-              </ActionButton>
-            ) : updateState?.status === 'downloading' ? (
-              <ActionButton variant="glass" size="md" disabled>
-                {updateState.latestVersion
-                  ? `Downloading v${updateState.latestVersion}...`
-                  : 'Downloading update...'}
-              </ActionButton>
-            ) : updateState?.status === 'update-available' && updateState.downloadUrl ? (
-              <ActionButton
-                variant="primary"
-                size="md"
-                icon={<MaterialIcon name="download" className="text-[16px]" />}
-                onClick={() => void openExternalUrl(updateState.downloadUrl!)}
-              >
-                {updateState.latestVersion
-                  ? `Download Update (v${updateState.latestVersion})`
-                  : 'Download Update'}
-              </ActionButton>
-            ) : (
-              <ActionButton
-                variant="glass"
-                size="md"
-                disabled={checkingUpdates}
-                onClick={() => void handleCheckForUpdates()}
-              >
-                {checkingUpdates
-                  ? 'Checking for updates...'
-                  : checkedUpdates
-                    ? 'Up to date'
-                    : 'Check for Updates'}
-              </ActionButton>
+            {(updateState?.status === 'downloading' || updateState?.status === 'downloaded') && (
+              <div className="flex flex-col gap-1.5">
+                <div
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={
+                    updateState.status === 'downloaded'
+                      ? 100
+                      : Math.max(0, Math.min(100, Math.round(updateState.percent ?? 0)))
+                  }
+                  className="h-2 w-full rounded-full bg-surface-variant/70 overflow-hidden"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-150 ease-out"
+                    style={{
+                      width: `${
+                        updateState.status === 'downloaded'
+                          ? 100
+                          : Math.max(0, Math.min(100, Math.round(updateState.percent ?? 0)))
+                      }%`,
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono text-on-surface-variant tabular-nums">
+                  <span>
+                    {updateState.status === 'downloaded'
+                      ? 'Restarting to install...'
+                      : formatDesktopProgressLabel(updateState)}
+                  </span>
+                  <span className="font-semibold text-on-surface">
+                    {updateState.status === 'downloaded'
+                      ? '100%'
+                      : `${Math.max(0, Math.min(100, Math.round(updateState.percent ?? 0)))}%`}
+                  </span>
+                </div>
+              </div>
             )}
           </GlassCard>
         </div>

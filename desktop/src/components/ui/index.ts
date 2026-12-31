@@ -2,6 +2,10 @@
 
 export { ActionButton, type ActionSize, type ActionVariant } from './ActionButton';
 export { BrandLogo } from './BrandLogo';
+export {
+  DesktopUpdateBanner,
+  formatDesktopProgressLabel,
+} from './DesktopUpdateBanner';
 export { GlassCard, GLASS_VARIANT_CLASSES, type GlassVariant } from './GlassCard';
 export { IconButton, type IconButtonSize, type IconButtonVariant } from './IconButton';
 export { BrandMarkIcon, MaterialIcon } from './Icons';
