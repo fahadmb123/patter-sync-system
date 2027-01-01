@@ -96,20 +96,15 @@ const MAX_BUSY_RETRIES = 6;
 const SILENCE_ERROR_CODES = new Set(['NO_MATCH', 'SPEECH_TIMEOUT']);
 const NETWORK_ERROR_CODES = new Set(['NETWORK', 'NETWORK_TIMEOUT']);
 const LOCALE_ERROR_CODES = new Set(['UNSUPPORTED_LOCALE', 'UNKNOWN_12', 'UNKNOWN_13']);
-const FATAL_ERROR_CODES = new Set([
-  'INSUFFICIENT_PERMISSIONS',
-  'AUDIO',
-  'NOT_AVAILABLE',
-  'RECREATE_FAILED',
-]);
+const FATAL_ERROR_CODES = new Set(['INSUFFICIENT_PERMISSIONS', 'NOT_AVAILABLE']);
 
 function extractAccumulatedDelta(
   previousAccumulated: string,
   nextAccumulated: string,
   fallbackMatch: string,
 ): string {
-  const prev = previousAccumulated.trim();
-  const next = nextAccumulated.trim();
+  const prev = previousAccumulated.replace(/\s+/g, ' ').trim();
+  const next = nextAccumulated.replace(/\s+/g, ' ').trim();
   if (!next) return fallbackMatch.trim();
   if (!prev) return next;
   if (next === prev) return '';
@@ -546,10 +541,16 @@ export function useMobileVoiceStream({
         language: activeLocale,
         partialResults: true,
         popup: false,
-        continuousPTT: false,
-        muteRecognizerBeep: false,
+        continuousPTT: true,
+        muteRecognizerBeep: true,
         ...(withOnDevice ? { useOnDeviceRecognition: true } : {}),
       });
+
+      await SpeechRecognition.setPTTState({ held: true, mute: true }).catch(() => { });
+      if (!micActiveRef.current || sessionSeqRef.current !== expectedSeq) {
+        readyForNextSessionRef.current = true;
+        return;
+      }
 
       const startOptions = buildStartOptions(useOnDevice);
       console.info('[VoiceStream] Starting native speech recognition cycle:', startOptions);
@@ -755,9 +756,6 @@ export function useMobileVoiceStream({
       await removeNativeListeners();
       if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
 
-      await SpeechRecognition.setPTTState({ held: false, mute: false }).catch(() => { });
-      if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
-
       const isAcceptingSequence = () =>
         sessionSeqRef.current === mySeq &&
         (micActiveRef.current || stoppingFlushSeqRef.current === mySeq);
@@ -826,9 +824,14 @@ export function useMobileVoiceStream({
 
       const segmentHandle = await SpeechRecognition.addListener('segmentResults', (event) => {
         if (!isAcceptingSequence()) return;
-        const finalized = event.matches?.[0]?.trim() ?? '';
+        const finalized = event.matches?.[0]?.replace(/\s+/g, ' ').trim() ?? '';
         console.debug('[VoiceStream] segmentResults event:', { length: finalized.length });
         if (finalized) {
+          nativeAccumulatedRef.current = [nativeAccumulatedRef.current, finalized]
+            .filter(Boolean)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
           void commitFinalUtterance(finalized);
         }
       });
@@ -847,7 +850,19 @@ export function useMobileVoiceStream({
           locale: MALAYALAM_LOCALES[activeLocaleIndexRef.current],
           useOnDevice: useOnDeviceRef.current,
         });
-        if (SILENCE_ERROR_CODES.has(event.code)) return;
+        if (SILENCE_ERROR_CODES.has(event.code)) {
+          const pendingOnSilence = currentPartialRef.current.replace(/\s+/g, ' ').trim();
+          if (pendingOnSilence) {
+            nativeAccumulatedRef.current = [nativeAccumulatedRef.current, pendingOnSilence]
+              .filter(Boolean)
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            void commitFinalUtterance(pendingOnSilence);
+          }
+          consecutiveFastFailuresRef.current = 0;
+          return;
+        }
 
         if (LOCALE_ERROR_CODES.has(event.code)) {
           if (useOnDeviceRef.current) {
@@ -937,12 +952,13 @@ export function useMobileVoiceStream({
         const errorCode = event.errorCode ?? lastErrorCodeRef.current;
         const isSilenceStop = errorCode ? SILENCE_ERROR_CODES.has(errorCode) : false;
         const isRapidEmptyCycle =
-          !receivedSpeechInCycleRef.current && cycleDuration < RAPID_EMPTY_CYCLE_MS;
+          !isSilenceStop && !receivedSpeechInCycleRef.current && cycleDuration < RAPID_EMPTY_CYCLE_MS;
         const isEngineFailure =
+          !isSilenceStop &&
           !receivedSpeechInCycleRef.current &&
-          ((errorCode !== null && !isSilenceStop) || isRapidEmptyCycle);
+          (errorCode !== null || isRapidEmptyCycle);
 
-        if (receivedSpeechInCycleRef.current || (isSilenceStop && !isRapidEmptyCycle)) {
+        if (isSilenceStop || receivedSpeechInCycleRef.current) {
           consecutiveFastFailuresRef.current = 0;
         } else if (isEngineFailure) {
           if (useOnDeviceRef.current && !onDeviceDisabledRef.current) {
@@ -1007,6 +1023,9 @@ export function useMobileVoiceStream({
           active: true,
         });
       }
+
+      await SpeechRecognition.setPTTState({ held: true, mute: true }).catch(() => { });
+      if (!micActiveRef.current || sessionSeqRef.current !== mySeq) return;
 
       await startNativeRecognitionCycle(mySeq);
     } catch (error) {
