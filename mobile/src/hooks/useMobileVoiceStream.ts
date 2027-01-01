@@ -772,6 +772,13 @@ export function useMobileVoiceStream({
 
       const partialHandle = await SpeechRecognition.addListener('partialResults', (event) => {
         if (!isAcceptingSequence()) return;
+        console.log('[VoiceStream][RAW partialResults]', {
+          matches: event.matches,
+          accumulated: event.accumulated,
+          accumulatedText: event.accumulatedText,
+          isRestarting: event.isRestarting,
+          forced: event.forced,
+        });
         const latestMatch = event.matches?.[0]?.trim() ?? '';
         const accumulated = event.accumulated?.trim() ?? '';
         const accumulatedFull = event.accumulatedText?.trim() ?? '';
@@ -834,6 +841,9 @@ export function useMobileVoiceStream({
 
       const segmentHandle = await SpeechRecognition.addListener('segmentResults', (event) => {
         if (!isAcceptingSequence()) return;
+        console.log('[VoiceStream][RAW segmentResults]', {
+          matches: event.matches,
+        });
         const finalized = event.matches?.[0]?.replace(/\s+/g, ' ').trim() ?? '';
         console.debug('[VoiceStream] segmentResults event:', { length: finalized.length });
         if (finalized) {
