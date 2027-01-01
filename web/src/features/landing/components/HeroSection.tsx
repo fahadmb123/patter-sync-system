@@ -1,106 +1,61 @@
+import desktop from '../../../assets/desktop-preview.jpg';
+import phone from '../../../assets/mobile-preview.jpg';
 import {
   FALLBACK_ANDROID_ASSET,
-  FALLBACK_RELEASES,
   FALLBACK_WINDOWS_ASSET,
   type ParsedRelease,
 } from '../../../config/releases';
-import { Container, Section } from '../../../shared/components/layout';
-import { ActionButton, GlassCard, MaterialIcon, WindowsIcon } from '../../../shared/components/ui';
-import { HERO_METRICS } from '../data';
-import { DesktopPreviewCard } from './DesktopPreviewCard';
+import { WindowsIcon } from '../../../shared/components/ui';
 
 interface HeroSectionProps {
-  latestRelease?: ParsedRelease;
+  latestRelease: ParsedRelease;
   downloadNote: string | null;
   onDownload: (artifact: string) => void;
 }
 
-export function HeroSection({
-  latestRelease = FALLBACK_RELEASES[0],
-  downloadNote,
-  onDownload,
-}: HeroSectionProps) {
-  const winAsset = latestRelease.windowsAsset ?? FALLBACK_WINDOWS_ASSET;
-  const apkAsset = latestRelease.androidAsset ?? FALLBACK_ANDROID_ASSET;
+function VoiceWave() {
   return (
-    <Section
-      surface="grid-top"
-      spacing="hero"
-      containerClassName="flex flex-col items-center text-center gap-gutter-lg sm:gap-gutter-xl"
-    >
-      <div className="flex flex-col items-center gap-gutter-md max-w-4xl 2xl:max-w-5xl">
-        <h1 className="font-headline font-black text-3xl sm:text-5xl md:text-display-xl 2xl:text-[72px] 2xl:leading-[1.08] tracking-[-0.03em] text-on-surface text-balance">
-          Speak Malayalam on Phone. Paste Instantly on Windows.
-        </h1>
-        <p className="font-body font-semibold text-base sm:text-body-lg 2xl:text-xl text-on-surface-variant max-w-2xl 2xl:max-w-3xl text-pretty">
-          PatterSync turns your Android phone into a live speech-to-text microphone for your Windows PC—supporting both modern Malayalam Unicode and legacy ML-TT Karthika for Word 2007.
-        </p>
-      </div>
+    <svg viewBox="0 0 360 220" aria-hidden="true">
+      {Array.from({ length: 60 }, (_, i) => {
+        const peak = (center: number, width: number) => Math.exp(-(((i - center) / width) ** 2));
+        const amplitude = 3 + (95 * peak(22, 6) + 54 * peak(36, 4) + 36 * peak(6, 5) +
+          20 * peak(47, 3)) * (0.75 + 0.25 * Math.sin(i * 1.8));
+        return <path key={i} d={`M${i * 6 + 2} ${110 - amplitude}v${2 * amplitude}`} />;
+      })}
+    </svg>
+  );
+}
 
-      <div id="download" className="w-full sm:w-auto flex flex-col items-center gap-gutter-md">
-        <div className="w-full sm:w-auto flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 sm:gap-gutter-md">
-          <ActionButton
-            variant="primary"
-            size="lg"
-            fullWidthOnMobile
-            href={winAsset.downloadUrl}
-            target="_blank"
-            rel="noreferrer"
-            icon={<WindowsIcon className="w-4 h-4 shrink-0" />}
-            onClick={() => onDownload(winAsset.name)}
-          >
-            Download for Windows (.exe)
-          </ActionButton>
+export function HeroSection({ latestRelease, downloadNote, onDownload }: HeroSectionProps) {
+  const windows = latestRelease.windowsAsset ?? FALLBACK_WINDOWS_ASSET;
+  const android = latestRelease.androidAsset ?? FALLBACK_ANDROID_ASSET;
 
-          <ActionButton
-            variant="glass"
-            size="lg"
-            fullWidthOnMobile
-            href={apkAsset.downloadUrl}
-            target="_blank"
-            rel="noreferrer"
-            icon={<MaterialIcon name="android" className="text-[18px] shrink-0" />}
-            onClick={() => onDownload(apkAsset.name)}
-          >
-            Download for Android (.apk)
-          </ActionButton>
+  return (
+    <section className="intro">
+      <div className="sound"><VoiceWave /><VoiceWave /></div>
+      <div className="intro-copy">
+        <a className="version" href="#releases">PatterSync {latestRelease.version} <span>Release notes →</span></a>
+        <h1>Speak Malayalam.<br /><em>See it on Windows.</em></h1>
+        <p>Turn your Android phone into a wireless mic. Copy live Malayalam text in Unicode or ML-TT Karthika.</p>
+        <div className="downloads" id="download">
+          <a href={windows.downloadUrl} onClick={() => onDownload(windows.name)}>
+            <WindowsIcon className="w-4 h-4" /> Download for Windows
+          </a>
+          <a href={android.downloadUrl} onClick={() => onDownload(android.name)}>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M2 18a10 10 0 0 1 20 0Z" />
+              <path d="m7 10-3-5m13 5 3-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <circle cx="7.5" cy="14" r="1" fill="white" /><circle cx="16.5" cy="14" r="1" fill="white" />
+            </svg>
+            Download for Android
+          </a>
         </div>
-
-        <p className="font-body font-semibold text-label-sm text-on-surface-variant tabular-nums">
-          {downloadNote
-            ? `Preparing ${downloadNote} via GitHub Releases`
-            : `Free Forever • Zero Cloud Lock-in • Windows & Android • ${latestRelease.version}`}
-        </p>
+        <div role="status">{downloadNote && <span>Downloading {downloadNote}</span>}</div>
       </div>
-
-      <a
-        href="#releases"
-        className="inline-flex flex-wrap items-center justify-center gap-gutter-sm px-4 sm:px-gutter-lg py-2.5 rounded-full glass-tier-3 text-on-surface hover:bg-surface/80 transition-colors duration-state-change"
-      >
-        <span className="font-body font-bold text-label-sm">
-          Windows {latestRelease.version} &amp; Android {latestRelease.version} &bull; View Full Release Details
-        </span>
-        <MaterialIcon name="arrow_downward" className="text-[16px] text-primary" />
-      </a>
-
-      <DesktopPreviewCard />
-
-      <Container width="preview" className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md">
-        {HERO_METRICS.map((metric) => (
-          <GlassCard
-            key={metric.value}
-            variant="tier-2"
-            className="rounded-xl px-gutter-lg py-gutter-md flex flex-col items-center gap-1"
-          >
-            <span className="font-headline font-black text-headline-md tracking-[-0.02em] text-on-surface">
-              {metric.value}
-            </span>
-            <span className="font-body font-semibold text-label-sm text-on-surface-variant">
-              {metric.caption}
-            </span>
-          </GlassCard>
-        ))}
-      </Container>
-    </Section>
+      <figure>
+        <img src={desktop} alt="PatterSync on Windows showing a live Malayalam transcript" />
+        <img src={phone} alt="Android microphone and pairing controls" />
+      </figure>
+    </section>
   );
 }

@@ -1,11 +1,8 @@
 import { useState } from 'react';
-import { SplitSection } from '../../../shared/components/layout';
 import {
   ActionButton,
-  CheckList,
   GlassCard,
   MaterialIcon,
-  SectionHeader,
   SegmentedTabs,
   type TabOption,
 } from '../../../shared/components/ui';
@@ -24,12 +21,6 @@ const SAMPLE_TABS: TabOption<string>[] = MALAYALAM_SAMPLES.map((sample) => ({
   label: sample.title,
 }));
 
-const DESKTOP_BULLETS = [
-  'One-click clipboard copy in Unicode or ML-TT Karthika encoding',
-  'Searchable local-first transcript history stored on your device',
-  'BYOK speech API key support with zero mandatory cloud subscription',
-];
-
 export function DesktopKarthikaSection() {
   const [selectedId, setSelectedId] = useState(MALAYALAM_SAMPLES[0].id);
   const [mode, setMode] = useState<OutputMode>('karthika');
@@ -40,25 +31,13 @@ export function DesktopKarthikaSection() {
     MALAYALAM_SAMPLES[0];
 
   return (
-    <SplitSection
-      id="desktop-app"
-      ariaLabelledBy="desktop-heading"
-      surface="iris"
-      reverseOnDesktop
-      primary={
-        <div className="flex flex-col gap-gutter-lg text-left">
-          <SectionHeader
-            id="desktop-heading"
-            align="left"
-            badgeIcon="laptop_windows"
-            badgeLabel="02 • Windows Companion & Font Bridge"
-            title="Built for Unicode & Word 2007 Typists."
-            subtitle="Government offices, DTP studios, and legal typists across Kerala still rely on legacy ML-TT Karthika documents. PatterSync converts spoken Malayalam into both standard Unicode and legacy ML-TT Karthika simultaneously—ready to paste with a single click."
-          />
-          <CheckList items={DESKTOP_BULLETS} accent="emerald" />
-        </div>
-      }
-      secondary={
+    <section id="desktop-app" className="frame duo">
+      <div>
+        <span className="kicker">Windows desktop</span>
+        <h2>One transcript.<br />Two formats.</h2>
+        <p>Use Unicode for modern apps or ML-TT Karthika for Word 2007. Choose a sample and copy it in either format.</p>
+        <p>Search your history on your device and use your own speech API key without a subscription.</p>
+      </div>
         <GlassCard
           variant="tier-2"
           className="rounded-2xl p-5 sm:p-8 lg:p-gutter-xl flex flex-col gap-gutter-lg text-left"
@@ -95,7 +74,7 @@ export function DesktopKarthikaSection() {
 
             <div className="pt-gutter-sm border-t border-surface/70 flex flex-col gap-1">
               <span className="font-body font-bold text-label-sm text-on-surface-variant">
-                Legacy ML-TT Karthika Output (Microsoft Word 2007)
+                ML-TT Karthika
               </span>
               <code className="font-mono text-mono-sm text-primary break-words">
                 {item.karthika}
@@ -103,10 +82,7 @@ export function DesktopKarthikaSection() {
             </div>
           </GlassCard>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
-            <span className="font-body font-semibold text-label-sm text-on-surface-variant">
-              Stored locally on your Windows PC
-            </span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-gutter-sm">
             <ActionButton
               variant="primary"
               size="md"
@@ -124,7 +100,6 @@ export function DesktopKarthikaSection() {
             </ActionButton>
           </div>
         </GlassCard>
-      }
-    />
+    </section>
   );
 }

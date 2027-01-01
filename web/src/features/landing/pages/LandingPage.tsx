@@ -1,8 +1,6 @@
 import {
-  CtaBannerSection,
   DesktopKarthikaSection,
   HeroSection,
-  MobileShowcaseSection,
   PageLayout,
   ReleasesSection,
   WorkflowSection,
@@ -25,14 +23,8 @@ export function LandingPage({ onNavigateLogin }: LandingPageProps) {
         onDownload={triggerDownload}
       />
 
-      <MobileShowcaseSection />
-      <DesktopKarthikaSection />
-
       <WorkflowSection />
-      <CtaBannerSection
-        latestRelease={latestRelease}
-        onDownload={triggerDownload}
-      />
+      <DesktopKarthikaSection />
 
       <ReleasesSection
         releases={releases}

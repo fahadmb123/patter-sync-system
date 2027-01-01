@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { AmbientBackdrop } from '../../../shared/components/layout';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
+import './landing.css';
 
 interface PageLayoutProps {
   onOpenAuth?: () => void;
@@ -10,14 +10,9 @@ interface PageLayoutProps {
 
 export function PageLayout({ onOpenAuth, children }: PageLayoutProps) {
   return (
-    <div id="top" className="relative min-h-screen w-full overflow-x-clip flex flex-col">
-      <AmbientBackdrop />
+    <div id="top" className="landing">
       <Navbar onOpenAuth={onOpenAuth} />
-
-      <main className="relative z-10 w-full flex flex-col items-center">
-        {children}
-      </main>
-
+      <main>{children}</main>
       <Footer />
     </div>
   );
